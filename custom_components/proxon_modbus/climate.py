@@ -31,6 +31,10 @@ from .const import (
 from .coordinator import BLOCK_ROOMS, ProxonModbusCoordinator
 from .entity import ProxonRoomEntity
 
+# Newer Home Assistant versions want the `native_*` temperature interface and warn about the old one
+# (removed in 2027.11); versions before that do not know it. Remove this switch once 2027.11 is the minimum.
+_NATIVE_TEMPERATURE = hasattr(ClimateEntity, "native_current_temperature")
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -64,7 +68,10 @@ class ProxonRoomClimate(ProxonRoomEntity, ClimateEntity):
 
     _blocks = frozenset({BLOCK_ROOMS})
     _attr_name = None
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if _NATIVE_TEMPERATURE:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
     _attr_target_temperature_step = 1
 
@@ -123,15 +130,33 @@ class ProxonRoomClimate(ProxonRoomEntity, ClimateEntity):
     def max_temp(self) -> float:
         return self._setpoint_limits()[1]
 
-    @property
-    def current_temperature(self) -> float | None:
+    def _room_temperature(self) -> float | None:
         room = self.coordinator.data.rooms.get(self._room_index)
         return room.temperature if room else None
 
-    @property
-    def target_temperature(self) -> float | None:
+    def _room_setpoint(self) -> float | None:
         room = self.coordinator.data.rooms.get(self._room_index)
         return room.setpoint if room else None
+
+    if _NATIVE_TEMPERATURE:
+
+        @property
+        def native_current_temperature(self) -> float | None:
+            return self._room_temperature()
+
+        @property
+        def native_target_temperature(self) -> float | None:
+            return self._room_setpoint()
+
+    else:
+
+        @property
+        def current_temperature(self) -> float | None:
+            return self._room_temperature()
+
+        @property
+        def target_temperature(self) -> float | None:
+            return self._room_setpoint()
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         temperature = kwargs.get(ATTR_TEMPERATURE)

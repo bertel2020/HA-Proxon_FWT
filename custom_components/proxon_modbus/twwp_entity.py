@@ -71,13 +71,16 @@ class TwwpEntity(Entity):
     ) -> None:
         self._controller = controller
         self._attr_unique_id = f"{entry.entry_id}_twwp_{subentry.subentry_id}_{key}"
-        self._attr_device_info = DeviceInfo(
+        info = DeviceInfo(
             identifiers={twwp_device_identifier(entry.entry_id, subentry.subentry_id)},
             name=subentry.title,
             manufacturer=MANUFACTURER,
             model=TWWP_MODEL,
-            via_device=(DOMAIN, entry.entry_id),
         )
+        central_device_id = entry.runtime_data.central_device_id
+        if central_device_id is not None:
+            info["via_device_id"] = central_device_id
+        self._attr_device_info = info
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._controller.add_listener(self.async_write_ha_state))

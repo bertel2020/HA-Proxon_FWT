@@ -71,3 +71,35 @@ def test_overall_status_clears_only_with_a_later_confirmation(logic):
     assert t.check(307, 3, now=152) == "confirmed"
     assert t.overall() == "ok"
     assert t.states()[307]["status"] == "confirmed"
+
+
+def test_a_unit_moving_in_steps_is_not_judged_on_an_intermediate_value(logic):
+    # fan stage 3 -> 1: the unit lowers it one stage every minute or two
+    t = logic.WriteTracker()
+    t.sent(307, 1, now=100)
+    assert t.check(307, 3, now=105) is None
+    assert t.check(307, 2, now=160) is None  # moved after 55 s: the deadline starts again
+    assert t.check(307, 2, now=185) is None  # 25 s since the last move
+    assert t.check(307, 1, now=290) == "confirmed"
+    assert t.not_applied_count == 0
+
+
+def test_a_value_that_stops_moving_is_not_applied(logic):
+    t = logic.WriteTracker()
+    t.sent(307, 1, now=100)
+    assert t.check(307, 3, now=105) is None
+    assert t.check(307, 2, now=160) is None
+    assert t.check(307, 2, now=160 + t.TIMEOUT) == "not_applied"
+
+
+def test_a_value_that_keeps_moving_is_not_applied_after_the_upper_limit(logic):
+    t = logic.WriteTracker()
+    t.sent(307, 1, now=100)
+    now, value = 100, 3
+    verdict = None
+    while verdict is None and now < 1000:
+        now += 20
+        value = 2 if value == 3 else 3
+        verdict = t.check(307, value, now=now)
+    assert verdict == "not_applied"
+    assert now - 100 >= t.MAX_TIMEOUT

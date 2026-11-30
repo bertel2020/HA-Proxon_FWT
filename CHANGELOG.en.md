@@ -2,6 +2,13 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## 2.6.3 – 2026-11-30
+
+**Fixed**
+- **Hot water heat pump (TWWP):** The devices are linked to the central device via `via_device_id` instead of the deprecated `via_device`. The Home Assistant deprecation warning when the TWWP entities are created is gone.
+- **Room climate entities:** On Home Assistant versions with the native temperature interface, `ProxonRoomClimate` uses `native_current_temperature`, `native_target_temperature` and `_attr_native_temperature_unit`; the deprecation warning (from 2027.11) is gone. Older versions (from 2026.9.0) keep the previous interface.
+- **Write status:** The unit lowers the fan stage in steps (one stage every minute or two). The write tracker used to judge that as "not applied" after 30 s (warning "Register 307: sent 1, the unit still reports 2"). The deadline now starts again whenever the reported value changes (5 minutes at most in total); only a value that stands still counts as not applied.
+
 ## 2.6.2 – 2026-11-27
 
 **Fixed**

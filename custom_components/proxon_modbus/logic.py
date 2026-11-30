@@ -75,12 +75,16 @@ class WriteTracker:
     value sent is remembered per write register and compared with what the
     unit reports on the following polls. The write counts as applied once the
     two match, and as not applied when they still differ after `TIMEOUT`
-    seconds (the unit may have rejected, clamped or overridden it). Only the
-    last write to a register counts, and a change made at the unit after the
-    confirmation is not looked at.
+    seconds (the unit may have rejected, clamped or overridden it). A unit
+    that moves to the value in steps (the fan stage goes down one stage every
+    minute or two) is not judged on an intermediate value: the deadline starts
+    again whenever the reported value changes, up to `MAX_TIMEOUT` in total.
+    Only the last write to a register counts, and a change made at the unit
+    after the confirmation is not looked at.
     """
 
-    TIMEOUT = 30  # seconds the unit gets to confirm a written value
+    TIMEOUT = 30  # seconds the unit gets to confirm a written value, or to change the reported one
+    MAX_TIMEOUT = 300  # upper limit for the whole write, however often the reported value moves
     TOLERANCE = 0.5  # the write registers take whole numbers
 
     def __init__(self) -> None:
@@ -90,7 +94,7 @@ class WriteTracker:
 
     def sent(self, key: int, value: float, now: float, stamp: Any = None) -> None:
         """Remember a value just written to register `key` (`now`: monotonic seconds, `stamp`: shown to the user)."""
-        self._writes[key] = {"sent": value, "at": now, "stamp": stamp, "status": "pending", "confirmed": None}
+        self._writes[key] = {"sent": value, "at": now, "stamp": stamp, "status": "pending", "confirmed": None, "moved": now}
 
     def pending(self) -> list[int]:
         """Write registers still waiting for a verdict."""
@@ -101,10 +105,12 @@ class WriteTracker:
         entry = self._writes.get(key)
         if entry is None or entry["status"] != "pending" or confirmed is None:
             return None
-        entry["confirmed"] = confirmed
+        previous, entry["confirmed"] = entry["confirmed"], confirmed
+        if previous is not None and previous != confirmed:
+            entry["moved"] = now  # the unit is on its way: give it another TIMEOUT
         if abs(confirmed - entry["sent"]) < self.TOLERANCE:
             entry["status"] = "confirmed"
-        elif now - entry["at"] >= self.TIMEOUT:
+        elif now - entry["moved"] >= self.TIMEOUT or now - entry["at"] >= self.MAX_TIMEOUT:
             entry["status"] = "not_applied"
             self.not_applied_count += 1
         else:

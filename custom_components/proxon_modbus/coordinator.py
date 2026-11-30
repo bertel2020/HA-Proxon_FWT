@@ -538,7 +538,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                 f"Register {address}: sent {last['sent']}, the unit still reports {last['confirmed']}"
             )
             self.last_not_applied_at = dt_util.utcnow()
-            _LOGGER.warning("%s (after %d s)", self.last_not_applied, WriteTracker.TIMEOUT)
+            _LOGGER.warning("%s (no further change for %d s)", self.last_not_applied, WriteTracker.TIMEOUT)
 
     async def async_write_register(self, address: int, value: int) -> None:
         """Write a "Soll" register, then refresh once the device has had a

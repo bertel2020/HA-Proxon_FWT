@@ -2,6 +2,13 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
+## 2.6.3 – 2026-11-30
+
+**Behoben**
+- **Warmwasser-Wärmepumpe (TWWP):** Die Geräte werden über `via_device_id` statt des veralteten `via_device` mit dem zentralen Gerät verknüpft. Die Deprecation-Warnung von Home Assistant beim Anlegen der TWWP-Entitäten entfällt.
+- **Raum-Klimaentitäten:** Auf Home Assistant mit der nativen Temperatur-Schnittstelle nutzt `ProxonRoomClimate` `native_current_temperature`, `native_target_temperature` und `_attr_native_temperature_unit`; die Deprecation-Warnung (ab 2027.11) entfällt. Ältere Versionen (ab 2026.9.0) behalten die bisherige Schnittstelle.
+- **Schreibstatus:** Die Anlage senkt die Lüfterstufe schrittweise (eine Stufe alle ein bis zwei Minuten). Der Schreibtracker wertete das bisher nach 30 s als „nicht übernommen" (Warnung „Register 307: sent 1, the unit still reports 2"). Die Frist beginnt jetzt neu, sobald sich der gemeldete Wert ändert (höchstens 5 Minuten insgesamt); nur ein Wert, der stehen bleibt, gilt als nicht übernommen.
+
 ## 2.6.2 – 2026-11-27
 
 **Behoben**

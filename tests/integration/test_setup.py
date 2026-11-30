@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import json
 import re
+from types import MappingProxyType
 from pathlib import Path
 
 from homeassistant.components import frontend
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.proxon_modbus.const import CONF_CO2_NAMES, CONF_NUM_CO2_SENSORS, DOMAIN
@@ -108,3 +109,22 @@ async def test_dropped_sensors_are_removed_from_the_registry(hass, entry, setup_
     )
     await hass.async_block_till_done()  # the options listener reloads the entry
     assert len(co2_ids()) == 1
+
+
+async def test_twwp_device_hangs_below_the_central_device(hass, entry, setup_integration, caplog):
+    entry_data = {
+        "enable_switch": "switch.twwp_enable",
+        "water_temp": "sensor.twwp_water",
+        "outer_temp": "sensor.twwp_outer",
+    }
+    hass.config_entries.async_add_subentry(
+        entry, ConfigSubentry(data=MappingProxyType(entry_data), subentry_type="twwp", title="Warmwasser", unique_id=None)
+    )
+    await setup_integration()
+
+    twwp_devices = [
+        d for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id) if d.name == "Warmwasser"
+    ]
+    assert len(twwp_devices) == 1
+    assert twwp_devices[0].via_device_id == entry.runtime_data.central_device_id
+    assert "via_device" not in caplog.text  # the deprecated parameter
