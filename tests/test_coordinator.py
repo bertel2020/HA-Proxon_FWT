@@ -292,7 +292,9 @@ def test_write_check_confirms_and_flags_each_kind_of_write(coord):
     assert c.write_tracker.pending() == [coord.REG_FAN_STAGE_WRITE]
     assert c.last_not_applied is None
 
-    c.write_tracker._writes[coord.REG_FAN_STAGE_WRITE]["at"] -= 60  # deadline passed
+    for key in ("at", "moved"):
+
+        c.write_tracker._writes[coord.REG_FAN_STAGE_WRITE][key] -= 60  # deadline passed
     c._check_writes(data)
     assert c.write_tracker.pending() == []
     assert "Register %d" % coord.REG_FAN_STAGE_WRITE in c.last_not_applied
@@ -303,7 +305,8 @@ def test_write_check_gives_no_verdict_while_the_block_is_unreadable(coord):
     c, hub = make(coord)
     c.data.rooms = {0: coord.RoomData(index=0)}
     run(c.async_write_register(coord.REG_OPERATING_MODE_WRITE, 2))
-    c.write_tracker._writes[coord.REG_OPERATING_MODE_WRITE]["at"] -= 60
+    for key in ("at", "moved"):
+        c.write_tracker._writes[coord.REG_OPERATING_MODE_WRITE][key] -= 60
     c._check_writes(coord.ProxonData(rooms={}, failed={coord.BLOCK_FUNCTION}))  # function block not read
     assert c.write_tracker.pending() == [coord.REG_OPERATING_MODE_WRITE]
 
