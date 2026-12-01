@@ -88,7 +88,7 @@ export class SectionsMethods {
       ? tile0(icon, color, label, "–", "", "", `<div class="lb" title="${this._t(src ? "kpi_nodata" : "kpi_nosrc")}">${this._t(src ? "kpi_nodata" : "kpi_nosrc")}</div>`)
       : tile0(icon, color, label, value, unit, metric, extra, ent);
     const tile0 = (icon, color, label, value, unit, metric, extra, ent = "") =>
-      `<div class="k ${panel && metric ? "go" : !panel && ent ? "go lk" : ""}" style="--kc:${color}" ${panel && metric ? `data-act="kpi" data-v="${metric}" role="button" tabindex="0"` : !panel && ent ? `data-act="more" data-v="${ent}" role="button" tabindex="0"` : ""}><div class="ic">${this._icon(icon)}</div><div><div class="lb">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>${extra}</div></div>`;
+      `<div class="k ${panel && metric ? "go" : !panel && ent ? "go lk" : ""}" style="--kc:${color}" ${panel && metric ? `data-act="kpi" data-v="${metric}" role="button" tabindex="0"` : !panel && ent ? `data-act="more" data-v="${esc(ent)}" role="button" tabindex="0"` : ""}><div class="ic">${this._icon(icon)}</div><div><div class="lb">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>${extra}</div></div>`;
     const eff = this._efficiency();
     const bypass = this._on(c.bypass_active);
     const power = this._pnum(), rpm = this._ok(c.compressor_speed) ? this._num(c.compressor_speed) : null;
@@ -257,7 +257,7 @@ export class SectionsMethods {
       <text class="sh" x="${X(340)}" y="110" text-anchor="middle" style="font-size:14px">${bypass ? this._t("bypass_short") : eff !== null && run ? eff + " %" : "–"}</text>
       <text class="st nh" x="${X(340)}" y="124" text-anchor="middle" style="font-size:10px">${bypass ? this._t("open_s") : this._t("wrg_s")}</text>`, "g")}
       <text class="st" x="${X(340)}" y="198" text-anchor="middle">${this._t("exchanger")}</text>
-      <g class="hot" data-act="${this._isPanel ? "tab" : "more"}" data-v="${this._isPanel ? "diag" : c.compressor_speed}" role="button" tabindex="0" aria-label="${this._t("tip_comp")}"><title>${this._t("tip_comp")}</title>
+      <g class="hot" data-act="${this._isPanel ? "tab" : "more"}" data-v="${esc(this._isPanel ? "diag" : c.compressor_speed)}" role="button" tabindex="0" aria-label="${this._t("tip_comp")}"><title>${this._t("tip_comp")}</title>
         ${hp ? `<circle class="ripple" cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="2"/>` : ""}
         <circle cx="${X(340)}" cy="245" r="31" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="3.5"/>
         ${hp && frac > 0 ? `<circle cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${X(340)} 245)"/>` : ""}
@@ -335,7 +335,7 @@ export class SectionsMethods {
     else if (heat) state = [this._t("hp_heating"), GREEN];
     else if (c.heat_pump_heating || c.compressor_speed) state = [this._t("hp_idle"), "var(--secondary-text-color)"];
     const sub = [m && m.cur ? this._t(m.cur) : "", f.current].filter(Boolean).join(" · ");
-    const mini = (label, value, id) => `<div class="mini ${id ? "lk" : ""}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${id}"` : ""}><small>${label}</small><b>${value}</b></div>`;
+    const mini = (label, value, id) => `<div class="mini ${id ? "lk" : ""}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${value}</b></div>`;
     const fresh = c.temp_fresh_air || this._outdoorId(), power = this._pnum(), ptcId = this._ptcP(), ptcW = ptcId ? this._watts(ptcId) : null;
     const tiles = [
       c.temp_supply_air ? mini(this._t("supply"), this._temp(c.temp_supply_air) || "–", c.temp_supply_air) : "",
@@ -344,7 +344,7 @@ export class SectionsMethods {
       this._powerId() ? mini(this._t("power"), power === null ? "–" : `${this._fmt(power, power % 1 ? 1 : 0)} W`, this._powerId()) : "",
       ptcId ? mini(this._t("ptc_short"), ptcW === null ? "–" : ptcW >= 1000 ? `${this._fmt(ptcW / 1000, 2)} kW` : `${this._fmt(ptcW, 0)} W`, ptcId) : "",
     ].join("");
-    const chip = (id, icon, label) => id && this._ok(id) && this._on(id) ? `<span class="chip lk a" role="button" tabindex="0" data-act="more" data-v="${id}">${this._icon(icon)}${label}</span>` : "";
+    const chip = (id, icon, label) => id && this._ok(id) && this._on(id) ? `<span class="chip lk a" role="button" tabindex="0" data-act="more" data-v="${esc(id)}">${this._icon(icon)}${label}</span>` : "";
     const chips = chip(c.heat_pump_continuous, "mdi:autorenew", this._t("hp_continuous")) + chip(c.cooling_available, "mdi:snowflake-check", this._t("cooling_available"));
     if (!state && !tiles && !sub) return null;
     const head = `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b>${state ? this._lk(cool ? c.heat_pump_cooling : c.heat_pump_heating, `<span class="spill" style="--c:${state[1]}">${state[0]}</span>`) : ""}</div>
@@ -360,7 +360,7 @@ export class SectionsMethods {
   // Refrigerant circuit and drives: the circuit temperatures as tiles, the compressor speed beside them, the supply points as rows.
   _sec_refrigerant(d) {
     const c = d.central, lang = this._hass.language;
-    const lk = (id) => `role="button" tabindex="0" data-act="more" data-v="${id}"`;
+    const lk = (id) => `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"`;
     const tile = (label, id) => this._ok(id)
       ? `<div class="k lk" ${lk(id)}><div class="lb">${label}</div><div class="v">${this._temp(id)}</div></div>` : "";
     const rtile = (label, id) => this._num(id) === null ? ""
@@ -380,8 +380,8 @@ export class SectionsMethods {
   _filterDetail(c) {
     const f = this._filterInfo(c);
     if (!f.known && f.left === null) return "";
-    const age = f.known ? `<div class="row${c.filter_age_days ? " lk" : ""}" ${c.filter_age_days ? `role="button" tabindex="0" data-act="more" data-v="${c.filter_age_days}"` : ""}>${this._icon("mdi:calendar-clock")}${this._t("f_age")}<b>${this._t("f_day_of", String(Math.round(f.age)), String(f.iv))}</b></div>` : "";
-    const left = f.left !== null ? `<div class="row${c.filter_shutdown_days ? " lk" : ""}" ${c.filter_shutdown_days ? `role="button" tabindex="0" data-act="more" data-v="${c.filter_shutdown_days}"` : ""}>${this._icon("mdi:timer-alert-outline")}${this._t("f_shutdown", this._days(f.left))}</div>` : "";
+    const age = f.known ? `<div class="row${c.filter_age_days ? " lk" : ""}" ${c.filter_age_days ? `role="button" tabindex="0" data-act="more" data-v="${esc(c.filter_age_days)}"` : ""}>${this._icon("mdi:calendar-clock")}${this._t("f_age")}<b>${this._t("f_day_of", String(Math.round(f.age)), String(f.iv))}</b></div>` : "";
+    const left = f.left !== null ? `<div class="row${c.filter_shutdown_days ? " lk" : ""}" ${c.filter_shutdown_days ? `role="button" tabindex="0" data-act="more" data-v="${esc(c.filter_shutdown_days)}"` : ""}>${this._icon("mdi:timer-alert-outline")}${this._t("f_shutdown", this._days(f.left))}</div>` : "";
     const btn = c.filter_changed && (f.due || f.known) ? `<div class="row"><button class="vbtn" data-act="filterchg">${this._icon("mdi:check")}${this._t("f_btn")}</button></div>` : "";
     return age + left + btn;
   }
@@ -389,9 +389,9 @@ export class SectionsMethods {
   _sec_status(d) {
     const c = d.central;
     const prob = (id, label, okText, badText, icon) => this._ok(id)
-      ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${id}">${this._icon(icon)}${label}<b style="color:${this._on(id) ? "#c98400" : GREEN}">${this._on(id) ? badText : okText}</b></div>` : "";
+      ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${esc(id)}">${this._icon(icon)}${label}<b style="color:${this._on(id) ? "#c98400" : GREEN}">${this._on(id) ? badText : okText}</b></div>` : "";
     const change = c.mode_change_possible && this._ok(c.mode_change_possible)
-      ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${c.mode_change_possible}">${this._icon("mdi:shuffle-variant")}${this._t("mode_change")}<b>${this._on(c.mode_change_possible) ? this._t("possible") : this._t("not_possible")}</b></div>` : "";
+      ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${esc(c.mode_change_possible)}">${this._icon("mdi:shuffle-variant")}${this._t("mode_change")}<b>${this._on(c.mode_change_possible) ? this._t("possible") : this._t("not_possible")}</b></div>` : "";
     const html = prob(c.error_system, this._t("error"), this._t("no_error"), this._t("has_error"), "mdi:check-circle-outline") +
       prob(c.filter_device, this._t("filter_device"), this._t("ok"), this._t("change_due"), "mdi:air-filter") + this._filterDetail(c) +
       (this._recirc() ? prob(c.filter_recirculation, this._t("filter_recirc"), this._t("ok"), this._t("change_due"), "mdi:air-filter") : "") + change;
@@ -420,15 +420,15 @@ export class SectionsMethods {
   _roomDetail(sel) {
     const a = sel.s.attributes;
     const unavailable = sel.s.state === "unavailable";
-    return `<div class="det"><div class="dtop"><div class="cur lk" role="button" tabindex="0" data-act="more" data-v="${sel.r.climate}"><div class="lb" style="font-weight:400">${sel.r.name} · ${this._t("actual")}</div>${sel.cur == null ? "–" : this._fmt(sel.cur) + "°"}</div>
+    return `<div class="det"><div class="dtop"><div class="cur lk" role="button" tabindex="0" data-act="more" data-v="${esc(sel.r.climate)}"><div class="lb" style="font-weight:400">${sel.r.name} · ${this._t("actual")}</div>${sel.cur == null ? "–" : this._fmt(sel.cur) + "°"}</div>
       <div class="adj">${this._btn('data-act="down"', "round", this._icon("mdi:minus"), unavailable)}
       <div style="text-align:center"><div class="lb">${this._t("target")}</div><div style="font-size:22px;font-weight:500">${sel.tgt == null ? "–" : this._fmt(sel.tgt, 0) + "°"}</div></div>
       ${this._btn('data-act="up"', "round", this._icon("mdi:plus"), unavailable)}</div></div>
       ${a.min_temp != null ? `<div class="note">${this._t("adjustable")} ${this._fmt(a.min_temp, 0)}–${this._fmt(a.max_temp, 0)} °C</div>` : ""}
       <div class="dgrid">
-        ${sel.co2 != null ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${sel.r.co2}"><div class="lb">${this._t("co2")}</div><div class="v small">${Math.round(sel.co2)} ppm</div></div>` : ""}
-        ${sel.rf != null ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${sel.r.rf}"><div class="lb">${this._t("humidity")}</div><div class="v small">${Math.round(sel.rf)} %</div></div>` : ""}
-        ${sel.r.ents.ptc_active ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${sel.r.ents.ptc_active}"><div class="lb">${this._t("ptc")}</div><div class="v small">${sel.ptcA ? this._t("ptc_active") : this._t("ptc_off")}</div></div>` : ""}
+        ${sel.co2 != null ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${esc(sel.r.co2)}"><div class="lb">${this._t("co2")}</div><div class="v small">${Math.round(sel.co2)} ppm</div></div>` : ""}
+        ${sel.rf != null ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${esc(sel.r.rf)}"><div class="lb">${this._t("humidity")}</div><div class="v small">${Math.round(sel.rf)} %</div></div>` : ""}
+        ${sel.r.ents.ptc_active ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${esc(sel.r.ents.ptc_active)}"><div class="lb">${this._t("ptc")}</div><div class="v small">${sel.ptcA ? this._t("ptc_active") : this._t("ptc_off")}</div></div>` : ""}
         ${sel.ptcE ? `<div class="k" style="display:flex;align-items:center;gap:8px"><div><div class="lb">${this._t("ptc_enabled")}</div><div class="v small">${this._on(sel.ptcE) ? this._t("yes") : this._t("no")}</div></div>
           <span class="sp" style="margin-left:auto"><ha-switch data-act="ptc" ${this._on(sel.ptcE) ? "checked" : ""} ${this._ok(sel.ptcE) ? "" : "disabled"}></ha-switch></span></div>` : ""}
       </div></div>`;

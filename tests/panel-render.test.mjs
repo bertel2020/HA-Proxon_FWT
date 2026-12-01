@@ -2,6 +2,7 @@
 // Run with: node --test tests/panel-render.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 const WWW = new URL("../custom_components/proxon_modbus/www/", import.meta.url);
 
@@ -944,4 +945,19 @@ test("the control card says in plain words what was decided, for every reason", 
   const i = ["Minimum</small>", "Normalbetrieb</small>", "PV-Betrieb</small>"].map((k) => html.indexOf(k));
   assert.ok(i.every((v) => v > 0) && i[0] < i[1] && i[1] < i[2], "tiles in the order of the scale");
   assert.ok(html.includes('data-v="number.tw_min|1"') || html.includes('data-act="twstep"'), "steps are still twstep buttons");
+});
+
+test("entity ids are escaped wherever they are put into data-v", () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const evil = 'sensor.x" onmouseover="alert(1)';
+  const html = panel._lk(evil, "v");
+  assert.ok(!html.includes(evil) && html.includes("&quot;"), "the quote cannot end the attribute");
+  // no template in the sources writes an id into data-v without esc()
+  const dir = new URL("../custom_components/proxon_modbus/www/lib/", import.meta.url);
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".js"))) {
+    const src = fs.readFileSync(new URL(f, dir), "utf8");
+    const bad = [...src.matchAll(/data-act="(?:more|twstep|twctl|rptc)" data-v="\$\{(?!esc\()/g)];
+    assert.equal(bad.length, 0, `${f}: unescaped entity id in data-v`);
+  }
 });

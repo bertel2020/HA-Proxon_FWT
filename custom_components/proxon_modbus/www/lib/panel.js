@@ -1,4 +1,4 @@
-import { BLUE, CORAL, AMBER, GREEN } from "./constants.js";
+import { BLUE, CORAL, AMBER, GREEN, esc } from "./constants.js";
 import { ProxonFwtBase } from "./compose.js";
 
 export class ProxonFwtPanel extends ProxonFwtBase {
@@ -48,7 +48,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     return `<div class="ring"><svg viewBox="0 0 150 128" aria-hidden="true">
       <circle cx="75" cy="75" r="${R0}" fill="none" stroke="var(--card-background-color)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${arc} ${C}" transform="${rot}"/>
       ${i.cur == null ? "" : `<circle cx="75" cy="75" r="${R0}" fill="none" stroke="${i.col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.max(0.1, arc * f(i.cur))} ${C}" transform="${rot}"/>`}${mark}</svg>
-      <div class="c"><div class="lk" role="button" tabindex="0" data-act="more" data-v="${i.r.climate}"><b>${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><small>${this._t("actual")}</small></div></div>${knob}</div>`;
+      <div class="c"><div class="lk" role="button" tabindex="0" data-act="more" data-v="${esc(i.r.climate)}"><b>${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><small>${this._t("actual")}</small></div></div>${knob}</div>`;
   }
 
   _stepper(n, i) {
@@ -60,7 +60,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   // Each value opens the more-info dialog of its entity (not in the list view, where the whole row opens the details).
   _roomChips(i, link = true) {
     const c = (v) => (v > 1000 ? "r" : v > 800 ? "w" : "g");
-    const chip = (cls, id, inner) => (link && id ? `<span class="chip ${cls} lk" role="button" tabindex="0" data-act="more" data-v="${id}">${inner}</span>` : `<span class="chip ${cls}">${inner}</span>`);
+    const chip = (cls, id, inner) => (link && id ? `<span class="chip ${cls} lk" role="button" tabindex="0" data-act="more" data-v="${esc(id)}">${inner}</span>` : `<span class="chip ${cls}">${inner}</span>`);
     return `${i.co2 != null ? chip(c(i.co2), i.r.co2, `${this._icon("mdi:molecule-co2")}${Math.round(i.co2)}`) : ""}${i.rf != null ? chip("", i.r.rf, `${this._icon("mdi:water-percent")}${Math.round(i.rf)} %`) : ""}${i.ptcA ? chip("w", i.r.ents.ptc_active, `${this._icon("mdi:radiator")}PTC`) : ""}`;
   }
 
@@ -100,7 +100,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const a = i.a;
     return `<div class="rows">      ${a.min_temp != null ? `<div class="f"><span>${this._t("adjustable")}</span><b>${this._fmt(a.min_temp, 0)}–${this._fmt(a.max_temp, 0)} °C</b></div>` : ""}
       ${i.r.ents.ptc_active ? `<div class="f"><span>${this._t("ptc")}</span><b>${i.ptcA ? this._t("ptc_active") : this._t("ptc_off")}</b></div>` : ""}
-      ${i.ptcE ? `<div class="f"><span>${this._t("ptc_enabled")}</span><ha-switch data-act="rptc" data-v="${n}" ${this._on(i.ptcE) ? "checked" : ""} ${this._ok(i.ptcE) ? "" : "disabled"}></ha-switch></div>` : ""}</div>`;
+      ${i.ptcE ? `<div class="f"><span>${this._t("ptc_enabled")}</span><ha-switch data-act="rptc" data-v="${esc(n)}" ${this._on(i.ptcE) ? "checked" : ""} ${this._ok(i.ptcE) ? "" : "disabled"}></ha-switch></div>` : ""}</div>`;
   }
 
   _roomCard(n, i) {
@@ -157,7 +157,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const arf = rfs.length ? rfs.reduce((a, [, i]) => a + i.rf, 0) / rfs.length : null;
     const pw = this._opt("ptc_power_entity") ? this._watts(this._opt("ptc_power_entity")) : null;
     const pe = this._opt("ptc_energy_entity") ? this._kwh(this._opt("ptc_energy_entity")) : null;
-    const sum = (ic, c, label, val, unit, id) => `<div class="rs${id ? " lk" : ""}" style="--c:${c}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${id}"` : ""}><span class="ic">${this._icon(ic)}</span><div><small>${label}</small><b>${val}<span>${unit}</span></b></div></div>`;
+    const sum = (ic, c, label, val, unit, id) => `<div class="rs${id ? " lk" : ""}" style="--c:${c}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(ic)}</span><div><small>${label}</small><b>${val}<span>${unit}</span></b></div></div>`;
     const summary = `<div class="rsum">${avg === null ? "" : sum("mdi:thermometer", BLUE, this._t("rs_avg"), this._fmt(avg), " °C")}
       ${sum("mdi:fire", CORAL, this._t("rs_heat"), all.filter(([, i]) => i.heats).length, ` ${this._t("rs_active")} · ${all.filter(([, i]) => i.ptcE && this._on(i.ptcE)).length} ${this._t("rs_enabled")}`)}
       ${pw === null ? "" : sum("mdi:radiator", CORAL, this._t("rs_ptcw"), pw >= 1000 ? this._fmt(pw / 1000, 2) : Math.round(pw), pw >= 1000 ? " kW" : " W", this._opt("ptc_power_entity"))}

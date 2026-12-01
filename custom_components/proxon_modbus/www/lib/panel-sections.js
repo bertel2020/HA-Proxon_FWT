@@ -1,4 +1,4 @@
-import { BLUE, GREEN, BAD } from "./constants.js";
+import { BLUE, GREEN, BAD, esc } from "./constants.js";
 
 export class PanelSectionsMethods {
   // ---- panel-only sections ---------------------------------------------
@@ -25,7 +25,7 @@ export class PanelSectionsMethods {
   _sec_pstatus(d) {
     const c = d.central, rows = [];
     // The row opens its tab; the value opens the entity (a row without a tab opens the entity as a whole).
-    const row = (icon, col, label, value, go = "", id = "") => `<div class="srow2 ${go ? "go" : ""}" ${go ? `role="button" tabindex="0" data-act="tab" data-v="${go}"` : id ? `role="button" tabindex="0" data-act="more" data-v="${id}"` : ""}>
+    const row = (icon, col, label, value, go = "", id = "") => `<div class="srow2 ${go ? "go" : ""}" ${go ? `role="button" tabindex="0" data-act="tab" data-v="${go}"` : id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}>
       <span class="ic" style="color:${col}">${this._icon(icon)}</span><span class="lb2">${label}</span>${id && go ? this._lk(id, `<b style="color:${col}">${value}</b>`) : `<b style="color:${col}">${value}</b>`}</div>`;
     const MUTED = "var(--primary-text-color)", WARN = "#c98400", BADC = "#db4437";
     if (this._ok(c.error_system)) {

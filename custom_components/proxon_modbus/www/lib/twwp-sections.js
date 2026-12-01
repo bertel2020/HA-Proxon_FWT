@@ -215,7 +215,7 @@ export class TwwpSectionsMethods {
         ${marks}
       </g></svg>`;
     const chip = bad ? `<span class="chip r">${this._t("tw_problem")}</span>` : prog ? `<span class="chip ${prog === "pv" ? "g" : prog === "minimum" ? "w" : prog === "normal" ? "a" : ""}">${this._t(`tw_p_${prog}`)}</span>` : "";
-    const tile = (icon, color, label, value, id) => `<div class="sr${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${id}"` : ""}><span class="ic">${this._icon(icon)}</span><div><small>${label}</small><b>${value}</b></div></div>`;
+    const tile = (icon, color, label, value, id) => `<div class="sr${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(icon)}</span><div><small>${label}</small><b>${value}</b></div></div>`;
     const since = heats && today && today.since != null ? this._twFmtDur(Math.max(0, Date.now() / 1000 - today.since)) : null;
     const hpCol = night ? NIGHT : heats ? (prog === "pv" ? GREEN : AMBER) : "#8a8f98";
     const tiles = [
@@ -231,18 +231,18 @@ export class TwwpSectionsMethods {
   _twStepper(id, label, unit = "°") {
     const down = !this._ok(id), v = this._twTarget(id);
     return `<div class="f"><span>${label}</span><span class="twstp">
-      ${this._btn(`data-act="twstep" data-v="${id}|-1" aria-label="−"`, "round", this._icon("mdi:minus"), down)}
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="−"`, "round", this._icon("mdi:minus"), down)}
       <b>${v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0) + unit}</b>
-      ${this._btn(`data-act="twstep" data-v="${id}|1" aria-label="+"`, "round", this._icon("mdi:plus"), down)}</span></div>`;
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="+"`, "round", this._icon("mdi:plus"), down)}</span></div>`;
   }
 
   // The target of one setting as a small tile with its own - and + buttons (the clicks add up in _twBump).
   _twTile(id, label) {
     const down = !this._ok(id), v = this._twTarget(id);
     return `<div class="twt"><small>${label}</small><div class="twstp">
-      ${this._btn(`data-act="twstep" data-v="${id}|-1" aria-label="−"`, "round", this._icon("mdi:minus"), down)}
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="−"`, "round", this._icon("mdi:minus"), down)}
       <b>${v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0) + "°"}</b>
-      ${this._btn(`data-act="twstep" data-v="${id}|1" aria-label="+"`, "round", this._icon("mdi:plus"), down)}</div></div>`;
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="+"`, "round", this._icon("mdi:plus"), down)}</div></div>`;
   }
 
   // The scale from 30 to 65 degrees as HTML (real text size, positions in percent, so no width has to be guessed): the zones around the
@@ -331,7 +331,7 @@ export class TwwpSectionsMethods {
     const rs = this._state(t.ents.twwp_reason), at = (rs && rs.attributes) || {};
     const pl = t.ents.twwp_planned, plN = this._num(pl), bad = this._on(t.ents.twwp_sensor_problem);
     const sw = pl && this._state(pl) ? Object.entries(this._state(pl).attributes.switches || {}).map(([e, v]) => `${esc(e)} → ${this._t(v === "on" ? "tw_on" : "tw_off")}`).join("<br>") : "";
-    const sw2 = ctl ? `<span class="lb">${this._t(ctlOn ? "tw_auto" : "tw_dry")}</span><ha-switch data-act="twctl" data-v="${ctl}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch>` : "";
+    const sw2 = ctl ? `<span class="lb">${this._t(ctlOn ? "tw_auto" : "tw_dry")}</span><ha-switch data-act="twctl" data-v="${esc(ctl)}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch>` : "";
     const tile = (k, l) => (t.ents[k] ? this._twTile(t.ents[k], this._t(l)) : "");
     const lo = this._twTarget(t.ents.twwp_hyst_low), hi = this._twTarget(t.ents.twwp_hyst_high), open = !!this._twHystOpen, f = (v) => this._fmt(v, v % 1 ? 1 : 0);
     const warn = lo !== null && hi !== null && lo + hi < MIN_BAND;

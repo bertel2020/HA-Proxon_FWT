@@ -1,4 +1,4 @@
-import { BLUE, CORAL, GREEN, DISMISS_GRACE_MS, BAD } from "./constants.js";
+import { BLUE, CORAL, GREEN, DISMISS_GRACE_MS, BAD, esc } from "./constants.js";
 
 export class HintsMethods {
   // ---- dismissing hints --------------------------------------------------
@@ -60,7 +60,7 @@ export class HintsMethods {
 
   _sec_insights(d) {
     const ins = this._insights(d).slice(0, 3), hidden = this._hiddenInsights(d);
-    const items = ins.map((i) => `<div class="ins ${i.lvl}">${this._icon(i.icon)}<div class="it${i.ent ? " lk" : ""}" ${i.ent ? `role="button" tabindex="0" data-act="more" data-v="${i.ent}"` : ""}><b>${i.title}</b><small>${i.text}</small></div>
+    const items = ins.map((i) => `<div class="ins ${i.lvl}">${this._icon(i.icon)}<div class="it${i.ent ? " lk" : ""}" ${i.ent ? `role="button" tabindex="0" data-act="more" data-v="${esc(i.ent)}"` : ""}><b>${i.title}</b><small>${i.text}</small></div>
       ${i.tab ? `<button class="vbtn" data-act="tab" data-v="${i.tab}">${this._t(i.go)}</button>` : ""}
       ${this._dismissable(i) ? `<button class="x" data-act="dismiss" data-v="${i.key}" title="${this._t("dismiss")}" aria-label="${this._t("dismiss")}">${this._icon("mdi:close")}</button>` : ""}</div>`).join("");
     const more = hidden.length
@@ -117,7 +117,7 @@ export class HintsMethods {
     ].map(([g, col, ic, rows]) => [g, col, ic, rows.filter(Boolean)]).filter(([, , , rows]) => rows.length);
     if (!groups.length) return "";
     return `<ha-card>${this._header("mdi:table", this._t("measure"))}<div class="mtgrid">${groups.map(([g, col, ic, rows]) => `<div class="mgc" style="--kc:${col}"><div class="mg"><span class="ic">${this._icon(ic)}</span>${g}</div>
-      ${rows.map(([l, v, id]) => `<div class="mr${id ? " lk" : ""}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${id}"` : ""}><span>${l}</span><b>${v}</b></div>`).join("")}</div>`).join("")}</div></ha-card>`;
+      ${rows.map(([l, v, id]) => `<div class="mr${id ? " lk" : ""}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span>${l}</span><b>${v}</b></div>`).join("")}</div>`).join("")}</div></ha-card>`;
   }
 
   // Diagnosis tab: status tiles on top, measurements across the full width, then runtime / starts.
@@ -175,7 +175,7 @@ export class HintsMethods {
       }
     }
     // runtime and starts
-    const st = (icon, color, label, val, unit, id) => val === null ? "" : `<div class="sr${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${id}"` : ""}><span class="ic">${this._icon(icon)}</span><div><small>${label}</small><b>${val}<span>${unit}</span></b></div></div>`;
+    const st = (icon, color, label, val, unit, id) => val === null ? "" : `<div class="sr${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(icon)}</span><div><small>${label}</small><b>${val}<span>${unit}</span></b></div></div>`;
     const sv = (id, dg) => this._num(id) === null ? null : this._fmt(this._num(id), dg);
     const stHtml = st("mdi:clock-outline", GREEN, this._t("rt_today"), sv(c.hp_runtime_today, 1), " h", c.hp_runtime_today) + st("mdi:counter", BLUE, this._t("starts_today"), sv(c.hp_starts_today, 0), "×", c.hp_starts_today) +
       st("mdi:history", GREEN, this._t("rt_total"), sv(c.hp_runtime_total, 1), " h", c.hp_runtime_total) + st("mdi:counter", BLUE, this._t("starts_total"), sv(c.hp_starts_total, 0), "×", c.hp_starts_total);
