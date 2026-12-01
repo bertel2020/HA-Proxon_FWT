@@ -92,7 +92,10 @@ def _install_stubs():
     class ModbusError(Exception):
         pass
 
-    mod("modbus_connection", ModbusError=ModbusError, ModbusSerialParams=object, ModbusTcpParams=object, ModbusUnit=object)
+    class ModbusConnectionError(ModbusError):
+        pass
+
+    mod("modbus_connection", ModbusError=ModbusError, ModbusConnectionError=ModbusConnectionError, ModbusSerialParams=object, ModbusTcpParams=object, ModbusUnit=object)
 
 
 @pytest.fixture(scope="module")
@@ -109,6 +112,7 @@ def coord():
 class FakeHub:
     def __init__(self, hub_error):
         self.writes, self.fail_on, self.reads, self.hub_error = [], set(), 0, hub_error
+        self.cause = TimeoutError("timeout")
 
     async def async_write_register(self, address, value):
         if address in self.fail_on:
@@ -118,7 +122,7 @@ class FakeHub:
     async def async_read_holding_registers(self, address, count):
         self.reads += 1
         err = self.hub_error("link down")
-        err.__cause__ = TimeoutError("timeout")
+        err.__cause__ = self.cause
         raise err
 
 
@@ -328,6 +332,26 @@ def test_poll_stops_after_two_link_errors(coord):
     with pytest.raises(Exception, match="link down"):
         run(c._async_read_all())
     assert hub.reads == 2  # not one timeout per remaining block
+
+
+def test_poll_stops_early_when_the_modbus_library_reports_a_lost_connection(coord):
+    import sys  # noqa: PLC0415
+
+    c, hub = make(coord)
+    hub.cause = sys.modules["modbus_connection"].ModbusConnectionError("connection lost")
+    with pytest.raises(Exception, match="link down"):
+        run(c._async_read_all())
+    assert hub.reads == 2
+
+
+def test_poll_reads_every_block_after_an_ordinary_modbus_error(coord):
+    import sys  # noqa: PLC0415
+
+    c, hub = make(coord)
+    hub.cause = sys.modules["modbus_connection"].ModbusError("illegal address")
+    with pytest.raises(Exception, match="link down"):
+        run(c._async_read_all())
+    assert hub.reads == 5  # no link error: every block is tried
 
 
 def test_capability_flags_block_only_explicit_refusals(coord):

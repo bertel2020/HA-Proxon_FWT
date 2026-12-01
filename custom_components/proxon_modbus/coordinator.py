@@ -16,6 +16,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from modbus_connection import ModbusConnectionError
 
 from .const import (
     CAPABILITY_FLAGS,
@@ -624,7 +625,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             blocks[BLOCK_HUMIDITY] = self._read_humidity
         first_error: ProxonModbusError | None = None
         any_ok = False
-        link_errors = 0  # leading blocks that failed on the link itself (timeout, refused), not with a Modbus exception
+        link_errors = 0  # leading blocks that failed on the link itself (timeout, refused, connection lost), not with a Modbus exception
         for name, reader in blocks.items():
             try:
                 await reader(data)
@@ -633,7 +634,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                 _LOGGER.debug("Register block %s failed to read: %s", name, err)
                 data.failed.add(name)
                 first_error = first_error or err
-                if not any_ok and len(data.failed) == link_errors + 1 and isinstance(err.__cause__, (OSError, TimeoutError)):
+                if not any_ok and len(data.failed) == link_errors + 1 and isinstance(err.__cause__, (OSError, TimeoutError, ModbusConnectionError)):
                     link_errors += 1
                     if link_errors >= 2:  # the connection is gone: don't wait for a timeout per remaining block
                         raise first_error from err
