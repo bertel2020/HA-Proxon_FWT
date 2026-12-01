@@ -326,3 +326,15 @@ def test_lock_is_on_by_default(twwp_controller):
     now[0] = 1000 + 601
     asyncio.run(ctl.async_run())
     assert ctl.state.reason == "pv_target_reached"
+
+
+def test_unchanged_state_is_not_saved_again(twwp_controller):
+    store = FakeStore()
+    ctl, home = make(twwp_controller, store=store)
+    asyncio.run(ctl.async_run())
+    assert len(store.saved) == 1
+    asyncio.run(ctl.async_run())
+    asyncio.run(ctl.async_run())
+    assert len(store.saved) == 1  # nothing changed: no further write
+    asyncio.run(ctl.async_set_target("normal", 52))
+    assert len(store.saved) == 2  # a changed target is saved

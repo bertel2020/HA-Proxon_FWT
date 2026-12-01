@@ -91,6 +91,7 @@ class TwwpController:
         self._store = store
         self._clock = clock
         self._lock = asyncio.Lock()
+        self._saved: dict[str, Any] | None = None  # what the store holds, to skip identical writes
         self._missing_since: float | None = None  # since when a sensor or target is missing
         self._listeners: list[Callable[[], None]] = []
         # The setup form no longer asks for it; a value in the config is only the starting point.
@@ -149,17 +150,21 @@ class TwwpController:
                     self.state.hysteresis[key] = float(value)
 
     async def _async_save(self) -> None:
-        await self._store.async_save(
-            {
-                "control": self.state.control,
-                "program": self.state.program,
-                "pv_status": self.state.pv_status,
-                "targets": self.state.targets,
-                "hysteresis": self.state.hysteresis,
-                "switch_state": self.state.switch_state,
-                "switch_since": self.state.switch_since,
-            }
-        )
+        """Save program, targets and so on, but only when they differ from what was saved last
+        (the controller runs every minute; identical writes would only wear out SD cards)."""
+        data = {
+            "control": self.state.control,
+            "program": self.state.program,
+            "pv_status": self.state.pv_status,
+            "targets": dict(self.state.targets),
+            "hysteresis": dict(self.state.hysteresis),
+            "switch_state": self.state.switch_state,
+            "switch_since": self.state.switch_since,
+        }
+        if data == self._saved:
+            return
+        await self._store.async_save(data)
+        self._saved = data
 
     async def async_set_target(self, key: str, value: float) -> None:
         """Change a target temperature and decide again."""
