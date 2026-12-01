@@ -178,6 +178,7 @@ export class ProxonFwtBase extends HTMLElement {
     if (sig === this._sig) return;
     this._sig = sig;
     const keep = this._keepUi();
+    this._cms = [];
     this._render();
     this._bindChart();
     this._bindTips();

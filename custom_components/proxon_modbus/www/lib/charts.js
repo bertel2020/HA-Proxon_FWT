@@ -87,8 +87,8 @@ export class ChartsMethods {
       return `<div class="hst tg ${off ? "off" : ""}" role="button" tabindex="0" aria-pressed="${!off}" data-act="ser" data-v="${esc(hidKey(s))}"><span class="n"><i style="background:${s.color}"></i>${s.label}</span><span class="v"><b>${now === null ? "–" : nf(now) + o.unit}</b></span><span class="v"><b>${nf(Math.min(...v))}${o.unit}</b></span><span class="v"><b>${nf(Math.max(...v))}${o.unit}</b></span><span class="v"><b>${nf(v.reduce((a, b) => a + b, 0) / v.length)}${o.unit}</b></span></div>`;
     }).join("");
     const statHead = statRows ? `<div class="hst hh"><span class="n"></span><span class="v">${this._t("r_now")}</span><span class="v">${this._t("st_min")}</span><span class="v">${this._t("st_max")}</span><span class="v">Ø</span></div>` : "";
-    this._cm = { W, H, pl, pr, pt, pb, t0, t1, lo, hi, series, unit: o.unit, range: o.range, x, y, phases: o.phases || [] };
-    return `<div class="chw"><svg class="ch" style="max-width:100%;height:auto;touch-action:pan-y" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${this._t("history")}">
+    const ci = this._addChart({ W, H, pl, pr, pt, pb, t0, t1, lo, hi, series, unit: o.unit, range: o.range, x, y, phases: o.phases || [] });
+    return `<div class="chw"><svg class="ch" data-ci="${ci}" style="max-width:100%;height:auto;touch-action:pan-y" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${this._t("history")}">
       ${bands}${byBands}${phaseBands}${grid}${refLines}${lines}${xt}<line class="xl" y1="${pt}" y2="${H - pb}" stroke="var(--secondary-text-color)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/><g class="xd"></g>
       <rect class="ov" x="${pl}" y="${pt}" width="${W - pl - pr}" height="${H - pt - pb}" fill="transparent"/></svg><div class="tip" style="display:none"></div></div>
       <div class="legend">${legend}${(o.phases || []).filter((ph) => ph.iv.length && !ph.noLegend).map((ph) => `<span><i style="background:${ph.color};opacity:.5"></i>${ph.legend || ph.label}</span>`).join("")}${showBands ? `<span><i style="background:#3fa660;opacity:.4"></i>${this._t("hp_runs")}</span>` : ""}${o.bypass && o.bypass.length ? `<span><i style="background:${BLUE};opacity:.4"></i>${this._t("bypass_open")}</span>` : ""}</div>
@@ -179,8 +179,8 @@ export class ChartsMethods {
       return `<div class="hst tg ${off ? "off" : ""}" role="button" tabindex="0" aria-pressed="${!off}" data-act="ser" data-v="${esc(hidKey(s))}"><span class="n"><i style="background:${s.color}"></i>${s.label}</span><span class="v"><b>${this._nowVal(s) === null ? "–" : s.fmt(this._nowVal(s))}</b></span><span class="v"><b>${s.fmt(Math.min(...v))}</b></span><span class="v"><b>${s.fmt(Math.max(...v))}</b></span><span class="v"><b>${s.fmt(v.reduce((a, b) => a + b, 0) / v.length)}</b></span></div>`;
     }).join("");
     const head = rows ? `<div class="hst hh"><span class="n"></span><span class="v">${this._t("r_now")}</span><span class="v">${this._t("st_min")}</span><span class="v">${this._t("st_max")}</span><span class="v">Ø</span></div>` : "";
-    this._cm = { W, H, pl, pr, pt, pb, t0, t1, lo: 0, hi: 0, series: flat, unit: "", range: o.range, x, y: (lanes[0] && lanes[0].y) || (() => pt), phases: o.phases || [] };
-    return `<div class="chw"><svg class="ch" style="max-width:100%;height:auto;touch-action:pan-y" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${this._t("history")}">
+    const ci = this._addChart({ W, H, pl, pr, pt, pb, t0, t1, lo: 0, hi: 0, series: flat, unit: "", range: o.range, x, y: (lanes[0] && lanes[0].y) || (() => pt), phases: o.phases || [] });
+    return `<div class="chw"><svg class="ch" data-ci="${ci}" style="max-width:100%;height:auto;touch-action:pan-y" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${this._t("history")}">
       ${phaseBands}${gaps}${grid}${sep}${body}${titles}${this._timeAxis(o, t0, t1, W, H, x)}<line class="xl" y1="${pt}" y2="${H - pb}" stroke="var(--secondary-text-color)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/><g class="xd"></g>
       <rect class="ov" x="${pl}" y="${pt}" width="${W - pl - pr}" height="${plot}" fill="transparent"/></svg><div class="tip" style="display:none"></div></div>
       <div class="legend">${legend}</div>
@@ -213,10 +213,20 @@ export class ChartsMethods {
     }
   }
 
+  // Remember the geometry of the chart being built; returns its index (the svg carries it as data-ci). Every chart of
+  // a render gets its own entry, so several charts on one page each keep their crosshair and tooltip.
+  _addChart(m) {
+    this._cm = m; // the most recent one, for code that only looks at a single chart
+    return (this._cms = this._cms || []).push(m) - 1;
+  }
+
   _bindChart() {
-    const svg = this.shadowRoot.querySelector("svg.ch"), m = this._cm;
-    if (!svg || !m) return;
+    for (const svg of this.shadowRoot.querySelectorAll("svg.ch")) this._bindOneChart(svg, (this._cms || [])[Number(svg.getAttribute("data-ci"))]);
+  }
+
+  _bindOneChart(svg, m) {
     if (svg._chOff) svg._chOff(); // the node survived the refresh: drop the listeners bound to the old data
+    if (!m) return;
     const tip = svg.parentElement.querySelector(".tip"), xl = svg.querySelector(".xl"), xd = svg.querySelector(".xd");
     const lang = this._hass.language;
     const hide = () => { xl.style.display = "none"; xd.innerHTML = ""; tip.style.display = "none"; };

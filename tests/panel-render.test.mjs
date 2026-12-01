@@ -58,6 +58,38 @@ const hass = {
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
+test("every chart on a page keeps its own crosshair data", () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const now = Date.now() / 1000;
+  const lane = (label, v) => [{ h: 100, axis: true, series: [{ label, color: "#378ADD", pts: [[now - 7200, v], [now - 3600, v + 1], [now, v + 2]], kind: "line", fmt: (n) => `${n}°` }] }];
+  panel._cms = [];
+  const html = panel._laneChart(lane("Erstes", 40), { range: "24h" }) + panel._laneChart(lane("Zweites", 50), { range: "24h" });
+  assert.deepEqual([...html.matchAll(/<svg class="ch" data-ci="(\d+)"/g)].map((m) => m[1]), ["0", "1"], "each svg names its chart");
+  assert.equal(panel._cms.length, 2);
+
+  // bind both fake svgs and move over the second: the tooltip shows the second chart's curve
+  const fake = (ci) => {
+    const el = (extra) => ({ style: {}, setAttribute() {}, innerHTML: "", ...extra });
+    const tip = el({ offsetWidth: 80 }), handlers = {};
+    return {
+      tip, handlers, getAttribute: () => String(ci), addEventListener: (n, f) => { handlers[n] = f; }, removeEventListener() {},
+      parentElement: { querySelector: () => tip },
+      querySelector: (q) => (q === ".xl" || q === ".xd" ? el() : null),
+      getBoundingClientRect: () => ({ left: 0, width: panel._cms[ci].W }),
+    };
+  };
+  const [a, b] = [fake(0), fake(1)];
+  panel.shadowRoot.querySelectorAll = (q) => (q === "svg.ch" ? [a, b] : []);
+  panel._bindChart();
+  assert.ok(a.handlers.pointermove && b.handlers.pointermove, "both charts are bound");
+  const m = panel._cms[1];
+  b.handlers.pointermove({ clientX: m.W - m.pr - 1 });
+  assert.ok(b.tip.innerHTML.includes("Zweites") && !b.tip.innerHTML.includes("Erstes"));
+  a.handlers.pointermove({ clientX: m.W - m.pr - 1 });
+  assert.ok(a.tip.innerHTML.includes("Erstes") && !a.tip.innerHTML.includes("Zweites"));
+});
+
 async function render(el, prep) {
   for (let pass = 0; pass < 3; pass++) { prep(); el._sig = ""; el._update(); await tick(); }
   prep(); el._sig = ""; el._update();
