@@ -344,13 +344,14 @@ class ProxonModbusConfigFlow(ConfigFlow, domain=DOMAIN):
             port = int(user_input[CONF_PORT])
             unit_id = int(user_input[CONF_UNIT_ID])
 
-            unique_id = f"tcp_{user_input[CONF_HOST].strip().lower()}_{port}_{unit_id}"
+            host = user_input[CONF_HOST].strip()  # the stored host matches the one in the unique id
+            unique_id = f"tcp_{host.lower()}_{port}_{unit_id}"
             await self._async_claim_unique_id(unique_id)
 
             try:
                 await _async_test_connection(
                     self.hass,
-                    ModbusTcpParams(host=user_input[CONF_HOST], port=port),
+                    ModbusTcpParams(host=host, port=port),
                     unit_id,
                 )
             except ProxonModbusError as err:
@@ -363,7 +364,7 @@ class ProxonModbusConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._data = {
                     CONF_CONNECTION_TYPE: CONNECTION_TYPE_TCP,
                     CONF_NAME: user_input[CONF_NAME],
-                    CONF_HOST: user_input[CONF_HOST],
+                    CONF_HOST: host,
                     CONF_PORT: port,
                     CONF_UNIT_ID: unit_id,
                 }
@@ -778,6 +779,16 @@ def _twwp_schema() -> vol.Schema:
     )
 
 
+def twwp_errors(data: dict[str, Any]) -> dict[str, str]:
+    """Contradictions in the TWWP form that would make the controller misbehave."""
+    errors: dict[str, str] = {}
+    if data.get(CONF_ENABLE_SWITCH) and data.get(CONF_ENABLE_SWITCH) == data.get(CONF_ENABLE_PV_SWITCH):
+        errors[CONF_ENABLE_PV_SWITCH] = "same_enable_switch"  # two decisions would fight over one switch
+    if float(data.get(CONF_NIGHT_BELOW, DEFAULT_NIGHT_BELOW)) > float(data.get(CONF_DAY_ABOVE, DEFAULT_DAY_ABOVE)):
+        errors[CONF_NIGHT_BELOW] = "night_above_day"  # night and day would apply at the same brightness
+    return errors
+
+
 class TwwpSubentryFlow(ConfigSubentryFlow):
     """Add or change a hot water heat pump (TWWP).
 
@@ -799,8 +810,11 @@ class TwwpSubentryFlow(ConfigSubentryFlow):
     async def _async_step_form(
         self, step_id: str, user_input: dict[str, Any] | None
     ) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
             data = dict(user_input)
+            errors = twwp_errors(data)
+        if user_input is not None and not errors:
             title = data.get(CONF_TWWP_NAME) or DEFAULT_TWWP_NAME
             if self.source == SOURCE_RECONFIGURE:
                 return self.async_update_and_abort(
@@ -818,4 +832,5 @@ class TwwpSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
         )

@@ -480,6 +480,10 @@
         "user": "Trinkwasser-Wärmepumpe hinzufügen",
         "reconfigure": "Trinkwasser-Wärmepumpe neu konfigurieren"
       },
+      "error": {
+        "same_enable_switch": "Die beiden Schalter müssen verschieden sein, sie werden unabhängig voneinander geschaltet.",
+        "night_above_day": "„Nacht unterhalb“ darf nicht höher sein als „Tag oberhalb“."
+      },
       "step": {
         "user": {
           "title": "Trinkwasser-Wärmepumpe",

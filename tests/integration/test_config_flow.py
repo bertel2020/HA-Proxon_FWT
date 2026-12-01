@@ -143,3 +143,52 @@ async def test_options_flow_stores_the_energy_meter(hass, entry, unit, setup_int
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[const.CONF_ENERGY_ENTITY] == "sensor.zaehler"
+
+
+TWWP = {
+    "name": "Warmwasser", "enable_switch": "switch.a", "enable_pv_switch": "switch.b", "water_temp": "sensor.w",
+    "outer_temp": "sensor.o", "pv_power": "sensor.p", "pv_power_avg": "sensor.pa",
+    "pv_threshold": 1500, "frost_below": 2, "pv_min_outer": 5, "night_below": 500, "day_above": 950,
+    "min_on_minutes": 10, "min_off_minutes": 10,
+}
+
+
+async def start_twwp_flow(hass, entry):
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, "twwp"), context={"source": "user"})
+    assert result["type"] is FlowResultType.FORM
+    return result
+
+
+async def test_twwp_form_rejects_the_same_switch_twice(hass, entry):
+    entry.add_to_hass(hass)
+    result = await start_twwp_flow(hass, entry)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**TWWP, "enable_pv_switch": "switch.a"}
+    )
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"enable_pv_switch": "same_enable_switch"}
+
+
+async def test_twwp_form_rejects_night_above_day(hass, entry):
+    entry.add_to_hass(hass)
+    result = await start_twwp_flow(hass, entry)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**TWWP, "night_below": 1000, "day_above": 900}
+    )
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"night_below": "night_above_day"}
+
+
+async def test_twwp_form_accepts_a_consistent_setup(hass, entry):
+    entry.add_to_hass(hass)
+    result = await start_twwp_flow(hass, entry)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], TWWP)
+    assert result["type"] is FlowResultType.CREATE_ENTRY and result["title"] == "Warmwasser"
+
+
+async def test_tcp_host_is_stored_without_surrounding_blanks(hass, unit):
+    result = await hass.config_entries.flow.async_init(const.DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "tcp"})
+    with patch_temporary_unit(unit):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {**TCP, "host": " 192.0.2.20 "})
+    assert result["step_id"] == "rooms"
+    flow = hass.config_entries.flow._progress[result["flow_id"]]
+    assert flow._data["host"] == "192.0.2.20"

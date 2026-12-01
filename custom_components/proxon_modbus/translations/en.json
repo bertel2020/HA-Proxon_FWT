@@ -480,6 +480,10 @@
         "user": "Add hot water heat pump",
         "reconfigure": "Reconfigure hot water heat pump"
       },
+      "error": {
+        "same_enable_switch": "Both switches must be different: they are switched independently.",
+        "night_above_day": "\"Night below\" must not be higher than \"Day above\"."
+      },
       "step": {
         "user": {
           "title": "Hot water heat pump",
