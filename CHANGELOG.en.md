@@ -2,6 +2,21 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## 2.6.4 – 2026-12-01
+
+**Fixed**
+- **Hot water heat pump (TWWP), Home Assistant 2026.9 and 2026.10:** The water heater entity was not created there (`AttributeError`) and the panel lacked the "Hot water" tab. It now uses the native temperature interface only where Home Assistant knows it (from 2026.11), like the room climate entities already did.
+- **PTC enable:** When the readback (register 302) lagged behind a write, the next room dropped the previous room's enable bit. The mask that was sent now stays authoritative until the unit reports it or the write has a verdict.
+- **TWWP controller:** A sensor or target that is missing for a short time (typical right after Home Assistant starts) only triggers the fail-safe after 180 seconds; until then program and switches stay as they are. The controller saves its state only when it changed instead of every minute.
+- **Fan stage memory:** After a boost it no longer learns the intermediate stages of the step-down as the preferred stage. A stage chosen on purpose (Eco mode, automatic off) becomes the preferred stage, so the night setback survives a heat pump run. The preferred stage now also knows "Off".
+- **TWWP switch:** The `start_boost` service gives the translated error on the "Control active" switch instead of an `AttributeError`.
+- **Lost connection:** `ModbusConnectionError` is treated like a timeout when polling; the poll stops early instead of waiting for a timeout per block.
+- **Room climate entities:** `climate.turn_on` and `climate.turn_off` work (they switch the room's PTC enable).
+- **Removal and reload:** The integration's repair issues are deleted when the entry is removed; the boost state is saved at once on unload. If the integration gives up ending the boost after several attempts, a repair issue appears instead of just a log entry.
+- **Setup:** The TWWP form rejects the same switch for normal and PV enable, and "Night below" above "Day above". The TCP host is stored without surrounding blanks.
+- **Panel and card:** With several charts (e.g. two hot water heat pumps) each has its own crosshair and tooltip. Entity ids from the card configuration are HTML-escaped in attributes.
+- **Blueprints:** The CO₂ intensive ventilation restores the previous operating mode even if the intensive ventilation could not be switched on. The night setback also reacts when the fan automatic is switched off or the stage select becomes available again, and checks that the chosen operating mode entity is the right one.
+
 ## 2.6.3 – 2026-11-30
 
 **Fixed**

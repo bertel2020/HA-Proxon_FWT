@@ -2,6 +2,21 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
+## 2.6.4 – 2026-12-01
+
+**Behoben**
+- **Warmwasser-Wärmepumpe (TWWP), Home Assistant 2026.9 und 2026.10:** Der Wasserheizer wurde dort nicht angelegt (`AttributeError`), und im Panel fehlte der Tab „Warmwasser“. Die Entität nutzt die native Temperatur-Schnittstelle jetzt nur dort, wo Home Assistant sie kennt (ab 2026.11), wie schon die Raum-Klimaentitäten.
+- **PTC-Freigabe:** Hinkt die Rückmeldung (Register 302) einem Schreibzugriff hinterher, ging beim nächsten Raum das Freigabe-Bit des vorherigen Raums verloren. Die gesendete Maske bleibt jetzt maßgeblich, bis die Anlage sie meldet oder der Schreibzugriff ein Ergebnis hat.
+- **TWWP-Regler:** Ein Sensor oder Sollwert, der kurz fehlt (typisch direkt nach dem Start von Home Assistant), löst den Failsafe erst nach 180 Sekunden aus. Bis dahin bleiben Programm und Schalter unverändert. Der Regler speichert seinen Zustand nur noch bei Änderungen statt jede Minute.
+- **Lüfterstufen-Merker:** Nach einem Stoßlüften lernt er die Zwischenstufen beim schrittweisen Herunterfahren nicht mehr als Wunschstufe. Eine bewusst gewählte Lüfterstufe (Eco-Modus, Automatik aus) wird zur Wunschstufe, damit z. B. die Nachtabsenkung einen Wärmepumpenlauf übersteht. Die Wunschstufe kennt jetzt auch „Aus“.
+- **TWWP-Schalter:** Der Dienst `start_boost` liefert auf dem Schalter „Steuerung aktiv“ die übersetzte Fehlermeldung statt eines `AttributeError`.
+- **Verbindungsabbruch:** `ModbusConnectionError` (verlorene Verbindung) wird beim Abfragen wie ein Timeout behandelt; die Abfrage bricht früh ab, statt pro Block einen Timeout abzuwarten.
+- **Raum-Klimaentitäten:** `climate.turn_on` und `climate.turn_off` funktionieren (schalten die PTC-Freigabe des Raums).
+- **Entfernen und Neuladen:** Reparatur-Meldungen der Integration werden beim Entfernen gelöscht; der Stoßlüft-Zustand wird beim Entladen sofort gespeichert. Gibt die Integration das Beenden des Stoßlüftens nach mehreren Versuchen auf, erscheint eine Reparatur-Meldung statt nur eines Log-Eintrags.
+- **Einrichtung:** Das TWWP-Formular lehnt denselben Schalter für normale und PV-Freigabe sowie „Nacht unterhalb“ über „Tag oberhalb“ ab. Der TCP-Host wird ohne umgebende Leerzeichen gespeichert.
+- **Panel und Karte:** Bei mehreren Diagrammen (z. B. zwei Warmwasser-Wärmepumpen) hat jedes sein eigenes Fadenkreuz und seinen Tooltip. Entity-IDs aus der Karten-Konfiguration werden in Attributen HTML-escaped.
+- **Blueprints:** Die CO₂-Intensivlüftung stellt die vorherige Betriebsart auch dann wieder her, wenn die Intensivlüftung nicht eingeschaltet werden konnte. Die Nachtabsenkung reagiert zusätzlich, wenn die Lüfter-Automatik ausgeschaltet wird oder die Stufen-Auswahl wieder verfügbar ist, und prüft, dass die gewählte Betriebsart-Entität die richtige ist.
+
 ## 2.6.3 – 2026-11-30
 
 **Behoben**
