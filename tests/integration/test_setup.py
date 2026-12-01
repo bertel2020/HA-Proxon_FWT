@@ -128,3 +128,12 @@ async def test_twwp_device_hangs_below_the_central_device(hass, entry, setup_int
     assert len(twwp_devices) == 1
     assert twwp_devices[0].via_device_id == entry.runtime_data.central_device_id
     assert "via_device" not in caplog.text  # the deprecated parameter
+
+    # the water heater entity itself must come up on every supported HA version
+    assert "Error adding entity" not in caplog.text
+    heaters = [
+        e for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id) if e.domain == "water_heater"
+    ]
+    assert len(heaters) == 1
+    state = hass.states.get(heaters[0].entity_id)
+    assert state is not None and state.state != "unavailable"

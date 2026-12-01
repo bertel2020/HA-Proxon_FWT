@@ -217,10 +217,9 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                 self._set_issue("connection_lost", True, ir.IssueSeverity.ERROR)
             raise UpdateFailed(str(err)) from err
         self._fail_since = None
-        if BLOCK_PTC not in data.failed:
-            self._ptc_pending = None  # fresh data from the unit replaces any locally assumed mask
         self._set_issue("connection_lost", False)
         self._check_writes(data)
+        self._settle_ptc_pending(data)
         # The unit's fan stage is deliberately changed during a boost, including the refresh
         # that follows the very write which starts it (boost.active is only set afterwards).
         if not self.boost.active and not self._boost_lock.locked():
@@ -228,6 +227,17 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
         self._track_stats(data)
         self.follow_ptc(data)
         return data
+
+    def _settle_ptc_pending(self, data: ProxonData) -> None:
+        """Drop the locally assumed PTC mask once the unit reports it, or once the write has its verdict.
+
+        Register 302 can lag behind a write to 301; until it catches up (or the WriteTracker
+        gives up) the next room switch must build on the mask we sent, not on the stale reading.
+        """
+        if self._ptc_pending is None or BLOCK_PTC in data.failed:
+            return
+        if data.ptc_enable_mask == self._ptc_pending or REG_PTC_ENABLE_WRITE not in self.write_tracker.pending():
+            self._ptc_pending = None
 
     def follow_ptc(self, data: ProxonData | None = None) -> None:
         """Raise the fan while a PTC element heats and put it back afterwards (switch "ptc_fan_boost").
@@ -511,8 +521,12 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             if base is None:  # unknown mask: writing from 0 would switch off the other rooms
                 raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ptc_unknown")
             new_mask = set_bit(base, room_index, on)
-            await self.async_write_register(REG_PTC_ENABLE_WRITE, new_mask)
-            self._ptc_pending = new_mask
+            previous, self._ptc_pending = self._ptc_pending, new_mask  # set before the refresh inside the write
+            try:
+                await self.async_write_register(REG_PTC_ENABLE_WRITE, new_mask)
+            except BaseException:
+                self._ptc_pending = previous
+                raise
 
     async def async_set_room_setpoint(self, room_index: int, temperature: float) -> None:
         await self.async_write_register(REG_ROOM_SETPOINT_WRITE_BASE + room_index, round(temperature))

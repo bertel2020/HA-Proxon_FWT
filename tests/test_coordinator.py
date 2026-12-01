@@ -166,6 +166,46 @@ def test_parallel_ptc_switches_keep_each_others_bits(coord):
     assert [v for _, v in hub.writes] == [0b01, 0b11]
 
 
+def test_ptc_mask_survives_a_lagging_readback(coord):
+    """Register 302 still shows the old mask on the next poll: the next room must not drop room 0's bit."""
+    c, hub = make(coord)
+    run(c.async_set_ptc_enable(0, True))
+    assert c._ptc_pending == 0b01
+
+    c._settle_ptc_pending(coord.ProxonData(rooms={}, ptc_enable_mask=0))  # unit has not caught up yet
+    assert c._ptc_pending == 0b01
+    run(c.async_set_ptc_enable(1, True))
+    assert [v for _, v in hub.writes] == [0b01, 0b11]
+
+
+def test_ptc_pending_is_dropped_once_confirmed_or_given_up(coord):
+    c, _ = make(coord)
+    run(c.async_set_ptc_enable(0, True))
+    c._settle_ptc_pending(coord.ProxonData(rooms={}, ptc_enable_mask=0b01))  # unit reports our mask
+    assert c._ptc_pending is None
+
+    run(c.async_set_ptc_enable(1, True))
+    assert c._ptc_pending == 0b10  # c.data still holds the old mask here, the fake hub does not poll
+    c.write_tracker._writes[coord.REG_PTC_ENABLE_WRITE]["status"] = "not_applied"  # tracker gave up
+    c._settle_ptc_pending(coord.ProxonData(rooms={}, ptc_enable_mask=0))
+    assert c._ptc_pending is None
+
+
+def test_ptc_pending_is_kept_when_the_block_could_not_be_read(coord):
+    c, _ = make(coord)
+    run(c.async_set_ptc_enable(0, True))
+    c._settle_ptc_pending(coord.ProxonData(rooms={}, ptc_enable_mask=None, failed={coord.BLOCK_PTC}))
+    assert c._ptc_pending == 0b01
+
+
+def test_failed_ptc_write_does_not_leave_a_pending_mask(coord):
+    c, hub = make(coord)
+    hub.fail_on = {coord.REG_PTC_ENABLE_WRITE}
+    with pytest.raises(Exception, match="rejected"):
+        run(c.async_set_ptc_enable(0, True))
+    assert c._ptc_pending is None
+
+
 def test_stage_boost_roundtrip_restores_stage_and_auto(coord):
     c, hub = make(coord)
     fan_state(c, mode=1, stage=2, auto=True)
