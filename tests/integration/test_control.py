@@ -5,6 +5,7 @@ from datetime import timedelta
 from types import MappingProxyType
 
 import pytest
+from homeassistant.components.climate import ClimateEntityFeature
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers import entity_registry as er
@@ -119,6 +120,16 @@ async def test_climate_mode_is_the_ptc_enable_of_its_room(hass, setup_integratio
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=const.REFRESH_COOLDOWN + 1))  # the trailing refresh
     await hass.async_block_till_done()
     assert hass.states.get("climate.wohnen").state == "off"
+
+
+async def test_climate_turn_on_and_off_switch_the_ptc_enable(hass, setup_integration, unit):
+    await setup_integration()
+    wanted = ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
+    assert hass.states.get("climate.wohnen").attributes["supported_features"] & wanted == wanted
+    await call(hass, "climate", "turn_on", {"entity_id": "climate.wohnen"})
+    assert unit.writes[-1] == (PTC_WRITE, 0b01)
+    await call(hass, "climate", "turn_off", {"entity_id": "climate.wohnen"})
+    assert unit.writes[-1] == (PTC_WRITE, 0)
 
 
 @pytest.mark.parametrize(
