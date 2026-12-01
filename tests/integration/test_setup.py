@@ -85,6 +85,30 @@ async def test_removing_the_entry_removes_panel_and_storage(hass, setup_integrat
     assert "proxon-fwt" not in hass.data[frontend.DATA_PANELS]
 
 
+async def test_removing_the_entry_removes_its_repair_issues(hass, setup_integration):
+    from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+    entry = await setup_integration()
+    await hass.config_entries.async_unload(entry.entry_id)
+    for key in ("connection_lost", "write_failing", "filter_due"):
+        ir.async_create_issue(
+            hass, DOMAIN, f"{key}_{entry.entry_id}", is_fixable=False,
+            severity=ir.IssueSeverity.WARNING, translation_key=key, translation_placeholders={"name": entry.title},
+        )
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, f"filter_due_{entry.entry_id}") is not None
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    for key in ("connection_lost", "write_failing", "filter_due"):
+        assert registry.async_get_issue(DOMAIN, f"{key}_{entry.entry_id}") is None
+
+
+async def test_unload_saves_the_boost_state_right_away(hass, setup_integration, hass_storage):
+    entry = await setup_integration()
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert f"{DOMAIN}.{entry.entry_id}.boost" in hass_storage
+
+
 async def test_unreachable_device_retries_the_setup(hass, entry, unit):
     unit.fail = True
     await hass.config_entries.async_setup(entry.entry_id)

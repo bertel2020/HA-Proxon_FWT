@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_platform, entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
@@ -45,7 +46,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
-from .coordinator import ProxonModbusCoordinator
+from .coordinator import ISSUE_KEYS, ProxonModbusCoordinator
 from .entity import central_device_info
 from .hub import ProxonModbusHub, params_from_entry_data
 from .twwp import (
@@ -374,7 +375,9 @@ async def _async_update_listener(hass: HomeAssistant, entry: ProxonConfigEntry) 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ProxonConfigEntry) -> None:
-    """Delete the persisted statistics and boost state of a removed entry."""
+    """Delete the persisted statistics and boost state and the repair issues of a removed entry."""
+    for key in ISSUE_KEYS:
+        ir.async_delete_issue(hass, DOMAIN, f"{key}_{entry.entry_id}")
     suffixes = ["stats", "boost"] + [
         f"twwp_{subentry_id}" for subentry_id in entry.subentries
     ]

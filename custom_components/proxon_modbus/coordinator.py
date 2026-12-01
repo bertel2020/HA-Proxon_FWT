@@ -78,6 +78,9 @@ from .hub import ProxonModbusError, ProxonModbusHub, bit, decode_int16, set_bit
 
 _LOGGER = logging.getLogger(__name__)
 
+# Repair issues the coordinator raises (issue id: "<key>_<entry_id>"); all are deleted when the entry is removed.
+ISSUE_KEYS = ("connection_lost", "write_failing", "filter_due")
+
 # Repair issues: raised only after a problem has persisted, so a brief
 # glitch doesn't nag. Cleared automatically as soon as things work again.
 CONNECTION_ISSUE_AFTER = 600  # seconds of failed polls
@@ -371,8 +374,13 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             self._store.async_delay_save(self.stats.as_dict, STATS_SAVE_INTERVAL)
 
     async def async_save_stats(self) -> None:
-        """Write the statistics right away (entry unload / reload)."""
+        """Write the statistics and the boost state right away (entry unload / reload).
+
+        The boost is normally saved with a short delay; a reload right after a change would
+        otherwise load the old file.
+        """
         await self._store.async_save(self.stats.as_dict())
+        await self._boost_store.async_save(self.boost.as_dict())
 
     def async_mark_filter_changed(self) -> None:
         """The user replaced the device filter ("Filter changed" button)."""
