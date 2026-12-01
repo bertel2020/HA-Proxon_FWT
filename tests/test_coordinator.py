@@ -232,6 +232,35 @@ def test_ending_a_stage_boost_makes_the_tracker_wait_for_the_old_stage(coord):
     assert c.fan_tracker.preferred == 2
 
 
+def test_chosen_fan_stage_becomes_the_stage_to_restore(coord):
+    c, hub = make(coord)
+    fan_state(c, mode=1, stage=2, auto=False)
+    c.fan_tracker.preferred = 3
+    run(c.async_set_fan_stage(1))
+    assert hub.writes == [(coord.REG_FAN_STAGE_WRITE, 1)]
+    assert c.fan_tracker.preferred == 1
+
+
+def test_fan_stage_not_adopted_outside_eco_or_with_automatic_on(coord):
+    c, hub = make(coord)
+    c.fan_tracker.preferred = 3
+    fan_state(c, mode=1, stage=2, auto=True)
+    run(c.async_set_fan_stage(1))
+    fan_state(c, mode=3, stage=2, auto=False)
+    run(c.async_set_fan_stage(1))
+    assert c.fan_tracker.preferred == 3
+
+
+def test_rejected_fan_stage_write_keeps_the_preferred_stage(coord):
+    c, hub = make(coord)
+    fan_state(c, mode=1, stage=2, auto=False)
+    c.fan_tracker.preferred = 3
+    hub.fail_on = {coord.REG_FAN_STAGE_WRITE}
+    with pytest.raises(Exception, match="rejected"):
+        run(c.async_set_fan_stage(1))
+    assert c.fan_tracker.preferred == 3
+
+
 def test_failed_boost_start_switches_the_automatic_back_on(coord):
     c, hub = make(coord)
     fan_state(c, mode=1, stage=2, auto=True)

@@ -11,7 +11,6 @@ from .const import (
     ECO_MODE_VALUES,
     FAN_STAGE_OPTIONS,
     OPERATING_MODE_WRITE_OPTIONS,
-    REG_FAN_STAGE_WRITE,
     REG_OPERATING_MODE_WRITE,
 )
 from .coordinator import BLOCK_FUNCTION, ProxonModbusCoordinator
@@ -69,7 +68,7 @@ class ProxonFanStageSelect(ProxonCentralEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         value = next(k for k, v in FAN_STAGE_OPTIONS.items() if v == option)
         self.coordinator.ensure_selectable("fan_off_selectable" if value == 0 else f"fan_stage_{value}_selectable")
-        await self.coordinator.async_write_register(REG_FAN_STAGE_WRITE, value)
+        await self.coordinator.async_set_fan_stage(value)
 
 
 class ProxonOperatingModeSelect(ProxonCentralEntity, SelectEntity):

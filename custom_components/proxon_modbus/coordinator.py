@@ -529,6 +529,18 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                 self._ptc_pending = previous
                 raise
 
+    async def async_set_fan_stage(self, stage: int) -> None:
+        """Set the fan stage; a stage chosen on purpose in Eco mode (automatic off) is also the one to restore.
+
+        The tracker only learns from polls while the heat pump idles, so a stage set while it runs
+        (e.g. the night setback) would otherwise be overwritten with the old day stage afterwards.
+        """
+        await self.async_write_register(REG_FAN_STAGE_WRITE, stage)
+        func = self.data.function_block if self.data else {}
+        if stage > 0 and func.get("operating_mode_read") in ECO_MODE_VALUES and not func.get("fan_auto_read"):
+            self.fan_tracker.preferred = stage
+            self.async_update_listeners()
+
     async def async_set_room_setpoint(self, room_index: int, temperature: float) -> None:
         await self.async_write_register(REG_ROOM_SETPOINT_WRITE_BASE + room_index, round(temperature))
 
