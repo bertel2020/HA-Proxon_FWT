@@ -112,7 +112,7 @@ class ProxonPreferredFanStageSelect(ProxonCentralEntity, SelectEntity):
     _attr_translation_key = "fan_stage_preferred"
     _blocks = frozenset()
     _attr_icon = "mdi:fan-clock"
-    _attr_options = [v for k, v in FAN_STAGE_OPTIONS.items() if k > 0]
+    _attr_options = list(FAN_STAGE_OPTIONS.values())  # includes "off": the tracker can learn stage 0
 
     def __init__(
         self, coordinator: ProxonModbusCoordinator, entry_id: str, device_name: str

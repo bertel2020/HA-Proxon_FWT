@@ -396,6 +396,7 @@
       "fan_stage_preferred": {
         "name": "Wunschstufe",
         "state": {
+          "off": "Aus",
           "stage_1": "Stufe 1",
           "stage_2": "Stufe 2",
           "stage_3": "Stufe 3",

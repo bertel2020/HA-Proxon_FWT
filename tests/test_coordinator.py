@@ -248,6 +248,14 @@ def test_chosen_fan_stage_becomes_the_stage_to_restore(coord):
     assert c.fan_tracker.preferred == 1
 
 
+def test_chosen_fan_off_is_also_the_stage_to_restore(coord):
+    c, _ = make(coord)
+    fan_state(c, mode=1, stage=2, auto=False)
+    c.fan_tracker.preferred = 3
+    run(c.async_set_fan_stage(0))
+    assert c.fan_tracker.preferred == 0
+
+
 def test_fan_stage_not_adopted_outside_eco_or_with_automatic_on(coord):
     c, hub = make(coord)
     c.fan_tracker.preferred = 3

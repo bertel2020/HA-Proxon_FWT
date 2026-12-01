@@ -151,3 +151,13 @@ async def test_preferred_fan_stage_is_set_without_touching_the_unit(hass, setup_
     assert hass.states.get(entity).state == "stage_3"
     assert entry.runtime_data.fan_tracker.preferred == 3
     assert not unit.writes
+
+
+async def test_preferred_fan_stage_off_is_shown_not_unknown(hass, setup_integration):
+    entry = await setup_integration()
+    entity = "select.proxon_fwt_preferred_fan_stage"
+    assert "off" in hass.states.get(entity).attributes["options"]
+    entry.runtime_data.fan_tracker.preferred = 0  # the tracker learned "fan off"
+    entry.runtime_data.async_update_listeners()
+    await hass.async_block_till_done()
+    assert hass.states.get(entity).state == "off"

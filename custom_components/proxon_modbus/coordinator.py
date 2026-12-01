@@ -549,7 +549,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
         """
         await self.async_write_register(REG_FAN_STAGE_WRITE, stage)
         func = self.data.function_block if self.data else {}
-        if stage > 0 and func.get("operating_mode_read") in ECO_MODE_VALUES and not func.get("fan_auto_read"):
+        if func.get("operating_mode_read") in ECO_MODE_VALUES and not func.get("fan_auto_read"):
             self.fan_tracker.preferred = stage
             self.async_update_listeners()
 
