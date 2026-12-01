@@ -8,11 +8,22 @@ up grouped underneath it.
 """
 from __future__ import annotations
 
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER, MODEL
 from .coordinator import ProxonModbusCoordinator
+
+
+class BoostServiceGuard:
+    """The start_boost entity service is offered for every Proxon switch; only the boost switch implements it.
+
+    Mixed into every other switch so the call ends in a translated error instead of an AttributeError.
+    """
+
+    async def async_start_boost_service(self, minutes: int | None = None) -> None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="boost_wrong_switch")
 
 
 def central_device_info(entry_id: str, device_name: str) -> DeviceInfo:

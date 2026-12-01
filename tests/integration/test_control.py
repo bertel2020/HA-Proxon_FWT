@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from types import MappingProxyType
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.config_entries import ConfigSubentry
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -86,6 +89,20 @@ async def test_start_boost_on_another_switch_is_a_clear_error(hass, setup_integr
     await setup_integration()
     with pytest.raises(ServiceValidationError, match="boost"):
         await call(hass, "proxon_modbus", "start_boost", {"entity_id": "switch.proxon_fwt_cooling_enabled"})
+
+
+async def test_start_boost_on_the_twwp_switch_is_a_clear_error(hass, entry, setup_integration):
+    data = {"enable_switch": "switch.twwp_enable", "water_temp": "sensor.twwp_water", "outer_temp": "sensor.twwp_outer"}
+    hass.config_entries.async_add_subentry(
+        entry, ConfigSubentry(data=MappingProxyType(data), subentry_type="twwp", title="Warmwasser", unique_id=None)
+    )
+    await setup_integration()
+    control = next(
+        e.entity_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if e.domain == "switch" and e.unique_id.endswith("_twwp_" + next(iter(entry.subentries)) + "_control")
+    )
+    with pytest.raises(ServiceValidationError, match="boost"):
+        await call(hass, "proxon_modbus", "start_boost", {"entity_id": control})
 
 
 async def test_climate_mode_is_the_ptc_enable_of_its_room(hass, setup_integration, unit):

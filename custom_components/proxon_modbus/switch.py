@@ -10,7 +10,6 @@ import voluptuous as vol
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -21,7 +20,6 @@ from .twwp_entity import twwp_switches
 from .const import (
     FAN_STAGE_OPTIONS,
     CONF_COOLING_AVAILABLE,
-    DOMAIN,
     CONF_ROOM_NAMES,
     DEFAULT_COOLING_AVAILABLE,
     ECO_MODE_VALUES,
@@ -31,7 +29,7 @@ from .const import (
     REG_FAN_INTENSIVE_WRITE,
 )
 from .coordinator import BLOCK_FUNCTION, BLOCK_PTC, ProxonData, ProxonModbusCoordinator
-from .entity import ProxonCentralEntity, ProxonRoomEntity
+from .entity import BoostServiceGuard, ProxonCentralEntity, ProxonRoomEntity
 
 
 def _always_available(data: ProxonData) -> bool:
@@ -138,14 +136,7 @@ async def async_setup_entry(
     )
 
 
-class _BoostServiceGuard:
-    """The start_boost entity service is offered for every Proxon switch; only the boost switch implements it."""
-
-    async def async_start_boost_service(self, minutes: int | None = None) -> None:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="boost_wrong_switch")
-
-
-class ProxonFunctionSwitch(_BoostServiceGuard, ProxonCentralEntity, SwitchEntity):
+class ProxonFunctionSwitch(BoostServiceGuard, ProxonCentralEntity, SwitchEntity):
     """A simple write-register / read-back-register switch."""
 
     _blocks = frozenset({BLOCK_FUNCTION})
@@ -228,7 +219,7 @@ class ProxonBoostSwitch(ProxonCentralEntity, SwitchEntity):
         await self.coordinator.async_end_boost()
 
 
-class ProxonFanRestoreSwitch(_BoostServiceGuard, ProxonCentralEntity, SwitchEntity, RestoreEntity):
+class ProxonFanRestoreSwitch(BoostServiceGuard, ProxonCentralEntity, SwitchEntity, RestoreEntity):
     """Restore the user's fan stage after the heat pump has stopped.
 
     Purely a software feature: the unit raises the fan stage when the heat
@@ -287,7 +278,7 @@ class ProxonFanRestoreSwitch(_BoostServiceGuard, ProxonCentralEntity, SwitchEnti
         self.async_write_ha_state()
 
 
-class ProxonPtcFanSwitch(_BoostServiceGuard, ProxonCentralEntity, SwitchEntity, RestoreEntity):
+class ProxonPtcFanSwitch(BoostServiceGuard, ProxonCentralEntity, SwitchEntity, RestoreEntity):
     """Fan to stage 4 while a PTC element heats, back to the previous setting afterwards.
 
     Purely a software feature, off by default. It uses the boost ventilation (stage 4 in Eco mode, the
@@ -326,7 +317,7 @@ class ProxonPtcFanSwitch(_BoostServiceGuard, ProxonCentralEntity, SwitchEntity, 
         await self._async_set(False)
 
 
-class ProxonRoomPtcEnableSwitch(_BoostServiceGuard, ProxonRoomEntity, SwitchEntity):
+class ProxonRoomPtcEnableSwitch(BoostServiceGuard, ProxonRoomEntity, SwitchEntity):
     """Enable/disable the PTC element for one room.
 
     Registers 301 (write) and 302 (readback) are single 16-bit bitfields

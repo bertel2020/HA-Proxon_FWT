@@ -23,6 +23,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, MANUFACTURER
+from .entity import BoostServiceGuard
 from .twwp import (
     HYST_HIGH,
     HYST_LOW,
@@ -326,7 +327,7 @@ def _active_automations(hass: HomeAssistant, entity_ids: list[str]) -> list[str]
     return sorted(found)
 
 
-class TwwpControlSwitch(TwwpEntity, SwitchEntity):
+class TwwpControlSwitch(BoostServiceGuard, TwwpEntity, SwitchEntity):
     """Off: dry run, the controller only reports. On: it switches the enable switches.
 
     Turning it on is refused while an active automation (or blueprint) also
