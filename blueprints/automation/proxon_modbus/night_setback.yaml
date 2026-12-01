@@ -21,7 +21,9 @@ blueprint:
   input:
     fan_stage:
       name: Lüfterstufe / Fan stage
-      description: Die Auswahl-Entität „Lüfterstufe“ der Proxon FWT. / The "Fan stage" select of the Proxon FWT.
+      description: >-
+        Die Auswahl-Entität „Lüfterstufe“ der Proxon FWT (nicht „Wunschstufe“). /
+        The "Fan stage" select of the Proxon FWT (not "Preferred fan stage").
       selector:
         entity:
           filter:
@@ -29,6 +31,7 @@ blueprint:
               domain: select
     mode_select:
       name: Betriebsart / Operating mode
+      description: Die Auswahl-Entität „Betriebsart“ der Proxon FWT. / The "Operating mode" select of the Proxon FWT.
       selector:
         entity:
           filter:
@@ -36,6 +39,7 @@ blueprint:
               domain: select
     fan_auto:
       name: Lüfter-Automatik / Fan auto mode
+      description: Der Schalter „Lüfter-Automatik“ der Proxon FWT. / The "Fan auto mode" switch of the Proxon FWT.
       selector:
         entity:
           filter:
@@ -75,6 +79,7 @@ max_exceeded: silent
 variables:
   night_stage: !input night_stage
   day_stage: !input day_stage
+  mode_entity: !input mode_select
 
 trigger:
   - platform: time
@@ -88,8 +93,20 @@ trigger:
       - eco_winter
   - platform: homeassistant
     event: start
+  # Fan auto switched off: the stage becomes selectable, so apply the one that fits the time of day.
+  - platform: state
+    entity_id: !input fan_auto
+    to: "off"
+  # The stage select is unavailable outside the eco modes and while the unit is unreachable (also right
+  # after a restart, when the start trigger comes too early): apply as soon as it is back.
+  - platform: state
+    entity_id: !input fan_stage
+    from: unavailable
 
 condition:
+  # Guard against the wrong select being chosen: only the operating mode select offers the eco modes.
+  - condition: template
+    value_template: "{{ 'eco_summer' in (state_attr(mode_entity, 'options') or []) }}"
   - condition: state
     entity_id: !input mode_select
     state:
