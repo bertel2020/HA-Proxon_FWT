@@ -78,11 +78,34 @@ def test_control_mode_switches_and_stops_repeating(twwp_controller):
 
 
 def test_failsafe_leaves_the_heat_pump_to_itself(twwp_controller):
-    ctl, home = make(twwp_controller, {"control": True},
-                     {**STATES, "switch.freigabe": "off", "switch.freigabe_pv": "on", "sensor.wasser": "unavailable"})
+    ctl, home, now = make_timed(twwp_controller, {"control": True},
+                                {**STATES, "switch.freigabe": "off", "switch.freigabe_pv": "on", "sensor.wasser": "unavailable"})
+    asyncio.run(ctl.async_run())
+    assert ctl.state.reason == "sensor_unavailable"
+    assert home.calls == [] and ctl.state.program == "off"  # grace period: nothing is switched yet
+    now[0] += twwp_controller.SENSOR_GRACE
     asyncio.run(ctl.async_run())
     assert ctl.state.reason == "sensor_unavailable" and ctl.state.program == "off"
     assert home.calls == [("switch.freigabe", "on"), ("switch.freigabe_pv", "off")]
+
+
+def test_short_sensor_gap_keeps_program_and_switches(twwp_controller):
+    ctl, home, now = make_timed(twwp_controller, {"control": True})
+    asyncio.run(ctl.async_run())  # PV program, both switches on
+    assert ctl.state.program == "pv"
+    home.calls.clear()
+    home.states["sensor.wasser"] = "unavailable"
+    now[0] += 60
+    asyncio.run(ctl.async_run())
+    assert ctl.state.program == "pv" and home.calls == []
+    home.states["sensor.wasser"] = "45"  # back before the grace period ends
+    now[0] += 60
+    asyncio.run(ctl.async_run())
+    assert ctl.state.program == "pv" and home.calls == []
+    home.states["sensor.wasser"] = "unavailable"  # a new gap starts its own grace period
+    now[0] += 170
+    asyncio.run(ctl.async_run())
+    assert ctl.state.program == "pv" and home.calls == []
 
 
 def test_one_failing_switch_does_not_stop_the_other(twwp_controller):
@@ -264,10 +287,12 @@ def test_no_lock_without_minutes_and_for_sensor_failure(twwp_controller):
     home.states["sensor.wasser"] = "62"
     asyncio.run(ctl.async_run())
     assert ctl.state.reason == "pv_target_reached"  # nothing held back
-    ctl2, home2, _ = make_timed(twwp_controller, {"min_on_minutes": 60, "min_off_minutes": 60})
+    ctl2, home2, now2 = make_timed(twwp_controller, {"min_on_minutes": 60, "min_off_minutes": 60})
     asyncio.run(ctl2.async_set_control(True))
     home2.calls.clear()
     home2.states["sensor.wasser"] = "unavailable"
+    asyncio.run(ctl2.async_run())
+    now2[0] += twwp_controller.SENSOR_GRACE
     asyncio.run(ctl2.async_run())
     assert ctl2.state.reason == "sensor_unavailable" and ("switch.freigabe_pv", "off") in home2.calls  # fail-safe is never held
 

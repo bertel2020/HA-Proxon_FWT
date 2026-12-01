@@ -44,6 +44,9 @@ from .twwp import (
 _LOGGER = logging.getLogger(__name__)
 
 RUN_INTERVAL = 60  # seconds between two decisions
+# A missing sensor or target only triggers the fail-safe after this long. Right after a (re)start of
+# Home Assistant the foreign sensors are often still "unavailable"; until then nothing is changed.
+SENSOR_GRACE = 180
 
 
 class Store(Protocol):
@@ -88,6 +91,7 @@ class TwwpController:
         self._store = store
         self._clock = clock
         self._lock = asyncio.Lock()
+        self._missing_since: float | None = None  # since when a sensor or target is missing
         self._listeners: list[Callable[[], None]] = []
         # The setup form no longer asks for it; a value in the config is only the starting point.
         self.state = TwwpState(control=bool(config.get(CONF_CONTROL, False)))
@@ -195,6 +199,14 @@ class TwwpController:
         async with self._lock:
             inp = build_input(self._read, self._config, self.state.program, self.state.targets, self.state.hysteresis)
             decision = decide(inp)
+            if decision.reason == REASON_SENSOR_UNAVAILABLE:
+                now = self._clock()
+                if self._missing_since is None:
+                    self._missing_since = now
+                if now - self._missing_since < SENSOR_GRACE:
+                    decision = TwwpDecision(REASON_SENSOR_UNAVAILABLE)  # short gap: change nothing yet
+            else:
+                self._missing_since = None
             state = self.state
             self._observe_switch()
             if decision.reason != REASON_SENSOR_UNAVAILABLE and decision.reason != REASON_NONE and self._locked():
