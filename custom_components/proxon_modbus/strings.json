@@ -459,6 +459,10 @@
     "write_failing": {
       "title": "Proxon FWT rejects commands",
       "description": "Several write commands to \"{name}\" failed in a row. The \"Last write error\" sensor names the register and reason. Common causes: a wrong Modbus address or a gateway in read-only mode. This notice disappears after the next successful write."
+    },
+    "boost_end_failed": {
+      "title": "Boost ventilation could not be ended",
+      "description": "The unit \"{name}\" did not accept the commands that end the boost ventilation, even after several attempts. The fan may still be on a raised stage or in intensive ventilation. Please set the fan stage or the intensive ventilation by hand. This notice disappears when the next boost ends normally."
     }
   },
   "exceptions": {

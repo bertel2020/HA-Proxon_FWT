@@ -79,7 +79,7 @@ from .hub import ProxonModbusError, ProxonModbusHub, bit, decode_int16, set_bit
 _LOGGER = logging.getLogger(__name__)
 
 # Repair issues the coordinator raises (issue id: "<key>_<entry_id>"); all are deleted when the entry is removed.
-ISSUE_KEYS = ("connection_lost", "write_failing", "filter_due")
+ISSUE_KEYS = ("connection_lost", "write_failing", "filter_due", "boost_end_failed")
 
 # Repair issues: raised only after a problem has persisted, so a brief
 # glitch doesn't nag. Cleared automatically as soon as things work again.
@@ -445,6 +445,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                         raise
             self.boost.start(time.time(), minutes, kind, func.get("fan_stage_read"), was_on)
             self._boost_end_fails = 0
+            self._set_issue("boost_end_failed", False)
             self._boost_store.async_delay_save(self.boost.as_dict, 1)
             self._schedule_boost_end(minutes * 60)
             self.async_update_listeners()
@@ -457,6 +458,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
         else:
             _LOGGER.warning("Giving up restoring the fan after the boost; please check the unit")
             self._finish_boost()
+            self._set_issue("boost_end_failed", True)
 
     async def async_end_boost(self) -> None:
         """Back to the state before the boost. Raises if the unit rejects the write; the boost then stays active
@@ -489,6 +491,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                 self._boost_end_failed()
                 raise
             self._finish_boost()
+            self._set_issue("boost_end_failed", False)
 
     def _finish_boost(self) -> None:
         self._boost_end_fails = 0

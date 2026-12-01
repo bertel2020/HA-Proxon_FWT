@@ -459,6 +459,10 @@
     "write_failing": {
       "title": "Proxon FWT nimmt keine Befehle an",
       "description": "Mehrere Schreibbefehle an „{name}“ sind nacheinander fehlgeschlagen. Der Sensor „Letzter Schreibfehler“ nennt Register und Grund. Häufige Ursachen: falsche Modbus-Adresse oder ein Gateway im Nur-Lese-Modus. Die Meldung verschwindet nach dem nächsten erfolgreichen Schreibvorgang."
+    },
+    "boost_end_failed": {
+      "title": "Stoßlüften konnte nicht beendet werden",
+      "description": "Die Anlage „{name}“ hat die Befehle zum Beenden des Stoßlüftens auch nach mehreren Versuchen nicht angenommen. Der Lüfter läuft eventuell noch auf erhöhter Stufe oder in der Intensivlüftung. Bitte Lüfterstufe oder Intensivlüftung von Hand zurücksetzen. Die Meldung verschwindet, sobald ein Stoßlüften wieder normal endet."
     }
   },
   "exceptions": {

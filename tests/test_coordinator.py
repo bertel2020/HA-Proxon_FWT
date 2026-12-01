@@ -77,8 +77,11 @@ def _install_stubs():
     mod("homeassistant.core", CALLBACK_TYPE=object, HomeAssistant=object, callback=lambda f: f)
     mod("homeassistant.exceptions", HomeAssistantError=HomeAssistantError, ServiceValidationError=ServiceValidationError)
     helpers = mod("homeassistant.helpers")
+    active_issues: set[str] = set()  # ids of the repair issues currently raised
     issues = mod("homeassistant.helpers.issue_registry", IssueSeverity=IssueSeverity,
-                 async_create_issue=lambda *a, **k: None, async_delete_issue=lambda *a, **k: None)
+                 async_create_issue=lambda hass, domain, issue_id, **k: active_issues.add(issue_id),
+                 async_delete_issue=lambda hass, domain, issue_id: active_issues.discard(issue_id))
+    issues.active = active_issues
     helpers.issue_registry = issues
     mod("homeassistant.helpers.debounce", Debouncer=lambda *a, **k: None)
     mod("homeassistant.helpers.event", async_call_later=lambda hass, delay, cb: (lambda: None))
@@ -310,9 +313,19 @@ def test_boost_end_is_given_up_after_repeated_failures(coord):
         with pytest.raises(Exception, match="rejected"):
             run(c.async_end_boost())
         assert c.boost.active
+    ids = sys.modules["homeassistant.helpers.issue_registry"].active
+    assert "boost_end_failed_e1" not in ids
     with pytest.raises(Exception, match="rejected"):
         run(c.async_end_boost())
     assert not c.boost.active
+    assert "boost_end_failed_e1" in ids  # the user is told the fan may still be raised
+
+    hub.fail_on = set()  # the notice goes away once a later boost ends normally
+    run(c.async_start_boost(15))
+    assert "boost_end_failed_e1" not in ids
+    ids.add("boost_end_failed_e1")
+    run(c.async_end_boost())
+    assert "boost_end_failed_e1" not in ids
 
 
 def test_stats_are_saved_at_most_every_interval(coord):
