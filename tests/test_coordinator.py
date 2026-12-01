@@ -221,6 +221,17 @@ def test_stage_boost_roundtrip_restores_stage_and_auto(coord):
     assert not c.boost.active
 
 
+def test_ending_a_stage_boost_makes_the_tracker_wait_for_the_old_stage(coord):
+    c, hub = make(coord)
+    fan_state(c, mode=1, stage=2, auto=False)
+    c.fan_tracker.preferred = 2
+    run(c.async_start_boost(15))
+    run(c.async_end_boost())
+    # unit still on its way down from stage 4: this must not be learned
+    assert c.fan_tracker.update(running=False, mode=1, auto=False, stage=3) is None
+    assert c.fan_tracker.preferred == 2
+
+
 def test_failed_boost_start_switches_the_automatic_back_on(coord):
     c, hub = make(coord)
     fan_state(c, mode=1, stage=2, auto=True)

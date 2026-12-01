@@ -45,6 +45,16 @@ class FanStageTracker:
         self.preferred: int | None = None
         self._prev_running: bool | None = None
         self._guard = 0
+        self._settle_stage: int | None = None
+        self._settle_polls = 0
+
+    def settle_to(self, stage: int, polls: int = 10) -> None:
+        """Do not learn from the polls until the unit reports `stage` (or `polls` polls passed).
+
+        After a boost the unit steps down one stage every minute or two; the stages on the way
+        are not the user's choice and must not become the stage to restore later.
+        """
+        self._settle_stage, self._settle_polls = stage, polls
 
     def update(
         self, *, running: bool, mode: int | None, auto: bool, stage: int | None
@@ -57,6 +67,12 @@ class FanStageTracker:
                 self._guard = 3
                 return self.preferred
             return None
+        if self._settle_polls:
+            self._settle_polls -= 1
+            if stage == self._settle_stage:
+                self._settle_polls = 0
+            else:
+                return None  # still stepping down after a boost: don't adopt an intermediate stage
         if self._guard:
             self._guard -= 1
             if stage == self.preferred:

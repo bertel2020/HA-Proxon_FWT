@@ -85,3 +85,29 @@ def test_unknown_stage_is_ignored(logic):
     t.update(running=False, mode=2, auto=False, stage=None)
     t.update(running=False, mode=2, auto=False, stage=9)
     assert t.preferred is None
+
+
+def test_settling_after_a_boost_does_not_learn_intermediate_stages(logic):
+    t = logic.FanStageTracker()
+    t.enabled = True
+    run(t, [(False, 1)])
+    t.settle_to(1)
+    # the unit steps down 4 -> 3 -> 2 -> 1 after the boost; the heat pump starts on the way
+    assert run(t, [(False, 4), (False, 3), (True, 3), (True, 3), (False, 3)]) == [1]
+    assert t.preferred == 1
+
+
+def test_settling_ends_when_the_stage_is_reached_or_after_the_polls(logic):
+    t = logic.FanStageTracker()
+    run(t, [(False, 2)])
+    t.settle_to(1)
+    run(t, [(False, 3), (False, 1)])
+    assert t.preferred == 1  # reached: learning is on again
+    run(t, [(False, 2)])
+    assert t.preferred == 2
+
+    t.settle_to(1, polls=2)
+    run(t, [(False, 4), (False, 4)])
+    assert t.preferred == 2  # still settling
+    run(t, [(False, 3)])
+    assert t.preferred == 3  # gave up waiting

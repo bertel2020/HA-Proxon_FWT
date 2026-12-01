@@ -473,6 +473,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                 else:
                     if self.boost.stage is not None:
                         await self.async_write_register(REG_FAN_STAGE_WRITE, self.boost.stage)
+                        self.fan_tracker.settle_to(self.boost.stage)
                     if self.boost.auto:
                         await self.async_write_register(REG_FAN_AUTO_WRITE, 1)
             except ProxonModbusError:
