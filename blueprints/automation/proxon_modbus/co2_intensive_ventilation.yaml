@@ -131,17 +131,39 @@ action:
           - action: switch.turn_on
             target:
               entity_id: !input intensive_switch
+            continue_on_error: true
+          - wait_template: "{{ is_state(intensive_entity, 'on') }}"
+            timeout: "00:00:10"
+            continue_on_timeout: true
+          # The unit refused or never switched it on: go back to the previous mode right away,
+          # otherwise the "low" branch would find nothing to end and the unit would stay in Comfort.
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(intensive_entity, 'on') }}"
+            then:
+              - action: scene.turn_on
+                target:
+                  entity_id: "scene.{{ scene_slug }}"
+                continue_on_error: true
+              - action: scene.delete
+                target:
+                  entity_id: "scene.{{ scene_slug }}"
+                continue_on_error: true
       - conditions:
           - condition: trigger
             id: low
         sequence:
-          # Only act if intensive ventilation is on; otherwise it was not (or is no longer) ours to end.
-          - condition: template
-            value_template: "{{ is_state(intensive_entity, 'on') }}"
-          - action: switch.turn_off
-            target:
-              entity_id: !input intensive_switch
-            continue_on_error: true
+          # End the intensive ventilation if it is on, and bring the previous mode back whenever this
+          # automation saved one - also when the ventilation is already off (switched off by hand, or
+          # never started), otherwise the unit would stay in Comfort.
+          - if:
+              - condition: template
+                value_template: "{{ is_state(intensive_entity, 'on') }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input intensive_switch
+                continue_on_error: true
           # The snapshot is gone after a restart; then only the intensive ventilation is turned off.
           - if:
               - condition: template
