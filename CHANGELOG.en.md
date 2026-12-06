@@ -13,6 +13,7 @@
 - **Status row and history band** call defrost by its name like the diagram and the tile ("Defrost" instead of "Bypass open").
 - **Heat recovery tooltip** now states the formula actually used.
 - **History:** A failed reload no longer replaces the data shown with "no data". The heat recovery curve is clamped to 0–100 % like the sensor and the tile. The tooltip on staircase curves (power, PTC) shows the held value instead of the nearest sample.
+- **History curves** run to the edge of the range. Values that had not changed for a long time (for example PTC 0 W) used to end in the middle of the chart. The mean (Ø) under the charts counts each value for as long as it held.
 - **Stage boost:** The return stage is remembered or cleared only after the write is confirmed (a failure used to leave the unit on stage 4). Card and panel load it the same way.
 - **Switches:** After a failed write the switch shows the real state again.
 - **CO2 blueprint:** If the CO2 value swings around the threshold, the previous mode is saved only once. A second snapshot used to store "Comfort" as the previous mode, and the unit stayed in Comfort for good.

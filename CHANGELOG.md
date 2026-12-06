@@ -13,6 +13,7 @@
 - **Status-Zeile und Verlaufsband** nennen die Abtauung wie Schema und Kachel („Abtauung“ statt „Bypass offen“).
 - **Tooltip der Rückwärmzahl** nennt jetzt die tatsächliche Formel.
 - **Verlauf:** Ein fehlgeschlagener Neuladen-Versuch ersetzt die gezeigten Daten nicht mehr durch „keine Daten“. Die Rückwärmzahl-Kurve wird wie Sensor und Kachel auf 0–100 % begrenzt. Der Tooltip bei Stufenkurven (Leistung, PTC) zeigt den gehaltenen Wert statt des nächsten Messpunkts.
+- **Verlaufskurven** laufen bis zum Rand des Zeitraums. Vorher endeten Werte, die sich länger nicht geändert hatten (zum Beispiel PTC 0 W), mitten im Diagramm. Der Mittelwert (Ø) unter den Diagrammen zählt jeden Wert so lange, wie er galt.
 - **Boost mit Stufenwechsel:** Die Rückkehrstufe wird erst nach bestätigtem Schreiben gemerkt oder gelöscht (bei einem Fehler blieb die Anlage auf Stufe 4). Karte und Panel laden sie gleich.
 - **Schalter:** Nach einem fehlgeschlagenen Schreibzugriff zeigt der Schalter wieder den echten Zustand.
 - **CO2-Blueprint:** Pendelt der CO2-Wert um die Schwelle, wird die vorherige Betriebsart nur einmal gesichert. Vorher konnte ein zweiter Snapshot „Comfort“ als vorherige Betriebsart speichern, und die Anlage blieb dauerhaft in Comfort.

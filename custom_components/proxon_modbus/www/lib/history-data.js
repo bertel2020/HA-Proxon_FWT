@@ -55,6 +55,17 @@ export class HistoryDataMethods {
     return out;
   }
 
+  // Mean of a curve over time: every value counts for as long as it held (a value that stayed for hours weighs more
+  // than a short spike), where the plain mean of the points would count each change once.
+  static _tmean(pts) {
+    if (pts.length < 2) return pts.length ? pts[0][1] : null;
+    const span = pts[pts.length - 1][0] - pts[0][0];
+    if (span <= 0) return pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    let sum = 0;
+    for (let i = 0; i < pts.length - 1; i++) sum += pts[i][1] * (pts[i + 1][0] - pts[i][0]);
+    return sum / span;
+  }
+
   // Centred moving average over n points (n odd), time stamps kept; the ends use the points that exist.
   static _smooth(pts, n) {
     if (!n || n < 2 || pts.length < 3) return pts;
@@ -112,6 +123,9 @@ export class HistoryDataMethods {
       const res = await this._hass.callWS({ type: "history/history_during_period", start_time: start.toISOString(), end_time: end.toISOString(),
         entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
       raw = defs.map(([id]) => (res[id] || []).map((p) => [p.lu ?? Date.parse(p.last_updated) / 1000, Number(p.s ?? p.state)]).filter(([t, v]) => !isNaN(t) && !isNaN(v)));
+      // The history lists changes only: a value that has not changed since holds until the end of the range, so the curve runs to the edge.
+      const endS = end.getTime() / 1000;
+      raw = raw.map((pts) => (pts.length && pts[pts.length - 1][0] < endS ? [...pts, [endS, pts[pts.length - 1][1]]] : pts));
     }
     const pscale = this._pscale();
     if (pscale !== 1) raw = raw.map((pts, i) => (ids[i] === this._powerId() ? pts.map(([t, v]) => [t, v * pscale]) : pts));

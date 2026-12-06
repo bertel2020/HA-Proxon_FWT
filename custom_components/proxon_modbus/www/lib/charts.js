@@ -84,7 +84,7 @@ export class ChartsMethods {
     const nf = (v) => v.toLocaleString(lang, { maximumFractionDigits: Math.abs(v) < 100 ? 1 : 0 });
     const statRows = allSeries.filter((s) => s.pts.length && !s.prev).map((s) => {
       const v = s.pts.map((p) => p[1]), off = isHid(s), now = this._nowVal(s);
-      return `<div class="hst tg ${off ? "off" : ""}" role="button" tabindex="0" aria-pressed="${!off}" data-act="ser" data-v="${esc(hidKey(s))}"><span class="n"><i style="background:${s.color}"></i>${s.label}</span><span class="v"><b>${now === null ? "–" : nf(now) + o.unit}</b></span><span class="v"><b>${nf(Math.min(...v))}${o.unit}</b></span><span class="v"><b>${nf(Math.max(...v))}${o.unit}</b></span><span class="v"><b>${nf(v.reduce((a, b) => a + b, 0) / v.length)}${o.unit}</b></span></div>`;
+      return `<div class="hst tg ${off ? "off" : ""}" role="button" tabindex="0" aria-pressed="${!off}" data-act="ser" data-v="${esc(hidKey(s))}"><span class="n"><i style="background:${s.color}"></i>${s.label}</span><span class="v"><b>${now === null ? "–" : nf(now) + o.unit}</b></span><span class="v"><b>${nf(Math.min(...v))}${o.unit}</b></span><span class="v"><b>${nf(Math.max(...v))}${o.unit}</b></span><span class="v"><b>${nf(this.constructor._tmean(s.pts))}${o.unit}</b></span></div>`;
     }).join("");
     const statHead = statRows ? `<div class="hst hh"><span class="n"></span><span class="v">${this._t("r_now")}</span><span class="v">${this._t("st_min")}</span><span class="v">${this._t("st_max")}</span><span class="v">Ø</span></div>` : "";
     const ci = this._addChart({ W, H, pl, pr, pt, pb, t0, t1, lo, hi, series, unit: o.unit, range: o.range, x, y, phases: o.phases || [] });
@@ -176,7 +176,7 @@ export class ChartsMethods {
     // min / max / mean per curve; the energy as the integral of a power curve
     const rows = rowsAll.map((s) => {
       const v = s.pts.map((p) => p[1]), off = isHid(s);
-      return `<div class="hst tg ${off ? "off" : ""}" role="button" tabindex="0" aria-pressed="${!off}" data-act="ser" data-v="${esc(hidKey(s))}"><span class="n"><i style="background:${s.color}"></i>${s.label}</span><span class="v"><b>${this._nowVal(s) === null ? "–" : s.fmt(this._nowVal(s))}</b></span><span class="v"><b>${s.fmt(Math.min(...v))}</b></span><span class="v"><b>${s.fmt(Math.max(...v))}</b></span><span class="v"><b>${s.fmt(v.reduce((a, b) => a + b, 0) / v.length)}</b></span></div>`;
+      return `<div class="hst tg ${off ? "off" : ""}" role="button" tabindex="0" aria-pressed="${!off}" data-act="ser" data-v="${esc(hidKey(s))}"><span class="n"><i style="background:${s.color}"></i>${s.label}</span><span class="v"><b>${this._nowVal(s) === null ? "–" : s.fmt(this._nowVal(s))}</b></span><span class="v"><b>${s.fmt(Math.min(...v))}</b></span><span class="v"><b>${s.fmt(Math.max(...v))}</b></span><span class="v"><b>${s.fmt(this.constructor._tmean(s.pts))}</b></span></div>`;
     }).join("");
     const head = rows ? `<div class="hst hh"><span class="n"></span><span class="v">${this._t("r_now")}</span><span class="v">${this._t("st_min")}</span><span class="v">${this._t("st_max")}</span><span class="v">Ø</span></div>` : "";
     const ci = this._addChart({ W, H, pl, pr, pt, pb, t0, t1, lo: 0, hi: 0, series: flat, unit: "", range: o.range, x, y: (lanes[0] && lanes[0].y) || (() => pt), phases: o.phases || [] });

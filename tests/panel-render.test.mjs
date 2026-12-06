@@ -691,6 +691,25 @@ test("the 24 h heat recovery history corrects the inlet while the preheater is o
   assert.equal(Math.round(off[0][1]), 43, "preheater off: plain fresh air");
 });
 
+test("a curve that has not changed runs to the end of the range, and the mean counts every value for as long as it held", async () => {
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: ["schema"] });
+  card.hass = hass;
+  await render(card, () => {});
+  const c = card._d.central, now = Date.now() / 1000;
+  card._hass = { ...hass, callWS: async (m) => m.type === "history/history_during_period"
+    ? Object.fromEntries(m.entity_ids.map((i) => [i, [{ lu: now - 20 * 3600, s: "0" }, { lu: now - 3600, s: "100" }]])) : {} };
+  const defs = card._metricDefs(card._d, "drives");
+  const series = await card._loadSeries("24h", "drives", defs);
+  const pts = series[0].pts;
+  assert.ok(Math.abs(pts[pts.length - 1][0] - now) < 5 && pts[pts.length - 1][1] === 100, "the last value is held up to now");
+  // 0 for 19 h, then 100 for 1 h: the mean over time is 100 / 20, not (0 + 100) / 2
+  const mean = card.constructor._tmean([[0, 0], [19 * 3600, 100], [20 * 3600, 100]]);
+  assert.ok(Math.abs(mean - 5) < 1e-9, `time-weighted mean ${mean}`);
+  assert.equal(card.constructor._tmean([[0, 7]]), 7);
+  assert.equal(card.constructor._tmean([]), null);
+});
+
 test("history chips: 'All' first and selected, then the groups; no separate compressor chip; no previous-period switch in 'All'", async () => {
   const { panel, html } = await histPanel();
   check(html);
