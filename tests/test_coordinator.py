@@ -596,3 +596,20 @@ def test_ptc_boost_is_extended_while_the_ptc_still_runs(coord):
     run(coro)
     assert hub.writes == [], "extending writes nothing to the unit"
     assert c.boost.remaining(time.time()) > 25 * 60 and c._ptc_boost
+
+
+def test_room_setpoint_rounds_half_up_not_to_even(coord):
+    c, hub = make(coord)
+
+    async def go():
+        for t in (20.5, 21.5, 19.4, 22.6):
+            await c.async_set_room_setpoint(0, t)
+
+    run(go())
+    assert [v for _, v in hub.writes] == [21, 22, 19, 23], "x.5 always goes up (Python's round() would give 20 and 22)"
+
+
+def test_the_room_limit_is_defined_once(coord):
+    import re
+    src = (Path(__file__).resolve().parents[1] / "custom_components" / "proxon_modbus" / "coordinator.py").read_text(encoding="utf-8")
+    assert not re.search(r"^MAX_ROOMS\s*=", src, re.M), "imported from const instead"

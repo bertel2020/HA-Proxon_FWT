@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -24,7 +25,12 @@ from .const import (
     DEFAULT_BOOST_MINUTES,
     DOMAIN,
     ECO_MODE_VALUES,
+    MAX_ROOMS,
     MESSAGE_FLAGS,
+    PTC_FAN_BOOST_MINUTES,
+    PTC_FAN_END_POLLS,
+    PTC_FAN_EXTEND_BELOW_MINUTES,
+    REFRESH_COOLDOWN,
     REG_BYPASS_STATE,
     REG_CAPABILITY_FLAGS,
     REG_CO2_BASE,
@@ -41,7 +47,6 @@ from .const import (
     REG_FAN_SPEED_SUPPLY,
     REG_FAN_STAGE_READ,
     REG_FAN_STAGE_WRITE,
-    REG_PTC_ENABLE_WRITE,
     REG_FUNCTION_BLOCK_BASE,
     REG_FUNCTION_BLOCK_COUNT,
     REG_MESSAGES,
@@ -49,6 +54,7 @@ from .const import (
     REG_OPERATING_MODE_WRITE,
     REG_POWER_CONSUMPTION,
     REG_PTC_ENABLE_READ,
+    REG_PTC_ENABLE_WRITE,
     REG_PTC_STATE,
     REG_RF_BASE,
     REG_ROOM_MID_TEMP_BASE,
@@ -66,10 +72,6 @@ from .const import (
     REG_TEMP_PRE_CONDENSER,
     REG_TEMP_PRE_EVAPORATOR,
     REG_TEMP_SUPPLY_AIR,
-    PTC_FAN_BOOST_MINUTES,
-    PTC_FAN_EXTEND_BELOW_MINUTES,
-    PTC_FAN_END_POLLS,
-    REFRESH_COOLDOWN,
     WRITE_FOLLOWUP_DELAYS,
     WRITE_SETTLE_DELAY,
 )
@@ -97,7 +99,6 @@ BLOCK_CO2 = "co2"
 BLOCK_HUMIDITY = "humidity"
 
 
-MAX_ROOMS = 16
 # Write register -> key of the register in the function block that reports the value the unit actually uses.
 WRITE_READBACK = {
     REG_COOLING_ENABLE_WRITE: "cooling_enable_read",
@@ -554,7 +555,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             self.async_update_listeners()
 
     async def async_set_room_setpoint(self, room_index: int, temperature: float) -> None:
-        await self.async_write_register(REG_ROOM_SETPOINT_WRITE_BASE + room_index, round(temperature))
+        await self.async_write_register(REG_ROOM_SETPOINT_WRITE_BASE + room_index, math.floor(temperature + 0.5))
 
     def _readback(self, data: ProxonData, address: int) -> float | None:
         """The value the unit reports for a write register (None: unknown, e.g. its block could not be read)."""

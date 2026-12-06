@@ -50,6 +50,11 @@
           "outdoor_side": "Side of the outdoor air (fresh and exhaust air)"
         },
         "data_description": {
+          "num_rooms": "How many rooms the unit has (1 to 16). Every room gets its own device with temperature, target and PTC controls.",
+          "num_co2_sensors": "How many of the unit's external CO₂ inputs are connected (0 to 5). Lowering the number removes the surplus sensors from Home Assistant, including their history.",
+          "num_rf_sensors": "How many of the unit's external humidity inputs are connected (0 to 5). Lowering the number removes the surplus sensors from Home Assistant, including their history.",
+          "scan_interval": "How often the unit is read, in seconds (5 to 3600). Short intervals load the Modbus line; on a slow serial line keep 30 seconds or more.",
+          "cooling_available": "Turn off if the unit cannot cool. The cooling switch and the cooling sensors are then removed from Home Assistant, including their history. When on, they follow the unit's own cooling-possible flag.",
           "outdoor_side": "Which side of the unit are fresh air and exhaust air connected to, seen from the front? This turns the diagram in the card and side panel."
         }
       },
@@ -142,7 +147,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Rooms and polling",
+        "title": "Settings",
         "data": {
           "num_rooms": "Number of rooms",
           "num_co2_sensors": "Number of CO₂ sensors",
@@ -160,6 +165,11 @@
           "ptc_energy_entity": "Own PTC energy meter (optional)"
         },
         "data_description": {
+          "num_rooms": "How many rooms the unit has (1 to 16). Every room gets its own device with temperature, target and PTC controls.",
+          "num_co2_sensors": "How many of the unit's external CO₂ inputs are connected (0 to 5). Lowering the number removes the surplus sensors from Home Assistant, including their history.",
+          "num_rf_sensors": "How many of the unit's external humidity inputs are connected (0 to 5). Lowering the number removes the surplus sensors from Home Assistant, including their history.",
+          "scan_interval": "How often the unit is read, in seconds (5 to 3600). Short intervals load the Modbus line; on a slow serial line keep 30 seconds or more.",
+          "cooling_available": "Turn off if the unit cannot cool. The cooling switch and the cooling sensors are then removed from Home Assistant, including their history. When on, they follow the unit's own cooling-possible flag.",
           "filter_interval": "Basis of the maintenance bar in the side panel. The unit asks for a change after 180 days and shuts down by force 21 days after that message.",
           "recirc_filter": "Only enable if you have an extra recirculation filter. Otherwise it is hidden in the card and side panel.",
           "boost_minutes": "After this time the previous fan stage is restored automatically.",

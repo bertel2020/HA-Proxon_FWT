@@ -396,6 +396,10 @@ class ProxonStatSensor(ProxonCentralEntity, SensorEntity):
         self.entity_description = description
 
     @property
+    def available(self) -> bool:
+        return True  # counted and stored here, not read from the unit: a lost connection does not make them unknown
+
+    @property
     def native_value(self):
         return self.entity_description.value_fn(self.coordinator.stats)
 
@@ -443,6 +447,10 @@ class ProxonLastWriteErrorSensor(ProxonCentralEntity, SensorEntity):
         super().__init__(coordinator, entry_id, device_name, "last_write_error")
 
     @property
+    def available(self) -> bool:
+        return True  # a write that failed because the line is down is exactly what this sensor has to show
+
+    @property
     def native_value(self) -> str | None:
         return self.coordinator.last_write_error
 
@@ -478,6 +486,10 @@ class ProxonWriteStatusSensor(ProxonCentralEntity, SensorEntity):
         device_name: str,
     ) -> None:
         super().__init__(coordinator, entry_id, device_name, "write_status")
+
+    @property
+    def available(self) -> bool:
+        return True
 
     @property
     def native_value(self) -> str:

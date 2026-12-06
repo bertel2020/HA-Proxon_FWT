@@ -48,11 +48,10 @@ CONF_ROOM_CO2_ENTITIES = "room_co2_entities"
 CONF_ROOM_RF_ENTITIES = "room_rf_entities"
 CONF_SCAN_INTERVAL = "scan_interval"
 # Manual override for whether this unit supports cooling at all. Register
-# 315 bit 8 is meant to report this live, but has proven unreliable in
-# practice, so this option - not the bit - is the sole source of truth for
-# gating switch.cooling_enable and binary_sensor.heat_pump_cooling. The raw
-# bit is still shown separately (binary_sensor.cooling_available) purely as
-# a diagnostic of what the device itself reports.
+# 315 bit 8 is meant to report this live, but has proven unreliable on some
+# units. "No" removes switch.cooling_enable, binary_sensor.heat_pump_cooling and
+# binary_sensor.cooling_available altogether; "Yes" creates them, and their
+# availability then still follows the bit like any other mode-dependent control.
 CONF_COOLING_AVAILABLE = "cooling_available"
 
 # Dashboard card / side panel settings (shared by every browser via the

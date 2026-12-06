@@ -50,6 +50,11 @@
           "outdoor_side": "Seite der Außenluft (Frischluft und Fortluft)"
         },
         "data_description": {
+          "num_rooms": "Wie viele Räume die Anlage hat (1 bis 16). Jeder Raum bekommt ein eigenes Gerät mit Temperatur, Sollwert und PTC-Bedienung.",
+          "num_co2_sensors": "Wie viele der externen CO₂-Eingänge der Anlage angeschlossen sind (0 bis 5). Eine kleinere Zahl entfernt die überzähligen Sensoren samt Verlauf aus Home Assistant.",
+          "num_rf_sensors": "Wie viele der externen Feuchte-Eingänge der Anlage angeschlossen sind (0 bis 5). Eine kleinere Zahl entfernt die überzähligen Sensoren samt Verlauf aus Home Assistant.",
+          "scan_interval": "Wie oft die Anlage gelesen wird, in Sekunden (5 bis 3600). Kurze Intervalle belasten die Modbus-Leitung; bei einer langsamen seriellen Leitung besser 30 Sekunden oder mehr.",
+          "cooling_available": "Ausschalten, wenn die Anlage nicht kühlen kann. Der Kühl-Schalter und die Kühl-Sensoren werden dann samt Verlauf aus Home Assistant entfernt. Eingeschaltet folgen sie dem Kühlen-möglich-Signal der Anlage.",
           "outdoor_side": "Auf welcher Seite der Anlage sind Frischluft und Fortluft angeschlossen, von vorn gesehen? Das dreht das Schema in Karte und Seitenpanel."
         }
       },
@@ -142,7 +147,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Räume und Abfrage",
+        "title": "Einstellungen",
         "data": {
           "num_rooms": "Anzahl Räume",
           "num_co2_sensors": "Anzahl CO₂-Sensoren",
@@ -160,6 +165,11 @@
           "ptc_energy_entity": "Eigener PTC-Energiezähler (optional)"
         },
         "data_description": {
+          "num_rooms": "Wie viele Räume die Anlage hat (1 bis 16). Jeder Raum bekommt ein eigenes Gerät mit Temperatur, Sollwert und PTC-Bedienung.",
+          "num_co2_sensors": "Wie viele der externen CO₂-Eingänge der Anlage angeschlossen sind (0 bis 5). Eine kleinere Zahl entfernt die überzähligen Sensoren samt Verlauf aus Home Assistant.",
+          "num_rf_sensors": "Wie viele der externen Feuchte-Eingänge der Anlage angeschlossen sind (0 bis 5). Eine kleinere Zahl entfernt die überzähligen Sensoren samt Verlauf aus Home Assistant.",
+          "scan_interval": "Wie oft die Anlage gelesen wird, in Sekunden (5 bis 3600). Kurze Intervalle belasten die Modbus-Leitung; bei einer langsamen seriellen Leitung besser 30 Sekunden oder mehr.",
+          "cooling_available": "Ausschalten, wenn die Anlage nicht kühlen kann. Der Kühl-Schalter und die Kühl-Sensoren werden dann samt Verlauf aus Home Assistant entfernt. Eingeschaltet folgen sie dem Kühlen-möglich-Signal der Anlage.",
           "filter_interval": "Grundlage für den Wartungsbalken im Seitenpanel. Die Anlage meldet den Wechsel nach 180 Tagen und schaltet 21 Tage nach der Meldung zwangsweise ab.",
           "recirc_filter": "Nur aktivieren, wenn ein zusätzlicher Umluftfilter eingebaut ist. Sonst wird er in Karte und Seitenpanel ausgeblendet.",
           "boost_minutes": "Nach dieser Zeit wird die vorherige Lüfterstufe automatisch wiederhergestellt.",
