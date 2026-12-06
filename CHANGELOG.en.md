@@ -2,7 +2,7 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
-## Unreleased
+## 2.6.5 – 2026-12-06
 
 **Changed**
 - **Hot water state:** The chip on the tank card and the chip in the panel header now show the current state of the hot water heat pump together with the program ("Heating · Normal", "Paused · PV", "Target reached", "Waiting", "Night", "Problem"). The "Hot water" tile in the overview shows the state as its last line too. The tooltip explains the controller's decision. Before, only the program ("Normal") was shown, which does not say whether the heat pump is running.

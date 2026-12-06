@@ -2,7 +2,7 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
-## Unveröffentlicht
+## 2.6.5 – 2026-12-06
 
 **Geändert**
 - **Warmwasser-Zustand:** Der Chip der Speicher-Karte und der Chip in der Panel-Kopfzeile nennen jetzt den aktuellen Zustand der Warmwasser-Wärmepumpe zusammen mit dem Programm („Heizt · Normal“, „Pausiert · PV“, „Soll erreicht“, „Wartet“, „Nacht“, „Problem“). Auch die Kachel „Warmwasser“ in der Übersicht zeigt den Zustand als letzte Zeile. Der Tooltip erklärt die Entscheidung der Steuerung. Bisher stand dort nur das Programm („Normal“), das nicht sagt, ob die Wärmepumpe läuft.
