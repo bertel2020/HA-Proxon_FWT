@@ -82,10 +82,10 @@ export class TwwpSectionsMethods {
     const many = d.twwp.length > 1;
     return d.twwp.map((t) => {
       const w = this._twWater(t), prog = this._ok(t.ents.twwp_program) ? this._state(t.ents.twwp_program).state : null;
-      const bad = this._on(t.ents.twwp_sensor_problem);
+      const bad = this._on(t.ents.twwp_sensor_problem), state = this._twChipText(t);
       const col = bad ? "#db4437" : PHASE_COLOR[prog] || "var(--secondary-text-color)";
       return `<div class="k go" style="--kc:${col}" data-act="tab" data-v="warm" role="button" tabindex="0"><div class="ic">${this._icon(bad ? "mdi:alert-outline" : "mdi:water-boiler")}</div>
-        <div><div class="lb">${many ? t.name : this._t("tab_warm")}</div><div class="v">${w === null ? "–" : `${this._fmt(w)}°`}</div>${this._twSpark(t)}</div></div>`;
+        <div><div class="lb">${many ? t.name : this._t("tab_warm")}</div><div class="v">${w === null ? "–" : `${this._fmt(w)}°`}</div>${this._twSpark(t)}${state[0] ? `<div class="lb" title="${esc(state[2])}">${esc(state[0])}</div>` : ""}</div></div>`;
     }).join("");
   }
 

@@ -1126,6 +1126,11 @@ test("the card chip names the state, not only the program", async () => {
   assert.deepEqual(await chipFor("locked", "pv"), ["w", "Wartet · PV"]);
   assert.deepEqual(await chipFor("night", "night"), ["", "Nacht"]);
   assert.deepEqual(await chipFor("sensor_unavailable", "off"), ["r", "Problem"]);
+  // the overview tile carries the same state as its last line
+  const q = new X.ProxonFwtPanel();
+  q.hass = { ...twHass, states: { ...twStates, "sensor.tw_reason": { ...twStates["sensor.tw_reason"], state: "target_reached" }, "sensor.tw_program": { ...twStates["sensor.tw_program"], state: "normal" } } };
+  const ov = await render(q, () => { q._tab = "overview"; });
+  assert.ok(/<div class="lb" title="[^"]*">Soll erreicht · Normal<\/div>/.test(ov), "state line in the overview tile");
 });
 
 test("the control card says in plain words what was decided, for every reason", async () => {
