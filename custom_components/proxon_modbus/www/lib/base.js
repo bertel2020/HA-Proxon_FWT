@@ -56,6 +56,16 @@ export class ProxonFwtBase extends HTMLElement {
     });
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
     this.shadowRoot.addEventListener("keydown", (ev) => {
+      const sheet = ev.key === "Tab" && this.shadowRoot.querySelector(".rsheet");
+      if (sheet) { // an open dialog keeps the focus inside: Tab from the last control goes to the first, Shift+Tab the other way
+        const items = [...sheet.querySelectorAll('button, [role="button"], input, select, textarea, ha-switch, [tabindex]:not([tabindex="-1"])')].filter((e) => !e.disabled && !e.hasAttribute("disabled"));
+        const active = this.shadowRoot.activeElement;
+        if (items.length && (!sheet.contains(active) || (ev.shiftKey && active === items[0]) || (!ev.shiftKey && active === items[items.length - 1]))) {
+          ev.preventDefault();
+          (ev.shiftKey ? items[items.length - 1] : items[0]).focus();
+          return;
+        }
+      }
       const knob = ev.target && ev.target.closest && ev.target.closest(".knob");
       const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
       if (knob && dir && this._d) { ev.preventDefault(); this._bump(this._d.rooms[Number(knob.dataset.ring)].climate, dir); return; }
@@ -68,6 +78,11 @@ export class ProxonFwtBase extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    // The history tab redraws every chart: live values from the unit (power, every few seconds) need not do that more than every 3 s.
+    if (this._tab === "history" && this._lastDraw && Date.now() - this._lastDraw < 3000) {
+      if (!this._drawTimer) this._drawTimer = setTimeout(() => { this._drawTimer = null; this._update(); }, 3000 - (Date.now() - this._lastDraw));
+      return;
+    }
     this._update();
   }
 
@@ -86,6 +101,7 @@ export class ProxonFwtBase extends HTMLElement {
 
   disconnectedCallback() {
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
+    if (this._drawTimer) { clearTimeout(this._drawTimer); this._drawTimer = null; }
     if (this._esc && typeof document !== "undefined") { document.removeEventListener("keydown", this._esc); this._esc = null; }
   }
 
@@ -178,6 +194,7 @@ export class ProxonFwtBase extends HTMLElement {
     }).join(",") + `|${this._view}|${this._room}|${h.language}|${this._flip()}|${this._hver || 0}|${this._histRange || "24h"}|${this._hcmp ? 1 : 0}|${this._metric || ""}|${this._twMetric || ""}|${this._twHystOpen ? 1 : 0}|${this._twRefs === false ? 0 : 1}|${this._tab || ""}|${this._rview || ""}|${this._rfilter || ""}|${[...(this._ropen || [])].join("+")}|${this._boost ? 1 : 0}|${this._wb || 0}|${this._settingsStamp || 0}|${Object.keys(this._dismissed || {}).join("+")}`;
     if (sig === this._sig) return;
     this._sig = sig;
+    this._lastDraw = Date.now();
     const keep = this._keepUi();
     this._cms = [];
     this._render();

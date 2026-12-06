@@ -309,20 +309,20 @@ export class SectionsMethods {
     }
     const rpm = (id, ic) => this._num(id) === null ? "" : this._lk(id, `${this._icon(ic, 'class="info"')} ${this._num(id).toLocaleString(this._hass.language)}`);
     const rp = rpm(c.fan_speed_supply, "mdi:arrow-top-right") + rpm(c.fan_speed_extract, "mdi:arrow-bottom-left");
-    const intensive = c.fan_intensive ? `<span class="tg">${this._t("intensive")}<ha-switch data-act="intensive" ${this._on(c.fan_intensive) ? "checked" : ""} ${this._ok(c.fan_intensive) ? "" : "disabled"}></ha-switch></span>` : "";
+    const intensive = c.fan_intensive ? `<span class="tg">${this._t("intensive")}<ha-switch aria-label="${this._t('intensive')}" data-act="intensive" ${this._on(c.fan_intensive) ? "checked" : ""} ${this._ok(c.fan_intensive) ? "" : "disabled"}></ha-switch></span>` : "";
     const inline = rp || intensive ? `<div class="oinline">${rp ? `<span class="rp">${rp}<span>rpm</span></span>` : ""}${intensive}</div>` : "";
     let restore = "";
     if (c.fan_stage_restore) {
       const { pref, prefLabel } = this._restoreState(c);
-      restore = `<div class="row">${this._icon("mdi:fan-clock")}${this._t("fan_restore")}<span class="sp"><ha-switch data-act="restoresw" ${this._on(c.fan_stage_restore) ? "checked" : ""} ${this._ok(c.fan_stage_restore) ? "" : "disabled"}></ha-switch></span></div>
+      restore = `<div class="row">${this._icon("mdi:fan-clock")}${this._t("fan_restore")}<span class="sp"><ha-switch aria-label="${this._t('fan_restore')}" data-act="restoresw" ${this._on(c.fan_stage_restore) ? "checked" : ""} ${this._ok(c.fan_stage_restore) ? "" : "disabled"}></ha-switch></span></div>
         <div class="note rsub prefrow"><span>${this._t("fan_pref")}${prefLabel ? "" : `: ${this._t("fan_pref_none")}`}</span>${this._prefSeg(c, pref)}</div>`;
     }
     const ptcFan = c.ptc_fan_boost
-      ? `<div class="row">${this._icon("mdi:fan-plus")}${this._t("ptc_fan")}<span class="sp"><ha-switch data-act="ptcfansw" ${this._on(c.ptc_fan_boost) ? "checked" : ""} ${this._ok(c.ptc_fan_boost) ? "" : "disabled"}></ha-switch></span></div>` : "";
+      ? `<div class="row">${this._icon("mdi:fan-plus")}${this._t("ptc_fan")}<span class="sp"><ha-switch aria-label="${this._t('ptc_fan')}" data-act="ptcfansw" ${this._on(c.ptc_fan_boost) ? "checked" : ""} ${this._ok(c.ptc_fan_boost) ? "" : "disabled"}></ha-switch></span></div>` : "";
     const hp = this._on(c.heat_pump_cooling) ? this._t("hp_cooling") : this._on(c.heat_pump_heating) ? this._t("hp_heating") : this._t("hp_idle");
     const right = [c.heat_pump_heating ? hp : "", current].filter(Boolean).join(" · ");
     const cool = !this._isPanel && c.cooling_enable
-      ? `<div class="row">${this._icon("mdi:snowflake")}${this._t("cooling_enable")}<span class="sp"><ha-switch data-act="coolsw" ${this._on(c.cooling_enable) ? "checked" : ""} ${this._ok(c.cooling_enable) ? "" : "disabled"}></ha-switch></span></div>` : "";
+      ? `<div class="row">${this._icon("mdi:snowflake")}${this._t("cooling_enable")}<span class="sp"><ha-switch aria-label="${this._t('cooling_enable')}" data-act="coolsw" ${this._on(c.cooling_enable) ? "checked" : ""} ${this._ok(c.cooling_enable) ? "" : "disabled"}></ha-switch></span></div>` : "";
     const inner = `${o.bare ? "" : this._header("mdi:tune-variant", this._t("operation"), right)}
       ${c.operating_mode ? `<div class="lbl2">${this._t("mode")}</div>` : ""}${modeHtml}${fanHtml}${inline}
       ${desc ? `<div class="note">${desc}</div>` : ""}${restore}${ptcFan}${this._boostBlock(c, true)}${cool}`;
@@ -437,7 +437,7 @@ export class SectionsMethods {
         ${sel.rf != null ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${esc(sel.r.rf)}"><div class="lb">${this._t("humidity")}</div><div class="v small">${Math.round(sel.rf)} %</div></div>` : ""}
         ${sel.r.ents.ptc_active ? `<div class="k lk" role="button" tabindex="0" data-act="more" data-v="${esc(sel.r.ents.ptc_active)}"><div class="lb">${this._t("ptc")}</div><div class="v small">${sel.ptcA ? this._t("ptc_active") : this._t("ptc_off")}</div></div>` : ""}
         ${sel.ptcE ? `<div class="k" style="display:flex;align-items:center;gap:8px"><div><div class="lb">${this._t("ptc_enabled")}</div><div class="v small">${this._on(sel.ptcE) ? this._t("yes") : this._t("no")}</div></div>
-          <span class="sp" style="margin-left:auto"><ha-switch data-act="ptc" ${this._on(sel.ptcE) ? "checked" : ""} ${this._ok(sel.ptcE) ? "" : "disabled"}></ha-switch></span></div>` : ""}
+          <span class="sp" style="margin-left:auto"><ha-switch aria-label="${this._t('ptc_enabled')}" data-act="ptc" ${this._on(sel.ptcE) ? "checked" : ""} ${this._ok(sel.ptcE) ? "" : "disabled"}></ha-switch></span></div>` : ""}
       </div></div>`;
   }
 

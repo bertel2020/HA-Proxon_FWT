@@ -18,6 +18,9 @@
 - **Einrichtung und Optionen:** Die Felder Anzahl Räume, CO₂- und Feuchtesensoren, Abfrageintervall und „Kühlen verfügbar“ haben jetzt Erklärungen, auch dass weniger Sensoren oder „Kühlen verfügbar: Nein“ Entitäten samt Verlauf entfernen. Der Options-Schritt heißt „Einstellungen“ statt „Räume und Abfrage“.
 - **Statistik- und Diagnose-Sensoren** (Laufzeit, Starts, Filtertage, „Letzter Schreibfehler“, „Schreibstatus“) bleiben bei Verbindungsausfall verfügbar. Der letzte Schreibfehler verschwand sonst genau dann, wenn er den Ausfall erklären sollte.
 - **Raumsollwert:** Halbe Grade werden immer aufgerundet (bisher rundete 20,5 auf 20 und 21,5 auf 22).
+- **Bedienung per Tastatur und Screenreader:** Alle Schalter haben einen Namen, und in einem geöffneten Raum-Dialog bleibt der Fokus beim Tabben im Dialog.
+- **Verlauf:** Ein fehlgeschlagenes Laden meldet „konnte nicht geladen werden“ statt „keine Daten“. Änderungen der PTC- und Raumsensor-Optionen wirken sofort statt nach bis zu 5 Minuten. Im Verlauf-Tab zeichnen sich die Diagramme bei Live-Werten höchstens alle 3 Sekunden neu.
+- **Karte mit mehreren Anlagen:** Im Karten-Editor lässt sich unter „Erweitert“ die Anlage wählen. Das Panel zeigt weiter die erste Anlage.
 - **PTC-Lüfter-Boost nach Neustart:** Der Boost merkt sich, dass er vom PTC-Betrieb gestartet wurde. Nach einem Neustart oder Neuladen endet er wieder mit dem PTC-Betrieb statt erst nach bis zu 30 Minuten über den Timer.
 - **Räume und Bereiche:** Eine in den Optionen geänderte Home-Assistant-Area wird auf den Raum übertragen, solange niemand das Gerät von Hand verschoben hat. Von Hand gesetzte Areas bleiben unangetastet.
 - **Boost-Start:** Wird der Start zwischen „Lüfterautomatik aus“ und „Stufe 4“ abgebrochen (Neuladen der Integration, Herunterfahren), schaltet die Integration die Automatik wieder ein. Vorher konnte sie ohne gespeicherten Boost dauerhaft aus bleiben.

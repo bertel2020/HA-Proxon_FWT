@@ -710,6 +710,48 @@ test("a curve that has not changed runs to the end of the range, and the mean co
   assert.equal(card.constructor._tmean([]), null);
 });
 
+test("every switch has a name for screen readers, and a failed history load says so", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const html = await render(panel, () => { panel._tab = "overview"; });
+  const switches = html.match(/<ha-switch[^>]*>/g) || [];
+  assert.ok(switches.length >= 3, "the overview has switches");
+  assert.ok(switches.every((x) => /aria-label="[^"]+"/.test(x)), `unnamed switch: ${switches.find((x) => !/aria-label="[^"]+"/.test(x))}`);
+  panel._hass = { ...hass, callWS: async (m) => { if (m.type.includes("history") || m.type.includes("statistics")) throw new Error("offline"); return hass.callWS(m); } };
+  panel._hc = {};
+  await render(panel, () => { panel._tab = "history"; panel._histRange = "24h"; panel._metric = "temp"; });
+  await tick(); await tick();
+  const err = await render(panel, () => { panel._tab = "history"; panel._metric = "temp"; panel._sig = ""; });
+  assert.ok(err.includes("konnte nicht geladen werden") && !err.includes("Keine Verlaufsdaten"), "an error is not 'no data'");
+});
+
+test("the history tab redraws live updates at most every three seconds, other tabs at once", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  await render(panel, () => { panel._tab = "history"; });
+  const before = panel._lastDraw;
+  const keep = states["sensor.power_consumption"].state;
+  try {
+    states["sensor.power_consumption"].state = "777";
+    panel.hass = { ...hass, states: { ...states } };
+    assert.equal(panel._lastDraw, before, "no new draw inside the window");
+    assert.ok(panel._drawTimer, "a later draw is scheduled");
+    clearTimeout(panel._drawTimer); panel._drawTimer = null;
+    panel._tab = "overview";
+    states["sensor.power_consumption"].state = "778";
+    panel.hass = { ...hass, states: { ...states } };
+    assert.ok(panel._lastDraw >= before && !panel._drawTimer, "other tabs draw at once");
+  } finally { states["sensor.power_consumption"].state = keep; }
+});
+
+test("the editor offers the unit and keeps the chosen one in the config", async () => {
+  const ed = new X.ProxonFwtCardEditor();
+  ed._config = {};
+  assert.equal(ed._config_from({ ...ed._data({}), device_id: "abc123" }).device_id, "abc123");
+  ed._config = { device_id: "abc123" };
+  assert.ok(!("device_id" in ed._config_from({ ...ed._data(ed._config), device_id: "" })), "empty again: removed");
+});
+
 test("history chips: 'All' first and selected, then the groups; no separate compressor chip; no previous-period switch in 'All'", async () => {
   const { panel, html } = await histPanel();
   check(html);
@@ -952,7 +994,7 @@ test("the card shows its own status card and no dead panel links; the editor lis
   ed.hass = hass;
   ed.setConfig({ type: "custom:proxon-fwt-card" });
   const flat = (sc) => sc.flatMap((s) => (s.schema ? flat(s.schema) : [s.name]));
-  assert.deepEqual(flat(ed._form.schema), ["preset", "layout", "sec_operate", "sec_plant", "sec_details", "outdoor_side"], "no sensor or speed fields in the editor");
+  assert.deepEqual(flat(ed._form.schema), ["preset", "layout", "sec_operate", "sec_plant", "sec_details", "outdoor_side", "device_id"], "no sensor or speed fields in the editor (only the unit to show)");
   assert.equal(ed._label("alerts"), "Meldungen");
 });
 

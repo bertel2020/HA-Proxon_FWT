@@ -35,7 +35,7 @@ export class ProxonFwtCardEditor extends HTMLElement {
   // What the form shows: the preset, the sections per group, the layout.
   _data(cfg) {
     const secs = resolveSections(cfg);
-    const data = { preset: this._preset(cfg), layout: LAYOUTS.includes(cfg.layout) ? cfg.layout : "stacked", outdoor_side: cfg.outdoor_side || "auto" };
+    const data = { preset: this._preset(cfg), layout: LAYOUTS.includes(cfg.layout) ? cfg.layout : "stacked", outdoor_side: cfg.outdoor_side || "auto", device_id: cfg.device_id || "" };
     for (const [g, list] of GROUPS) data[`sec_${g}`] = secs.filter((s) => list.includes(s));
     return data;
   }
@@ -58,6 +58,7 @@ export class ProxonFwtCardEditor extends HTMLElement {
     }
     if (v.layout === "tabs") cfg.layout = "tabs"; else delete cfg.layout;
     if (v.outdoor_side && v.outdoor_side !== "auto") cfg.outdoor_side = v.outdoor_side; else delete cfg.outdoor_side;
+    if (v.device_id) cfg.device_id = v.device_id; else delete cfg.device_id;
     for (const k of Object.keys(cfg)) if (cfg[k] === "" || cfg[k] === undefined || cfg[k] === null) delete cfg[k];
     return cfg;
   }
@@ -85,7 +86,8 @@ export class ProxonFwtCardEditor extends HTMLElement {
       { type: "expandable", name: "", title: T.ed_sections, flatten: true, schema: GROUPS.map(([g, list]) => (
         { name: `sec_${g}`, selector: { select: { multiple: true, mode: "list", options: list.map((s) => opt(s, T[`sec_${s}`])) } } })) },
       { type: "expandable", name: "", title: T.ed_advanced, flatten: true, schema: [
-        sel("outdoor_side", [opt("auto", T.ed_side_auto), opt("left", T.ed_left), opt("right", T.ed_right)])] },
+        sel("outdoor_side", [opt("auto", T.ed_side_auto), opt("left", T.ed_left), opt("right", T.ed_right)]),
+        { name: "device_id", selector: { device: { integration: "proxon_modbus", entity: { domain: "select" } } } }] },
     ];
     // Sensors and the speed limits come from the integration options (or the YAML); they stay in the config untouched.
     this._form.data = this._data(this._config);

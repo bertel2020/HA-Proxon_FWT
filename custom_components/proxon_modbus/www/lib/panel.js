@@ -99,7 +99,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const a = i.a;
     return `<div class="rows">      ${a.min_temp != null ? `<div class="f"><span>${this._t("adjustable")}</span><b>${this._fmt(a.min_temp, 0)}–${this._fmt(a.max_temp, 0)} °C</b></div>` : ""}
       ${i.r.ents.ptc_active ? `<div class="f"><span>${this._t("ptc")}</span><b>${i.ptcA ? this._t("ptc_active") : this._t("ptc_off")}</b></div>` : ""}
-      ${i.ptcE ? `<div class="f"><span>${this._t("ptc_enabled")}</span><ha-switch data-act="rptc" data-v="${esc(n)}" ${this._on(i.ptcE) ? "checked" : ""} ${this._ok(i.ptcE) ? "" : "disabled"}></ha-switch></div>` : ""}</div>`;
+      ${i.ptcE ? `<div class="f"><span>${this._t("ptc_enabled")}</span><ha-switch aria-label="${this._t('ptc_enabled')}" data-act="rptc" data-v="${esc(n)}" ${this._on(i.ptcE) ? "checked" : ""} ${this._ok(i.ptcE) ? "" : "disabled"}></ha-switch></div>` : ""}</div>`;
   }
 
   _roomCard(n, i) {

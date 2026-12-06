@@ -52,6 +52,10 @@ export class PanelSectionsMethods {
   }
 
   _insightsAll(d) {
+    return d._insAll || (d._insAll = this._computeInsights(d)); // several parts of one render ask for them
+  }
+
+  _computeInsights(d) {
     const c = d.central, out = [], f = this._filterInfo(c);
     if (f.due) {
       const near = f.left !== null && f.left <= 7;

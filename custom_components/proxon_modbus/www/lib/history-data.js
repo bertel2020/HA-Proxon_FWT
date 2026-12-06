@@ -7,7 +7,8 @@ export class HistoryDataMethods {
   // Cached async loader: returns the cached value, `undefined` while the first load runs, `null` on failure.
   _hget(key, loader) {
     // History caches belong to one unit and its data sources; a changed scope drops them.
-    const scope = [this._settingsFor || "", this._opt("power_entity") || "", this._opt("energy_entity") || "", this._opt("outdoor_entity") || "", this._opt("outdoor_side", "left")].join("|");
+    const scope = [this._settingsFor || "", this._opt("power_entity") || "", this._opt("energy_entity") || "", this._opt("outdoor_entity") || "", this._opt("outdoor_side", "left"),
+      this._opt("ptc_power_entity") || "", this._opt("ptc_energy_entity") || "", JSON.stringify(this._opt("room_co2_entities") || ""), JSON.stringify(this._opt("room_rf_entities") || "")].join("|");
     if (this._hscope !== scope) { this._hc = {}; this._hscope = scope; }
     const cache = (this._hc = this._hc || {});
     const e = cache[key];

@@ -2,7 +2,7 @@
 export const TEXT = {
   de: {
     mode: "Betriebsart", air: "Luftwege", fan: "Lüftung", heatpump: "Wärmepumpe",
-    refrigerant: "Kältekreis und Antriebe", alerts: "Meldungen", sec_overview: "Überblick", sec_operation: "Bedienung", sec_schema: "Anlagenschema", sec_rooms: "Räume", sec_status: "Wartung", sec_refrigerant: "Kältekreis und Antriebe", sec_history: "Verlauf", sec_runtime: "Laufzeit", sec_energy: "Energie", ed_preset: "Voreinstellung", ed_p_compact: "Kompakt", ed_p_standard: "Standard", ed_p_all: "Alles", ed_p_custom: "Eigene", ed_layout: "Darstellung", ed_l_stacked: "Gestapelt", ed_l_tabs: "Tabs", ed_g_operate: "Bedienen", ed_g_plant: "Anlage", ed_g_details: "Details", ed_sections: "Bereiche anpassen", ed_advanced: "Erweitert", ed_outdoor_side: "Außenseite des Wärmetauschers", ed_side_auto: "Wie in der Integration", ed_left: "Links", ed_right: "Rechts", drive_speed: "Drehzahl", diagnostic: "Diagnose", status: "Status und Wartung",
+    refrigerant: "Kältekreis und Antriebe", alerts: "Meldungen", sec_overview: "Überblick", sec_operation: "Bedienung", sec_schema: "Anlagenschema", sec_rooms: "Räume", sec_status: "Wartung", sec_refrigerant: "Kältekreis und Antriebe", sec_history: "Verlauf", sec_runtime: "Laufzeit", sec_energy: "Energie", ed_preset: "Voreinstellung", ed_p_compact: "Kompakt", ed_p_standard: "Standard", ed_p_all: "Alles", ed_p_custom: "Eigene", ed_layout: "Darstellung", ed_l_stacked: "Gestapelt", ed_l_tabs: "Tabs", ed_g_operate: "Bedienen", ed_g_plant: "Anlage", ed_g_details: "Details", ed_sections: "Bereiche anpassen", ed_advanced: "Erweitert", ed_outdoor_side: "Außenseite des Wärmetauschers", ed_device_id: "Anlage (bei mehreren)", ed_side_auto: "Wie in der Integration", ed_left: "Links", ed_right: "Rechts", drive_speed: "Drehzahl", diagnostic: "Diagnose", status: "Status und Wartung",
     rooms: "Räume", tiles: "Kacheln", list: "Liste", schema: "Anlagenschema",
     kpi: "Kennzahlen", history: "Verlauf", hist_24: "1 Tag", prev_period: "Vorzeitraum", st_min: "Min", st_max: "Max", hist_7: "1 Woche", hp_runs: "Wärmepumpe läuft", ptc_runs: "PTC läuft", heatmap: "Farbe = Abweichung vom Soll",
     off: "Aus", eco_summer: "Eco Sommer", eco_winter: "Eco Winter", comfort: "Komfort",
@@ -43,7 +43,7 @@ export const TEXT = {
     ptc: "PTC-Element", ptc_active: "aktiv", ptc_off: "aus", ptc_enabled: "PTC freigegeben", rs_ptcw: "PTC-Leistung", rs_ptce: "PTC-Verbrauch", ptc_short: "PTC", ptc_power: "PTC-Leistung", ptc_energy: "PTC-Verbrauch", ptc_heating: "PTC-Zusatzheizung", ptc_rooms: "{0} von {1} Räumen heizen", ptc_rooms_en: "{0} von {1} Räumen freigegeben", ptc_idle: "Alle aus", ptc_today: "PTC-Verbrauch heute", ptc_total: "PTC-Verbrauch gesamt",
     yes: "ja", no: "nein", co2: "CO₂", humidity: "Feuchte",
     none: "Keine Anlage gefunden. Ist die Integration „Proxon FWT (Modbus)“ eingerichtet?",
-    no_rooms: "Keine Räume konfiguriert.", no_history: "Keine Verlaufsdaten.",
+    no_rooms: "Keine Räume konfiguriert.", no_history: "Keine Verlaufsdaten.", load_err: "Der Verlauf konnte nicht geladen werden. Es wird erneut versucht.",
     tab_overview: "Übersicht", tab_rooms: "Räume", tab_history: "Verlauf", tab_diag: "Diagnose",
     live_lost: "Keine Verbindung zur Anlage", hints: "Hinweise", dismiss: "Ausblenden", hidden_n: "{0} ausgeblendet", show_again: "anzeigen", hidden_note: "Ausgeblendete Hinweise kommen nach 24 Stunden oder bei neuer Ursache wieder.",
     go_maint: "Zur Wartung", go_hist: "Verlauf ansehen", go_diag: "Diagnose",
@@ -169,7 +169,7 @@ export const TEXT = {
   },
   en: {
     mode: "Operating mode", air: "Air paths", fan: "Ventilation", heatpump: "Heat pump",
-    refrigerant: "Refrigerant circuit and drives", alerts: "Alerts", sec_overview: "Overview", sec_operation: "Controls", sec_schema: "System diagram", sec_rooms: "Rooms", sec_status: "Maintenance", sec_refrigerant: "Refrigerant circuit and drives", sec_history: "History", sec_runtime: "Runtime", sec_energy: "Energy", ed_preset: "Preset", ed_p_compact: "Compact", ed_p_standard: "Standard", ed_p_all: "Everything", ed_p_custom: "Custom", ed_layout: "Layout", ed_l_stacked: "Stacked", ed_l_tabs: "Tabs", ed_g_operate: "Operate", ed_g_plant: "Unit", ed_g_details: "Details", ed_sections: "Customize sections", ed_advanced: "Advanced", ed_outdoor_side: "Outdoor side of the heat exchanger", ed_side_auto: "As set in the integration", ed_left: "Left", ed_right: "Right", drive_speed: "Speed", diagnostic: "Diagnostics", status: "Status and maintenance",
+    refrigerant: "Refrigerant circuit and drives", alerts: "Alerts", sec_overview: "Overview", sec_operation: "Controls", sec_schema: "System diagram", sec_rooms: "Rooms", sec_status: "Maintenance", sec_refrigerant: "Refrigerant circuit and drives", sec_history: "History", sec_runtime: "Runtime", sec_energy: "Energy", ed_preset: "Preset", ed_p_compact: "Compact", ed_p_standard: "Standard", ed_p_all: "Everything", ed_p_custom: "Custom", ed_layout: "Layout", ed_l_stacked: "Stacked", ed_l_tabs: "Tabs", ed_g_operate: "Operate", ed_g_plant: "Unit", ed_g_details: "Details", ed_sections: "Customize sections", ed_advanced: "Advanced", ed_outdoor_side: "Outdoor side of the heat exchanger", ed_device_id: "Unit (if there are several)", ed_side_auto: "As set in the integration", ed_left: "Left", ed_right: "Right", drive_speed: "Speed", diagnostic: "Diagnostics", status: "Status and maintenance",
     rooms: "Rooms", tiles: "Tiles", list: "List", schema: "System diagram",
     kpi: "Key figures", history: "History", hist_24: "1 day", prev_period: "Previous period", st_min: "Min", st_max: "Max", hist_7: "1 week", hp_runs: "Heat pump running", ptc_runs: "PTC running", heatmap: "Colour = deviation from target",
     off: "Off", eco_summer: "Eco summer", eco_winter: "Eco winter", comfort: "Comfort",
@@ -210,7 +210,7 @@ export const TEXT = {
     ptc: "PTC element", ptc_active: "active", ptc_off: "off", ptc_enabled: "PTC enabled", rs_ptcw: "PTC power", rs_ptce: "PTC consumption", ptc_short: "PTC", ptc_power: "PTC power", ptc_energy: "PTC consumption", ptc_heating: "PTC auxiliary heating", ptc_rooms: "{0} of {1} rooms heating", ptc_rooms_en: "{0} of {1} rooms enabled", ptc_idle: "All off", ptc_today: "PTC consumption today", ptc_total: "PTC consumption total",
     yes: "yes", no: "no", co2: "CO₂", humidity: "Humidity",
     none: "No unit found. Is the \"Proxon FWT (Modbus)\" integration set up?",
-    no_rooms: "No rooms configured.", no_history: "No history data.",
+    no_rooms: "No rooms configured.", no_history: "No history data.", load_err: "The history could not be loaded. It is tried again.",
     tab_overview: "Overview", tab_rooms: "Rooms", tab_history: "History", tab_diag: "Diagnostics",
     live_lost: "No connection to the unit", hints: "Hints", dismiss: "Dismiss", hidden_n: "{0} hidden", show_again: "show", hidden_note: "Hidden hints return after 24 hours or when the cause is new.",
     go_maint: "Maintenance", go_hist: "Show history", go_diag: "Diagnostics",

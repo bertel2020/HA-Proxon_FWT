@@ -130,7 +130,7 @@ export class HintsMethods {
       const cool = this._on(c.heat_pump_cooling), heat = this._on(c.heat_pump_heating);
       const rpm = this._num(c.compressor_speed), pw = this._pnum();
       const sub = [rpm === null ? "" : this._lk(c.compressor_speed, `${rpm.toLocaleString(lang)} rpm`), pw === null ? "" : this._lk(this._powerId(), `${this._fmt(pw, pw % 1 ? 1 : 0)} W`)].filter(Boolean).join(" · ");
-      const sw = c.cooling_enable ? `<div class="s sw">${this._t("cooling_enable")}<ha-switch data-act="coolsw" ${this._on(c.cooling_enable) ? "checked" : ""} ${this._ok(c.cooling_enable) ? "" : "disabled"}></ha-switch></div>` : "";
+      const sw = c.cooling_enable ? `<div class="s sw">${this._t("cooling_enable")}<ha-switch aria-label="${this._t('cooling_enable')}" data-act="coolsw" ${this._on(c.cooling_enable) ? "checked" : ""} ${this._ok(c.cooling_enable) ? "" : "disabled"}></ha-switch></div>` : "";
       const col = cool ? BLUE : heat ? GREEN : "var(--secondary-text-color)";
       const frac = rpm === null ? 0 : Math.min(100, Math.round((rpm / (this._config.max_compressor_rpm || 6000)) * 100));
       const bar = rpm === null ? "" : `<div class="pbar" style="margin:8px 0 2px"><i style="width:${frac}%;background:${col}"></i></div><div class="s">${this._t("compressor")} ${frac} %</div>`;

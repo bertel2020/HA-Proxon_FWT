@@ -26,7 +26,8 @@ export class HistorySectionsMethods {
     let body;
     if (all) body = this._allBody(d, range, groups);
     else if (series === undefined) body = this._skel(300);
-    else if (!series || !series.some((s) => s.pts.length > 1)) body = `<div class="note">${this._t(range === "30d" || range === "1y" ? "no_stats" : "no_history")}</div>`;
+    else if (series === null) body = `<div class="note">${this._t("load_err")}</div>`;
+    else if (!series.some((s) => s.pts.length > 1)) body = `<div class="note">${this._t(range === "30d" || range === "1y" ? "no_stats" : "no_history")}</div>`;
     else body = this._chart(series, { range, unit: METRIC_META[metric].unit, bands: range === "24h" || range === "7d", bypass: series.bypass, energy: metric === "power" || metric === "ptc", key: metric, off0: metric === "circuit" ? [this._t("compressor")] : [] });
     const rb = (v, l) => `<button class="vbtn ${range === v ? "a" : ""}" data-act="hrange" data-v="${v}">${l}</button>`;
     const chips = avail.length > 1 ? `<div class="mchips" role="group">${avail.map((m) => `<button class="vbtn ${m === metric ? "a" : ""}" data-act="metric" data-v="${m}">${this._icon(METRIC_META[m].icon)}${this._t(METRIC_META[m].label)}</button>`).join("")}</div>` : "";
@@ -85,7 +86,7 @@ export class HistorySectionsMethods {
     if (!c.hp_runtime_total && !c.hp_starts_total) return "";
     const range = this._range(), rows = this._hget(`b|${range}`, () => this._loadBuckets(d, range));
     const body = rows === undefined ? this._skel(260)
-      : rows && rows.some((x) => x.h !== undefined) ? this._barChart(rows, { key: "h", label: "runtime", color: "#3fa660", unit: "h", range, out: true, stamp: this._hstamp(`b|${range}`) }) : `<div class="note">${this._t("no_stats")}</div>`;
+      : rows && rows.some((x) => x.h !== undefined) ? this._barChart(rows, { key: "h", label: "runtime", color: "#3fa660", unit: "h", range, out: true, stamp: this._hstamp(`b|${range}`) }) : `<div class="note">${this._t(rows === null ? "load_err" : "no_stats")}</div>`;
     return `<ha-card>${this._header("mdi:heat-pump-outline", this._t("runtime"), this._rangeSub(range))}${body}</ha-card>`;
   }
 
@@ -93,16 +94,16 @@ export class HistorySectionsMethods {
   _sec_ptc(d) {
     if (!this._ptcE()) return "";
     const range = this._range(), rows = this._hget(`b|${range}`, () => this._loadBuckets(d, range));
-    if (rows === null || (rows && !rows.some((x) => x.pkwh !== undefined))) return "";
-    return `<ha-card>${this._header("mdi:radiator", this._t("ptc_energy"), this._rangeSub(range))}${rows === undefined ? this._skel(260)
+    if (rows && !rows.some((x) => x.pkwh !== undefined)) return "";
+    return `<ha-card>${this._header("mdi:radiator", this._t("ptc_energy"), this._rangeSub(range))}${rows === undefined ? this._skel(260) : rows === null ? `<div class="note">${this._t("load_err")}</div>`
       : this._barChart(rows, { key: "pkwh", label: "ptc_energy", color: CORAL, unit: "kWh", range, stamp: this._hstamp(`b|${range}`) })}</ha-card>`;
   }
 
   _sec_energy(d) {
     if (!this._powerId() && !this._energyId()) return "";
     const range = this._range(), rows = this._hget(`b|${range}`, () => this._loadBuckets(d, range));
-    if (rows === null || (rows && !rows.some((x) => x.kwh !== undefined))) return "";
-    return `<ha-card>${this._header("mdi:lightning-bolt-outline", this._t("energy"), this._rangeSub(range))}${rows === undefined ? this._skel(260)
+    if (rows && !rows.some((x) => x.kwh !== undefined)) return "";
+    return `<ha-card>${this._header("mdi:lightning-bolt-outline", this._t("energy"), this._rangeSub(range))}${rows === undefined ? this._skel(260) : rows === null ? `<div class="note">${this._t("load_err")}</div>`
       : this._barChart(rows, { key: "kwh", label: "energy", color: "#BA7517", unit: "kWh", range, stamp: this._hstamp(`b|${range}`), ref: `<div class="note">${this._t(rows.meter ? "energy_meter" : "energy_note")}</div>` })}</ha-card>`;
   }
 
