@@ -30,8 +30,10 @@ from .twwp import (
     PROGRAMS,
     PV_NONE,
     PV_STATES,
+    PV_TOO_COLD,
     REASON_LOCKED,
     REASON_NONE,
+    REASON_PV_END,
     REASON_SENSOR_UNAVAILABLE,
     TARGET_MAX_C,
     TARGET_MIN_C,
@@ -190,6 +192,12 @@ class TwwpController:
             self.state.switch_since = self._clock() if self.state.switch_state is not None else None
             self.state.switch_state = current
 
+    def _only_ends_pv_release(self, decision: TwwpDecision) -> bool:
+        """The end of the PV release leaves the main enable switch as it is (on): the minimum run and pause times
+        protect the compressor and so only hold back switching that one, not the release of the higher PV target."""
+        entity = self._config.get(CONF_ENABLE_SWITCH)
+        return decision.reason == REASON_PV_END and bool(entity) and self._read(entity) == "on"
+
     def _locked(self) -> bool:
         return lock_active(
             self.state.switch_state,
@@ -204,7 +212,14 @@ class TwwpController:
         async with self._lock:
             inp = build_input(self._read, self._config, self.state.program, self.state.targets, self.state.hysteresis)
             decision = decide(inp)
-            if decision.reason == REASON_SENSOR_UNAVAILABLE:
+            # A missing PV reading reads as "no PV power": the end of the PV program waits for the same grace
+            # period as the other sensors (a restart or a short cloud outage must not end it).
+            pv_gap = (
+                decision.reason == REASON_PV_END
+                and decision.pv_status != PV_TOO_COLD  # the frost limit is no reading gap
+                and (inp.pv_power is None or inp.pv_power_avg is None)
+            )
+            if decision.reason == REASON_SENSOR_UNAVAILABLE or pv_gap:
                 now = self._clock()
                 if self._missing_since is None:
                     self._missing_since = now
@@ -214,7 +229,12 @@ class TwwpController:
                 self._missing_since = None
             state = self.state
             self._observe_switch()
-            if decision.reason != REASON_SENSOR_UNAVAILABLE and decision.reason != REASON_NONE and self._locked():
+            if (
+                decision.reason != REASON_SENSOR_UNAVAILABLE
+                and decision.reason != REASON_NONE
+                and self._locked()
+                and not self._only_ends_pv_release(decision)
+            ):
                 # Held back: neither program nor switches change; the PV status is still tracked.
                 decision = TwwpDecision(REASON_LOCKED, pv_status=decision.pv_status)
             state.reason = decision.reason

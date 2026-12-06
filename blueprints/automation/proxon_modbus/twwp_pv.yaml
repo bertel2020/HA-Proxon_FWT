@@ -304,7 +304,40 @@ variables:
   is_day: >-
     {{ (not brightness_id) or (brightness is not none and brightness > day_above) }}
 
+  # Ende der PV-Freigabe: Das Programm fällt von PV-Betrieb auf Normalbetrieb, der Hauptschalter bleibt an.
+  # Die Mindestlauf- und Pausenzeit schützt den Verdichter und hält nur dessen Schalten zurück, nicht dieses Ende
+  # (sonst bliebe das höhere PV-Soll bis zu 120 Minuten aus dem Netz aktiv, auch unter der Frostgrenze).
+  # Ausgenommen sind die Fälle, die früher greifen (Soll erreicht, Nachtabschaltung).
+  pv_end_only: >-
+    {{ sensors_ok and program == 'PV-Betrieb' and pv_status_new != 'PV-Strom'
+       and not (water >= t_pv + hyst_high)
+       and not (water >= t_min and is_night) }}
+  pv_release_end: "{{ pv_end_only and enable_state == 'on' }}"
+
+  # Karenzzeit (wie in der Integration): Ein Sensor, der erst seit weniger als 3 Minuten fehlt (zum Beispiel nach
+  # einem Neustart), löst weder die Ausfallsicherung noch das Ende des PV-Betriebs aus.
+  gap_young: >-
+    {% set ns = namespace(young=false) %}
+    {% for e in [water_id, target_normal_id, target_pv_id, target_min_id] %}
+      {% if states(e) | float(none) is none and as_timestamp(now()) - as_timestamp(states[e].last_changed) < 180 %}{% set ns.young = true %}{% endif %}
+    {% endfor %}
+    {{ ns.young }}
+  pv_gap_hold: >-
+    {% set ns = namespace(young=false) %}
+    {% for e in [pv_id, pv_avg_id] %}
+      {% if states(e) | float(none) is none and as_timestamp(now()) - as_timestamp(states[e].last_changed) < 180 %}{% set ns.young = true %}{% endif %}
+    {% endfor %}
+    {{ pv_end_only and pv_status_new == 'kein PV-Strom' and ns.young }}
+
 actions:
+  # 0. Fehlt ein Sensor erst seit kurzem, bleibt alles, wie es ist.
+  - if:
+      - condition: template
+        value_template: "{{ not sensors_ok and gap_young }}"
+    then:
+      - stop: Sensor oder Sollwert erst kurz nicht verfügbar (Karenzzeit)
+        error: false
+
   # 1. Fällt ein Sensor oder Sollwert aus, ist nichts sicher berechenbar:
   #    Normale Freigabe an, PV-Freigabe aus (die Wärmepumpe regelt selbst),
   #    Programm „Aus“, dann den Lauf beenden.
@@ -326,6 +359,14 @@ actions:
       - stop: Sensor oder Sollwert nicht verfügbar, Wärmepumpe regelt selbst
         error: false
 
+  # 1b. Fehlt nur der PV-Messwert und erst seit kurzem, endet der PV-Betrieb noch nicht.
+  - if:
+      - condition: template
+        value_template: "{{ pv_gap_hold }}"
+    then:
+      - stop: PV-Messwert erst kurz nicht verfügbar (Karenzzeit)
+        error: false
+
   # 2. PV-Status aktualisieren.
   - if:
       - condition: template
@@ -341,7 +382,7 @@ actions:
   #    Nur der Fehlerfall (Sensor ausgefallen) und die PV-Statusführung laufen vorher.
   - if:
       - condition: template
-        value_template: "{{ locked }}"
+        value_template: "{{ locked and not pv_release_end }}"
     then:
       - stop: Mindestlauf- oder Pausenzeit läuft
         error: false

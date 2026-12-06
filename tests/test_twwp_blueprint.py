@@ -147,6 +147,37 @@ def test_blueprint_lock_matches_the_controller(twwp, bp):
 
 def test_blueprint_stops_when_locked(bp):
     steps = bp["actions"]
-    locked = next(a for a in steps if "if" in a and a["if"][0]["value_template"] == "{{ locked }}")
+    locked = next(a for a in steps if "if" in a and a["if"][0]["value_template"] == "{{ locked and not pv_release_end }}")
     assert "stop" in locked["then"][0]
     assert steps.index(locked) < steps.index(next(a for a in steps if "choose" in a))
+
+
+def test_blueprint_pv_release_end_and_pv_gap_match_the_controller(twwp, bp):
+    """Only the end of the PV release is exempt from the lock, and only with the main switch on; a short PV gap holds it."""
+    rng = random.Random(11)
+    seen = set()
+    for _ in range(1200):
+        water, outer = _num(rng, 25, 70, .02), _num(rng, -5, 20, .02)
+        tm, tn, tp = _num(rng, 35, 45, 0), _num(rng, 48, 58, 0), _num(rng, 58, 66, 0)
+        pv, pva = rng.choice([0, 3000, None]), rng.choice([0, 3000, None])
+        has_br, br = rng.random() < 0.7, round(rng.uniform(0, 2000))
+        program = rng.choice(list(PROGRAM))
+        enable = rng.choice(["on", "off"])
+        young = rng.choice([True, False])
+        states = {k: ("unavailable" if v is None else str(v)) for k, v in
+                  {"water": water, "outer": outer, "tn": tn, "tp": tp, "tm": tm, "pv": pv, "pva": pva}.items()}
+        states.update({"prog": PROGRAM[program], "sw": enable})
+        if has_br:
+            states["br"] = str(br)
+        inputs = {**ENTITY, "brightness": "br" if has_br else "", "frost_below": 0, "pv_min_outer": 5, "pv_threshold": 1500,
+                  "night_below": 500, "day_above": 950, "hyst_low": 3, "hyst_high": 1, "min_on_minutes": 10, "min_off_minutes": 10}
+        _, ctx = _context(bp, inputs, states, age_s=30 if young else 600)
+        want = twwp.decide(twwp.TwwpInput(water=water, outer=outer, target_normal=tn, target_pv=tp, target_min=tm, pv_power=pv,
+                                          pv_power_avg=pva, brightness=br if has_br else None, has_brightness=has_br, program=program,
+                                          hyst_low=3, hyst_high=1))
+        pv_end = want.reason == "pv_end"
+        assert bool(ctx["pv_release_end"]) is (pv_end and enable == "on"), (water, outer, tn, tp, tm, pv, pva, program, enable)
+        gap = pv_end and (pv is None or pva is None) and want.pv_status == "no_pv"
+        assert bool(ctx["pv_gap_hold"]) is (gap and young), (pv, pva, young, want.reason)
+        seen.add((pv_end, enable))
+    assert {(True, "on"), (True, "off"), (False, "on")} <= seen

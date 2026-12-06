@@ -44,3 +44,10 @@ def test_low_branch_restores_the_mode_even_if_intensive_is_off():
     # no top-level template condition that ends the run when the ventilation is already off
     assert not any(s.get("condition") == "template" for s in low)
     assert [s["action"] for s in services(low)] == ["switch.turn_off", "scene.turn_on", "scene.delete"]
+
+
+def test_snapshot_is_taken_only_while_none_exists():
+    high = branches()["high"]
+    create = next(s for s in high if "if" in s and any(x.get("action") == "scene.create" for x in s["then"]))
+    assert "not in" in create["if"][0]["value_template"], "a second 'high' must not store Comfort as the previous mode"
+    assert not any(s.get("action") == "scene.create" for s in high), "no unguarded snapshot at the top level"

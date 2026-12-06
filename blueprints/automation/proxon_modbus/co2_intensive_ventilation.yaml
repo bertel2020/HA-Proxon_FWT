@@ -115,11 +115,17 @@ action:
           - condition: trigger
             id: high
         sequence:
-          - action: scene.create
-            data:
-              scene_id: "{{ scene_slug }}"
-              snapshot_entities:
-                - !input mode_select
+          # Save the previous mode only once: if the CO2 value swings around the threshold, "high" fires again
+          # while the unit is already in Comfort, and a second snapshot would store Comfort as the previous mode.
+          - if:
+              - condition: template
+                value_template: "{{ 'scene.' ~ scene_slug not in states.scene | map(attribute='entity_id') | list }}"
+            then:
+              - action: scene.create
+                data:
+                  scene_id: "{{ scene_slug }}"
+                  snapshot_entities:
+                    - !input mode_select
           - action: select.select_option
             target:
               entity_id: !input mode_select

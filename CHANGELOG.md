@@ -15,6 +15,8 @@
 - **Verlauf:** Ein fehlgeschlagener Neuladen-Versuch ersetzt die gezeigten Daten nicht mehr durch „keine Daten“. Die Rückwärmzahl-Kurve wird wie Sensor und Kachel auf 0–100 % begrenzt. Der Tooltip bei Stufenkurven (Leistung, PTC) zeigt den gehaltenen Wert statt des nächsten Messpunkts.
 - **Boost mit Stufenwechsel:** Die Rückkehrstufe wird erst nach bestätigtem Schreiben gemerkt oder gelöscht (bei einem Fehler blieb die Anlage auf Stufe 4). Karte und Panel laden sie gleich.
 - **Schalter:** Nach einem fehlgeschlagenen Schreibzugriff zeigt der Schalter wieder den echten Zustand.
+- **CO2-Blueprint:** Pendelt der CO2-Wert um die Schwelle, wird die vorherige Betriebsart nur einmal gesichert. Vorher konnte ein zweiter Snapshot „Comfort“ als vorherige Betriebsart speichern, und die Anlage blieb dauerhaft in Comfort.
+- **Warmwasser-Wärmepumpe (Regler und Blueprint):** Die Mindestlauf- und Pausenzeit hält nur das Schalten des Hauptschalters zurück, nicht mehr das Ende der PV-Freigabe. Vorher konnte das höhere PV-Soll bis zu 120 Minuten aus dem Netz weiterlaufen, auch unter der Frostgrenze. Fehlt nur der PV-Messwert (zum Beispiel nach einem Neustart), endet der PV-Betrieb erst nach der Karenzzeit von 3 Minuten. Der Blueprint kennt jetzt dieselbe Karenzzeit auch für den Ausfall von Wassersensor und Sollwerten.
 
 ## 2.6.4 – 2026-12-01
 

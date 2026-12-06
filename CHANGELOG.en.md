@@ -15,6 +15,8 @@
 - **History:** A failed reload no longer replaces the data shown with "no data". The heat recovery curve is clamped to 0–100 % like the sensor and the tile. The tooltip on staircase curves (power, PTC) shows the held value instead of the nearest sample.
 - **Stage boost:** The return stage is remembered or cleared only after the write is confirmed (a failure used to leave the unit on stage 4). Card and panel load it the same way.
 - **Switches:** After a failed write the switch shows the real state again.
+- **CO2 blueprint:** If the CO2 value swings around the threshold, the previous mode is saved only once. A second snapshot used to store "Comfort" as the previous mode, and the unit stayed in Comfort for good.
+- **Hot water heat pump (controller and blueprint):** The minimum run and pause times hold back only the switching of the main switch, no longer the end of the PV release. The higher PV target used to keep running from the grid for up to 120 minutes, even below the frost limit. If only the PV reading is missing (for example after a restart), PV mode ends only after the 3-minute grace period. The blueprint now has the same grace period for a failing tank sensor or target values.
 
 ## 2.6.4 – 2026-12-01
 

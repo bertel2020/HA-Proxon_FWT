@@ -267,6 +267,29 @@ def test_minimum_run_time_holds_the_switch_off_decision(twwp_controller):
     assert ("switch.freigabe", "off") in home.calls and ctl.state.reason == "pv_target_reached"
 
 
+def test_the_end_of_the_pv_release_is_not_held_by_the_minimum_run_time(twwp_controller):
+    ctl, home, now = make_timed(twwp_controller, {"min_on_minutes": 60})
+    asyncio.run(ctl.async_set_control(True))  # PV program: both switches on
+    home.states["sensor.pv"] = home.states["sensor.pv_avg"] = "0"  # the sun is gone, the main switch stays on
+    home.calls.clear()
+    now[0] = 1000 + 60
+    asyncio.run(ctl.async_run())
+    assert ctl.state.reason == "pv_end" and home.calls == [("switch.freigabe_pv", "off")]  # only the PV release goes, at once
+
+
+def test_a_missing_pv_reading_gets_the_same_grace_as_the_other_sensors(twwp_controller):
+    ctl, home, now = make_timed(twwp_controller, {"min_on_minutes": 0, "min_off_minutes": 0})
+    asyncio.run(ctl.async_set_control(True))
+    home.calls.clear()
+    home.states["sensor.pv"] = home.states["sensor.pv_avg"] = "unavailable"  # e.g. the inverter integration after a restart
+    now[0] += 60
+    asyncio.run(ctl.async_run())
+    assert home.calls == [] and ctl.state.program == "pv", "a short gap changes nothing"
+    now[0] += twwp_controller.SENSOR_GRACE
+    asyncio.run(ctl.async_run())
+    assert ctl.state.reason == "pv_end" and ("switch.freigabe_pv", "off") in home.calls, "a lasting gap ends the PV release"
+
+
 def test_minimum_pause_holds_the_switch_on_decision(twwp_controller):
     ctl, home, now = make_timed(twwp_controller, {"min_off_minutes": 5}, states={**STATES, "switch.freigabe": "on", "sensor.wasser": "62"})
     asyncio.run(ctl.async_set_control(True))  # first sighting: no known change, target reached -> off at t=1000
