@@ -18,6 +18,7 @@
 - **Einrichtung und Optionen:** Die Felder Anzahl Räume, CO₂- und Feuchtesensoren, Abfrageintervall und „Kühlen verfügbar“ haben jetzt Erklärungen, auch dass weniger Sensoren oder „Kühlen verfügbar: Nein“ Entitäten samt Verlauf entfernen. Der Options-Schritt heißt „Einstellungen“ statt „Räume und Abfrage“.
 - **Statistik- und Diagnose-Sensoren** (Laufzeit, Starts, Filtertage, „Letzter Schreibfehler“, „Schreibstatus“) bleiben bei Verbindungsausfall verfügbar. Der letzte Schreibfehler verschwand sonst genau dann, wenn er den Ausfall erklären sollte.
 - **Raumsollwert:** Halbe Grade werden immer aufgerundet (bisher rundete 20,5 auf 20 und 21,5 auf 22).
+- **Boost-Start:** Wird der Start zwischen „Lüfterautomatik aus“ und „Stufe 4“ abgebrochen (Neuladen der Integration, Herunterfahren), schaltet die Integration die Automatik wieder ein. Vorher konnte sie ohne gespeicherten Boost dauerhaft aus bleiben.
 - **Boost mit Stufenwechsel:** Die Rückkehrstufe wird erst nach bestätigtem Schreiben gemerkt oder gelöscht (bei einem Fehler blieb die Anlage auf Stufe 4). Karte und Panel laden sie gleich.
 - **Schalter:** Nach einem fehlgeschlagenen Schreibzugriff zeigt der Schalter wieder den echten Zustand.
 - **CO2-Blueprint:** Pendelt der CO2-Wert um die Schwelle, wird die vorherige Betriebsart nur einmal gesichert. Vorher konnte ein zweiter Snapshot „Comfort“ als vorherige Betriebsart speichern, und die Anlage blieb dauerhaft in Comfort.

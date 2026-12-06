@@ -432,16 +432,18 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                         await self.async_write_register(REG_FAN_INTENSIVE_WRITE, 1)
                 else:
                     auto_off = False
-                    if was_on:
-                        await self.async_write_register(REG_FAN_AUTO_WRITE, 0)
-                        auto_off = True
                     try:
+                        if was_on:
+                            await self.async_write_register(REG_FAN_AUTO_WRITE, 0)
+                            auto_off = True
                         await self.async_write_register(REG_FAN_STAGE_WRITE, 4)
-                    except ProxonModbusError:
-                        if auto_off:  # no boost is stored, so nothing would switch the automatic back on
+                    except (ProxonModbusError, asyncio.CancelledError) as err:
+                        # No boost is stored yet, so nothing else would switch the automatic back on. A cancelled start
+                        # (reload, shutdown) may have stopped right after the write: then the automatic may be off too.
+                        if was_on and (auto_off or isinstance(err, asyncio.CancelledError)):
                             try:
                                 await self.async_write_register(REG_FAN_AUTO_WRITE, 1)
-                            except ProxonModbusError:
+                            except (ProxonModbusError, asyncio.CancelledError):
                                 _LOGGER.warning("Could not restore the fan automatic after a failed boost start")
                         raise
             self.boost.start(time.time(), minutes, kind, func.get("fan_stage_read"), was_on)

@@ -287,6 +287,26 @@ def test_failed_boost_start_switches_the_automatic_back_on(coord):
     assert not c.boost.active
 
 
+def test_cancelled_boost_start_switches_the_automatic_back_on(coord):
+    """A reload or shutdown cancels the background task between the two writes: the automatic must not stay off."""
+    import asyncio
+
+    c, hub = make(coord)
+    fan_state(c, mode=1, stage=2, auto=True)
+    real = hub.async_write_register
+
+    async def cancelling(address, value):
+        if address == coord.REG_FAN_STAGE_WRITE:
+            raise asyncio.CancelledError
+        await real(address, value)
+
+    hub.async_write_register = cancelling
+    with pytest.raises(asyncio.CancelledError):
+        run(c.async_start_boost(15))
+    assert hub.writes == [(coord.REG_FAN_AUTO_WRITE, 0), (coord.REG_FAN_AUTO_WRITE, 1)]
+    assert not c.boost.active
+
+
 def test_stage_boost_does_not_write_back_after_mode_change(coord):
     c, hub = make(coord)
     fan_state(c, mode=1, stage=2, auto=False)
