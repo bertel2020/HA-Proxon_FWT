@@ -628,6 +628,24 @@ const histPanel = async (prep = () => {}) => {
 const clickAct = (panel, act, v) => panel._click({ composedPath: () => [{ dataset: { act, v } }] });
 const again = (panel) => render(panel, () => { panel._tab = "history"; });
 
+test("the 24 h heat recovery history corrects the inlet while the preheater is on, like the sensor", async () => {
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: ["schema"] });
+  card.hass = hass;
+  await render(card, () => {});
+  const c = card._d.central, now = Date.now() / 1000;
+  const rows = { [c.temp_pre_evaporator]: "10.4", [c.temp_extract_air]: "20.6", [c.temp_fresh_air]: "-3.4", [c.temp_post_preheat]: "11.2" };
+  const ser = async (post) => {
+    card._hass = { ...hass, callWS: async (m) => m.type === "history/history_during_period"
+      ? Object.fromEntries(m.entity_ids.map((i) => [i, [{ lu: now - 3600, s: i === c.temp_post_preheat ? post : rows[i] }]])) : {} };
+    const defs = card._metricDefs(card._d, "eff");
+    return (await card._loadSeries("24h", "eff", defs))[0].pts;
+  };
+  const on = await ser("11.2"), off = await ser("-2.4");
+  assert.equal(Math.round(on[0][1]), 83, "preheater on: (20.6-10.4)/(20.6-8.28)");
+  assert.equal(Math.round(off[0][1]), 43, "preheater off: plain fresh air");
+});
+
 test("history chips: 'All' first and selected, then the groups; no separate compressor chip; no previous-period switch in 'All'", async () => {
   const { panel, html } = await histPanel();
   check(html);

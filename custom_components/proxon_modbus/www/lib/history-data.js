@@ -1,4 +1,4 @@
-import { BLUE, CORAL, AMBER, GREEN, RANGE_MS } from "./constants.js";
+import { BLUE, CORAL, AMBER, GREEN, RANGE_MS, PREHEAT_MIN_RISE, PREHEAT_RISE_FACTOR } from "./constants.js";
 import { ProxonFwtBase } from "./base.js";
 
 export class HistoryDataMethods {
@@ -40,7 +40,7 @@ export class HistoryDataMethods {
       case "power": return keep([[this._powerId(), this._t("power"), AMBER]]);
       case "ptc": return keep([[this._ptcP(), this._t("ptc_power"), CORAL]]);
       case "eff": return c.temp_pre_evaporator && c.temp_extract_air && c.temp_fresh_air
-        ? [[c.temp_pre_evaporator, "s", CORAL], [c.temp_extract_air, "e", AMBER], [c.temp_fresh_air, "f", BLUE]] : [];
+        ? [[c.temp_pre_evaporator, "s", CORAL], [c.temp_extract_air, "e", AMBER], [c.temp_fresh_air, "f", BLUE], ...(c.temp_post_preheat ? [[c.temp_post_preheat, "p", BLUE]] : [])] : [];
       case "co2": return d.rooms.filter((r) => r.co2).map((r, i) => [r.co2, r.name, pal[i % pal.length]]);
       case "rf": return d.rooms.filter((r) => r.rf).map((r, i) => [r.rf, r.name, pal[i % pal.length]]);
     }
@@ -129,10 +129,12 @@ export class HistoryDataMethods {
     const inBypass = (t) => bypass.some(([a, b]) => t >= a && t <= b);
     let out;
     if (metric === "eff") {
-      const [S, E, F] = raw, pts = [];
+      const [S, E, F, P = []] = raw, pts = [];
       for (const [t, s] of S) {
-        const e = ProxonFwtBase._at(E, t), f = ProxonFwtBase._at(F, t);
-        if (e === null || f === null || Math.abs(e - f) < 3 || inBypass(t)) continue;
+        const e = ProxonFwtBase._at(E, t), f0 = ProxonFwtBase._at(F, t), p = ProxonFwtBase._at(P, t);
+        if (e === null || f0 === null || inBypass(t)) continue;
+        const f = p !== null && p - f0 >= PREHEAT_MIN_RISE ? f0 + PREHEAT_RISE_FACTOR * (p - f0) : f0; // preheater on: same inlet correction as the sensor (logic.py)
+        if (Math.abs(e - f) < 3) continue;
         const v = ((e - s) / (e - f)) * 100;
         if (v >= 0 && v <= 110) pts.push([t, v]);
       }
