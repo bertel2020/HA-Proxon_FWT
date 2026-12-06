@@ -276,7 +276,7 @@ test("the header shows the program, and the controls call the right services", a
   const panel = new X.ProxonFwtPanel();
   panel.hass = twHass;
   const html = await render(panel, () => { panel._tab = "overview"; });
-  assert.ok(html.includes('class="hchip m"><ha-icon  icon="mdi:water-boiler"></ha-icon>PV'), "program chip in the header");
+  assert.ok(html.includes('<ha-icon  icon="mdi:water-boiler"></ha-icon>Heizt · PV</span>'), "state and program chip in the header");
   calls.length = 0;
   const el = (act, v) => ({ dataset: { act, v } });
   panel._click({ composedPath: () => [el("twctl", "switch.tw_control")] });
@@ -437,7 +437,7 @@ test("the main picture shows status, power, today's energy and heating time, and
   check(html);
   assert.ok(html.includes('class="twhsvg heat"'), "heating: the flow and the fan are animated");
   assert.ok(html.includes("Heizt seit") && html.includes("Energie heute") && html.includes("Heizzeit heute"), "tiles");
-  assert.ok(html.includes(">PV</span>") && html.includes('class="chip g"'), "program chip in the card header");
+  assert.ok(html.includes(">Heizt · PV</span>") && html.includes('class="chip g"'), "state and program chip in the card header");
   const idle = { ...twHist, states: { ...twStates, "sensor.tw_power": { ...twStates["sensor.tw_power"], state: "0" } } };
   const p2 = new X.ProxonFwtPanel();
   p2.hass = idle;
@@ -1108,6 +1108,24 @@ test("the room popup curve has a fixed thin stroke that does not scale with the 
   panel.hass = { ...hass, callWS: async (m) => (m.type === "history/history_during_period" ? { "climate.room0": [{ s: "heat", a: { current_temperature: 20.1, temperature: 21 }, lu: Date.now() / 1000 - 7200 }, { s: "heat", a: { current_temperature: 20.8, temperature: 21 }, lu: Date.now() / 1000 - 3600 }, { s: "heat", a: { current_temperature: 21, temperature: 21 }, lu: Date.now() / 1000 - 60 }] } : {}) };
   const html = await render(panel, () => { panel._tab = "rooms"; panel._ropen = new Set(["climate.room0"]); });
   assert.ok(/<polyline fill="none" stroke="[^"]+" stroke-width="1\.5"[^>]*vector-effect="non-scaling-stroke"/.test(html), "thin curve with a fixed width");
+});
+
+test("the card chip names the state, not only the program", async () => {
+  const chipFor = async (reason, program, power) => {
+    const q = new X.ProxonFwtPanel();
+    q.hass = { ...twHass, states: { ...twStates, "sensor.tw_reason": { ...twStates["sensor.tw_reason"], state: reason }, "sensor.tw_program": { ...twStates["sensor.tw_program"], state: program },
+      ...(power ? { "sensor.tw_power": { ...twStates["sensor.tw_power"], state: power } } : {}) } };
+    const html = await render(q, () => { q._tab = "warm"; });
+    const m = /<span class="chip ([^"]*)" title="[^"]*">([^<]*)<\/span>/.exec(html);
+    return m ? [m[1], m[2]] : null;
+  };
+  assert.deepEqual(await chipFor("normal", "normal"), ["a", "Heizt · Normal"]);
+  assert.deepEqual(await chipFor("minimum", "minimum"), ["w", "Heizt · Minimum"]);
+  assert.deepEqual(await chipFor("target_reached", "normal"), ["", "Soll erreicht · Normal"]);
+  assert.deepEqual(await chipFor("none", "normal", "2"), ["", "Pausiert · Normal"]);
+  assert.deepEqual(await chipFor("locked", "pv"), ["w", "Wartet · PV"]);
+  assert.deepEqual(await chipFor("night", "night"), ["", "Nacht"]);
+  assert.deepEqual(await chipFor("sensor_unavailable", "off"), ["r", "Problem"]);
 });
 
 test("the control card says in plain words what was decided, for every reason", async () => {

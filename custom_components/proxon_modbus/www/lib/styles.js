@@ -469,7 +469,8 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .twhero { display: flex; gap: 28px; align-items: center; justify-content: space-around; flex-wrap: wrap; }
 .twhsvg { width: min(100%, 330px); height: auto; flex: none; }
 .twside { flex: 1; min-width: 240px; max-width: 560px; }
-.twmg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.twmg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 10px; }
+.twmg .sr { gap: 10px; padding: 12px; } /* "5 h 58 min" and "Energie heute" must fit without clipping */
 .twm { background: var(--secondary-background-color); border-radius: 10px; padding: 12px 14px; min-width: 0; }
 .twm small { display: block; font-size: 13px; color: var(--secondary-text-color); margin-bottom: 2px; }
 .twm b { font-size: 22px; font-weight: 500; }

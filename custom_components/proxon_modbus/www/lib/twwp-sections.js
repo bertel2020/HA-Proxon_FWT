@@ -65,7 +65,8 @@ export class TwwpSectionsMethods {
   _twHeadChip(d) {
     const t = d && d.twwp && d.twwp[0], id = t && t.ents.twwp_program;
     if (!id || !this._ok(id)) return "";
-    return `<span class="hchip m">${this._icon("mdi:water-boiler")}${this._t(`tw_p_${this._state(id).state}`)}</span>`;
+    const [txt, , tip] = this._twChipText(t);
+    return `<span class="hchip m"${tip ? ` title="${esc(tip)}"` : ""}>${this._icon("mdi:water-boiler")}${esc(txt)}</span>`;
   }
 
   // Overview tile (panel only): water temperature and program of each heat pump; a click opens the Hot water tab.
@@ -214,7 +215,8 @@ export class TwwpSectionsMethods {
         <text x="58" y="170" text-anchor="middle" font-size="10.5" fill="var(--secondary-text-color)">${this._t("tw_mp")}</text>
         ${marks}
       </g></svg>`;
-    const chip = bad ? `<span class="chip r">${this._t("tw_problem")}</span>` : prog ? `<span class="chip ${prog === "pv" ? "g" : prog === "minimum" ? "w" : prog === "normal" ? "a" : ""}">${this._t(`tw_p_${prog}`)}</span>` : "";
+    const [ctxt, ctone, ctip] = this._twChipText(t);
+    const chip = bad ? `<span class="chip r" title="${esc(ctip)}">${this._t("tw_problem")}</span>` : ctxt ? `<span class="chip ${ctone}"${ctip ? ` title="${esc(ctip)}"` : ""}>${esc(ctxt)}</span>` : "";
     const tile = (icon, color, label, value, id) => `<div class="sr${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(icon)}</span><div><small>${label}</small><b>${value}</b></div></div>`;
     const since = heats && today && today.since != null ? this._twFmtDur(Math.max(0, Date.now() / 1000 - today.since)) : null;
     const hpCol = night ? NIGHT : heats ? (prog === "pv" ? GREEN : AMBER) : "#8a8f98";
@@ -293,7 +295,28 @@ export class TwwpSectionsMethods {
         if (on) look = [AMBER, "mdi:fire"];
       }
     }
-    return [this._t(`tw_s_${key}`), this._t(`tw_x_${key}`, ...detail), look[0], look[1]];
+    return [this._t(`tw_s_${key}`), this._t(`tw_x_${key}`, ...detail), look[0], look[1], key];
+  }
+
+  // Short state for chips: [label, chip tone, tooltip]. Which program is active is a different question, so the program is added by the caller.
+  _twShort(t) {
+    if (this._on(t.ents.twwp_sensor_problem)) return [this._t("tw_problem"), "r", this._t("tw_alert_problem")];
+    const st = this._twStatus(t);
+    if (!st) return null;
+    const prog = this._ok(t.ents.twwp_program) ? this._state(t.ents.twwp_program).state : null;
+    const k = st[4];
+    const [c, tone] = ["pv", "normal", "pv_end", "minimum", "none_run"].includes(k) ? ["heats", prog === "pv" ? "g" : k === "minimum" ? "w" : "a"]
+      : ["target_reached", "pv_target_reached"].includes(k) ? ["reached", ""]
+      : k === "locked" ? ["wait", "w"] : k === "night" ? ["night", ""] : k === "sensor_unavailable" ? ["problem", "r"] : ["idle", ""];
+    return [this._t(`tw_c_${c}`), tone, `${st[0]}. ${st[1]}`];
+  }
+
+  // Chip text "State · Program" (the program alone when it says the same or the state is unknown).
+  _twChipText(t) {
+    const sh = this._twShort(t), prog = this._ok(t.ents.twwp_program) ? this._state(t.ents.twwp_program).state : null;
+    const pt = prog ? this._t(`tw_p_${prog}`) : "";
+    if (!sh) return [pt, "", ""];
+    return [!pt || prog === "night" || prog === "off" ? sh[0] : `${sh[0]} · ${pt}`, sh[1], sh[2]];
   }
 
   // Day strip: the program phases of the last 24 hours as one bar, "now" at the right end. The same phase history the chart uses.
