@@ -170,8 +170,9 @@ export class HintsMethods {
       tiles.push(tile(bad ? "mdi:alert-circle-outline" : "mdi:check-circle-outline", bad ? "#db4437" : GREEN, this._t("error"), bad ? this._t("has_error") : this._t("no_error"), chg, "", c.error_system));
       // the bypass is a state of its own, so it gets its own row instead of a line squeezed under the error
       if (c.bypass_active && this._ok(c.bypass_active)) {
-        const open = this._on(c.bypass_active);
-        tiles.push(tile("mdi:routes", open ? BLUE : "var(--secondary-text-color)", this._t("bypass_t"), this._t(open ? "bp_open" : "bp_closed"), this._t("bp_auto"), "", c.bypass_active));
+        const kind = this._bypassKind(), open = kind !== null;
+        tiles.push(tile(kind === "defrost" ? "mdi:snowflake-melt" : "mdi:routes", open ? BLUE : "var(--secondary-text-color)", this._t("bypass_t"),
+          this._t(kind === "defrost" ? "bp_defrost" : kind === "active" ? "bp_active" : open ? "bp_open" : "bp_closed"), this._t(kind === "defrost" ? "bp_derived" : "bp_auto"), "", c.bypass_active));
       }
     }
     // runtime and starts

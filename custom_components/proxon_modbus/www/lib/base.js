@@ -1,4 +1,4 @@
-import { ROOM_ICONS, SETTINGS_TTL, BAD, PREHEAT_MIN_RISE, PREHEAT_RISE_FACTOR, esc } from "./constants.js";
+import { ROOM_ICONS, SETTINGS_TTL, BAD, PREHEAT_MIN_RISE, PREHEAT_RISE_FACTOR, DEFROST_MAX_FRESH, esc } from "./constants.js";
 import { TEXT } from "./text.js";
 import { CSS as CARD_CSS, sharedSheet } from "./styles.js";
 
@@ -408,6 +408,26 @@ export class ProxonFwtBase extends HTMLElement {
   _preheatOn() {
     const r = this._preheatRise();
     return r !== null && r >= PREHEAT_MIN_RISE;
+  }
+
+  // What the "bypass active" flag means right now: null (closed), "defrost", "summer" or "active" (cannot be told).
+  // The defrost valve is not readable and opens the bypass too, so it is derived: bypass open + heat pump heating + cold fresh air.
+  // Cooling is never defrosting. Without a heat pump signal or a fresh air temperature the flag stays neutral instead of guessing.
+  _bypassKind() {
+    const c = this._d.central;
+    if (!this._on(c.bypass_active)) return null;
+    if (this._on(c.heat_pump_cooling)) return "summer";
+    const rpm = this._num(c.compressor_speed);
+    const heats = rpm !== null ? rpm > 0 : c.heat_pump_heating && this._ok(c.heat_pump_heating) ? this._on(c.heat_pump_heating) : null;
+    const f = this._num(c.temp_fresh_air) ?? this._num(this._outdoorId());
+    if (heats === null || f === null) return "active";
+    return heats && f < DEFROST_MAX_FRESH ? "defrost" : "summer";
+  }
+
+  // Text key for the bypass state (header and chip).
+  _bpKey() {
+    const k = this._bypassKind();
+    return k === "defrost" ? "defrost" : k === "active" ? "bypass_active_t" : k === "summer" ? "bypass_open" : "bypass_closed";
   }
 
   _efficiency() {

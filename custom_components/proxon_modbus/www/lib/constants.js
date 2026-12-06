@@ -40,6 +40,9 @@ export const MODE_META = {
 // Heat pump preheater (valve not readable): same values as PREHEAT_* in logic.py.
 export const PREHEAT_MIN_RISE = 5;
 export const PREHEAT_RISE_FACTOR = 0.8;
+// "Bypass active" is one flag for two things: the summer bypass and the defrost valve (not readable, always opens the bypass too).
+// With the heat pump heating and fresh air below this value (°C) it is read as defrost. Frontend only, the heat recovery ignores the whole flag.
+export const DEFROST_MAX_FRESH = 10;
 
 export const FAN_STAGES = [
   ["off", "mdi:fan-off", "0"], ["stage_1", "mdi:fan-speed-1", "1"], ["stage_2", "mdi:fan-speed-2", "2"],

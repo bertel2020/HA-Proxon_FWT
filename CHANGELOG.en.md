@@ -7,6 +7,7 @@
 **Changed**
 - **Heat recovery rate while the preheater is on:** The fresh air is preheated by the heat pump (solenoid valve, not readable). The rate used to jump with the valve between about 80 and 45 %. The preheater counts as on when "temperature after preheater" is at least 5 K above the fresh air; the rate then uses the fresh air plus 80 % of that rise as the exchanger inlet (empirical, from 24 hours of data). Applies to the sensor and to the card/panel.
 - **System diagram:** The preheater's heating coil lights up with the rise ("+14.6 K") while the preheater is on, otherwise it is grey and dashed. The tooltip explains the detection.
+- **Bypass and defrost:** "Bypass active" is one signal for two things: the summer bypass and the defrost valve (not readable, it opens the bypass too). With the bypass open, the heat pump heating and the fresh air below 10 °C, the diagram shows "Defrost" (derived, the tooltip explains it): the air runs through the exchanger as usual. Otherwise it stays the summer bypass with the path around the exchanger. Without the heat pump signal or the fresh air temperature it just says "Bypass active". Applies to the diagram, the heat recovery tile, the hints and the history legend. The heat recovery rate stays empty while the bypass is active.
 
 ## 2.6.4 – 2026-12-01
 

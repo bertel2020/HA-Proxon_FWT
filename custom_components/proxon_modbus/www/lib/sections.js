@@ -1,4 +1,4 @@
-import { MODE_META, FAN_STAGES, BLUE, CORAL, AMBER, GREEN, WRITE_ERROR_SHOWN_MS, BAD, esc } from "./constants.js";
+import { MODE_META, FAN_STAGES, BLUE, CORAL, AMBER, GREEN, WRITE_ERROR_SHOWN_MS, BAD, DEFROST_MAX_FRESH, esc } from "./constants.js";
 
 export class SectionsMethods {
   // ---- sections ---------------------------------------------------------
@@ -98,7 +98,7 @@ export class SectionsMethods {
       `${this._kpiSpark(d, "ptc", this._t("ptc_power"), CORAL, { lo: 0, step: true })}${ptcN ? `<div class="lb">${this._t("ptc_rooms", ptcOn, ptcN)}</div>` : ""}`, true, ptcId);
     const html = tile("mdi:thermometer", CORAL, this._t("supply_t"), this._temp(c.temp_supply_air), "", "temp", this._kpiSpark(d, "temp", this._t("supply_t"), CORAL), !!c.temp_supply_air, c.temp_supply_air) +
       tile("mdi:weather-partly-cloudy", BLUE, this._t("outside"), this._temp(this._outdoorId()), "", "temp", this._kpiSpark(d, "temp", this._t("outside"), BLUE), !!this._outdoorId(), this._outdoorId()) +
-      tile("mdi:percent-circle-outline", GREEN, this._t("efficiency"), bypass ? this._t("bypass_short") : eff === null ? null : `${eff} % <span title="${this._t("eff_info")}">${this._icon("mdi:information-outline", 'class="info"')}</span>`, "", "eff", this._effSpark(d), true, c.heat_recovery) +
+      tile("mdi:percent-circle-outline", GREEN, this._t("efficiency"), bypass ? this._t(this._bypassKind() === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? null : `${eff} % <span title="${this._t("eff_info")}">${this._icon("mdi:information-outline", 'class="info"')}</span>`, "", "eff", this._effSpark(d), true, c.heat_recovery) +
       tile("mdi:flash", AMBER, this._t("power"), power === null ? null : this._fmt(power, power % 1 ? 1 : 0),
         "W", "power", this._kpiSpark(d, "power", this._t("power"), AMBER, { lo: 0, step: true }), !!this._powerId(), this._powerId()) +
       (ptcId ? ptcTile : (
@@ -167,7 +167,7 @@ export class SectionsMethods {
       ${box(out, 52, BLUE, this._t("fresh"), c.temp_fresh_air)}${box(out, 122, BLUE, this._t("exhaust"), c.temp_exhaust_air)}
       ${box(inn, 52, CORAL, this._t("extract"), c.temp_extract_air)}${box(inn, 122, CORAL, this._t("supply"), c.temp_supply_air)}
       <text class="st" x="340" y="205" text-anchor="middle">${this._t("exchanger")}</text></svg>`;
-    const bypass = c.bypass_active && this._ok(c.bypass_active) ? this._t(this._on(c.bypass_active) ? "bypass_open" : "bypass_closed") : "";
+    const bypass = c.bypass_active && this._ok(c.bypass_active) ? this._t(this._bpKey()) : "";
     return `<ha-card>${this._header("mdi:swap-horizontal", this._t("air"), bypass)}<div class="svgs">${svg}</div></ha-card>`;
   }
 
@@ -189,7 +189,8 @@ export class SectionsMethods {
     const flip = this._flip();
     const X = (x) => (flip ? 680 - x : x);
     const run = !(this._ok(c.operating_mode_state) && this._state(c.operating_mode_state).state === "off");
-    const bypass = this._on(c.bypass_active);
+    const kind = this._bypassKind(), defrost = kind === "defrost";
+    const bypass = kind !== null && !defrost; // defrost: the air still runs through the exchanger
     const cool = this._on(c.heat_pump_cooling);
     const T = (id) => this._temp(id);
     const rpm = this._num(c.compressor_speed);
@@ -250,7 +251,7 @@ export class SectionsMethods {
         <linearGradient id="gX" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BLUE}" stop-opacity=".16"/><stop offset=".5" stop-color="${BLUE}" stop-opacity="0"/><stop offset="1" stop-color="${CORAL}" stop-opacity=".16"/></linearGradient>
       </defs>
       <rect x="100" y="14" width="480" height="312" rx="22" fill="var(--secondary-background-color)" stroke="var(--pbd)" stroke-dasharray="3 5" stroke-linecap="round"/>
-      <g><title>${this._t("tip_hx", eff === null ? "–" : eff + " %")}</title>
+      <g><title>${this._t(defrost ? "tip_defrost" : "tip_hx", eff === null ? "–" : eff + " %", DEFROST_MAX_FRESH)}</title>
         <polygon points="${hx}" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="1.5" stroke-linejoin="round"/><polygon points="${hx}" fill="url(#gX)" stroke-linejoin="round"/></g>
       ${air(freshN, "url(#gF)", run && !bypass, bypass)}${air(exh, "url(#gE)", run)}${bypass ? air(fresh, "url(#gF)", run) : ""}
       <g opacity="${hp ? 1 : 0.35}">${loop}</g>
@@ -260,8 +261,8 @@ export class SectionsMethods {
       ${preheat}${fan(215, rpmS, c.fan_speed_supply)}${fan(500, rpmE, c.fan_speed_extract)}
       ${probe(190, 75, 32, this._t("post_preheat_s"), c.temp_post_preheat, BLUE)}${probe(cool ? 428 : 252, 145, 166, this._t("pre_evap_s"), c.temp_pre_evaporator, BLUE)}${probe(cool ? 252 : 428, 145, 166, this._t("pre_cond_s"), c.temp_pre_condenser, CORAL)}
       ${this._lk(c.heat_recovery, `<circle cx="${X(340)}" cy="110" r="23" fill="var(--card-background-color)" stroke="var(--pbd)"/>
-      <text class="sh" x="${X(340)}" y="110" text-anchor="middle" style="font-size:14px">${bypass ? this._t("bypass_short") : eff !== null && run ? eff + " %" : "–"}</text>
-      <text class="st nh" x="${X(340)}" y="124" text-anchor="middle" style="font-size:10px">${bypass ? this._t("open_s") : this._t("wrg_s")}</text>`, "g")}
+      <text class="sh" x="${X(340)}" y="110" text-anchor="middle" style="font-size:14px">${bypass ? this._t("bypass_short") : defrost ? this._t("defrost_short") : eff !== null && run ? eff + " %" : "–"}</text>
+      <text class="st nh" x="${X(340)}" y="124" text-anchor="middle" style="font-size:10px">${bypass ? this._t(kind === "active" ? "active_s" : "open_s") : defrost ? "" : this._t("wrg_s")}</text>`, "g")}
       <text class="st" x="${X(340)}" y="198" text-anchor="middle">${this._t("exchanger")}</text>
       <g class="hot" data-act="${this._isPanel ? "tab" : "more"}" data-v="${esc(this._isPanel ? "diag" : c.compressor_speed)}" role="button" tabindex="0" aria-label="${this._t("tip_comp")}"><title>${this._t("tip_comp")}</title>
         ${hp ? `<circle class="ripple" cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="2"/>` : ""}
@@ -273,7 +274,7 @@ export class SectionsMethods {
       ${pill(632, 75, this._t("extract"), c.temp_extract_air)}${pill(632, 145, this._t("supply"), c.temp_supply_air)}
       ${outdoor ? this._lk(this._outdoorId(), `<text class="sh nh" x="${X(48)}" y="38" text-anchor="middle">${this._t("outside")} ${outdoor}</text>`, "g") : ""}</svg>`;
     const heating = this._on(c.heat_pump_heating) || cool;
-    const chips = `${c.bypass_active && this._ok(c.bypass_active) ? `<span class="chip ${bypass ? "a" : ""}">${this._icon("mdi:routes")}${this._t(bypass ? "bypass_open" : "bypass_closed")}</span>` : ""}
+    const chips = `${c.bypass_active && this._ok(c.bypass_active) ? `<span class="chip ${kind ? "a" : ""}" ${defrost ? `title="${this._t("tip_defrost_chip", DEFROST_MAX_FRESH)}"` : ""}>${this._icon(defrost ? "mdi:snowflake-melt" : "mdi:routes")}${this._t(this._bpKey())}</span>` : ""}
       ${c.heat_pump_heating ? `<span class="chip ${cool ? "a" : heating ? "g" : ""}">${this._icon(cool ? "mdi:snowflake" : heating ? "mdi:fire" : "mdi:pause")}${this._t(cool ? "hp_cooling" : heating ? "hp_heating" : "hp_idle")}</span>` : ""}`;
     return `<ha-card>${this._header("mdi:sitemap-outline", this._t("schema"), chips)}<div class="svgs">${svg}</div><div class="note">${this._t("probes")}</div></ha-card>`;
   }

@@ -802,6 +802,41 @@ test("the schema lights the preheater only while the air after it is clearly war
   } finally { set(...keep); }
 });
 
+test("the bypass flag is read as defrost, summer bypass or undetermined, and the schema shows it accordingly", async () => {
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: ["schema"] });
+  card.hass = hass;
+  const ids = { bp: "binary_sensor.bypass_active", cool: "binary_sensor.heat_pump_cooling", heat: "binary_sensor.heat_pump_heating", rpm: "sensor.compressor_speed", fresh: "sensor.temp_fresh_air" };
+  const keep = Object.values(ids).map((i) => [i, states[i].state]);
+  const set = (o) => { for (const [k, v] of Object.entries(o)) states[ids[k]].state = v; };
+  const kind = async (o) => { set({ bp: "on", cool: "off", heat: "on", rpm: "4900", fresh: "-3", ...o }); await render(card, () => {}); return card._bypassKind(); };
+  try {
+    assert.equal(await kind({ bp: "off" }), null, "closed");
+    assert.equal(await kind({}), "defrost", "bypass + compressor running + cold");
+    assert.equal(await kind({ fresh: "22" }), "summer", "warm");
+    assert.equal(await kind({ rpm: "0", fresh: "22" }), "summer", "compressor idle");
+    assert.equal(await kind({ rpm: "0" }), "summer", "compressor idle, even when cold");
+    assert.equal(await kind({ cool: "on" }), "summer", "cooling is never defrosting");
+    assert.equal(await kind({ rpm: "unavailable", heat: "on" }), "defrost", "falls back to the heating flag");
+    assert.equal(await kind({ rpm: "unavailable", heat: "unavailable" }), "active", "no heat pump signal: undetermined");
+    assert.equal(await kind({ fresh: "unavailable" }), "active", "no fresh air: undetermined (the outside sensor is not mapped either)");
+    // schema: defrost keeps the air running through the exchanger, summer takes the detour
+    set({ bp: "on", cool: "off", heat: "on", rpm: "4900", fresh: "-3" });
+    const d = await render(card, () => {});
+    check(d);
+    assert.ok(d.includes("Abtauung") && d.includes("Abtau<") && !d.includes("Bypass offen"), "defrost chip and circle");
+    assert.ok(!d.includes('class="dim"'), "no dimmed (bypassed) air path while defrosting");
+    set({ rpm: "0", fresh: "22", heat: "off" });
+    const sm = await render(card, () => {});
+    check(sm);
+    assert.ok(sm.includes("Bypass offen") && sm.includes('class="dim"') && !sm.includes("Abtauung"), "summer bypass as before");
+    set({ rpm: "unavailable", heat: "unavailable" });
+    const un = await render(card, () => {});
+    check(un);
+    assert.ok(un.includes("Bypass aktiv") && !un.includes("Abtauung"), "neutral text when undetermined");
+  } finally { for (const [i, v] of keep) states[i].state = v; }
+});
+
 test("the card's own heat recovery fallback corrects the inlet while the preheater is on, like the sensor", async () => {
   const card = new X.ProxonFwtCard();
   card.setConfig({ sections: ["schema"] });
