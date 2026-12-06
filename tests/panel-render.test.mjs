@@ -778,6 +778,50 @@ test("the dashboard card links its values to their entities", async () => {
   assert.ok(html.includes('class="row first'), "the first status row keeps its style");
 });
 
+test("the schema lights the preheater only while the air after it is clearly warmer than the fresh air", async () => {
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: ["schema"] });
+  card.hass = hass;
+  const set = (fresh, post) => { states["sensor.temp_fresh_air"].state = fresh; states["sensor.temp_post_preheat"].state = post; };
+  const keep = [states["sensor.temp_fresh_air"].state, states["sensor.temp_post_preheat"].state];
+  try {
+    set("-3.4", "11.2");
+    const on = await render(card, () => {});
+    check(on);
+    assert.ok(on.includes("+14,6 K"), "rise shown while on");
+    assert.ok(on.includes("Vorwärmung durch die Wärmepumpe: aktiv"), "tooltip on");
+    set("-1.7", "-0.7");
+    const off = await render(card, () => {});
+    check(off);
+    assert.ok(!off.includes("+1 K") && off.includes("Vorwärmung durch die Wärmepumpe: aus"), "idle while the rise is about 1 K");
+    assert.ok(!/ K<\/text>/.test(off), "no rise label while idle");
+    states["sensor.temp_fresh_air"].state = "unavailable";
+    const unk = await render(card, () => {});
+    check(unk);
+    assert.ok(unk.includes("Zustand unbekannt") && !unk.includes("Wärmepumpe: aus"), "unknown, not 'off', without the fresh air temperature");
+  } finally { set(...keep); }
+});
+
+test("the card's own heat recovery fallback corrects the inlet while the preheater is on, like the sensor", async () => {
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: ["schema"] });
+  card.hass = hass;
+  const keep = ["temp_fresh_air", "temp_post_preheat", "temp_extract_air", "temp_pre_evaporator"].map((k) => [k, states[`sensor.${k}`].state]);
+  const set = (f, p, e, x) => { for (const [k, v] of [["temp_fresh_air", f], ["temp_post_preheat", p], ["temp_extract_air", e], ["temp_pre_evaporator", x]]) states[`sensor.${k}`].state = v; };
+  try {
+    await render(card, () => {});
+    const hr = card._d.central.heat_recovery;
+    card._d.central.heat_recovery = null; // no integration sensor: the card computes it itself
+    set("-3.4", "11.2", "20.6", "10.4");
+    assert.equal(card._efficiency(), 83, "preheater on: (20.6-10.4)/(20.6-8.28)");
+    set("-1.7", "-0.7", "20.6", "3");
+    assert.equal(card._efficiency(), 79, "preheater off: plain fresh air");
+    set("-3.4", "unavailable", "20.6", "10.4");
+    assert.equal(card._efficiency(), 43, "no sensor after the preheater: plain fresh air");
+    card._d.central.heat_recovery = hr;
+  } finally { for (const [k, v] of keep) states[`sensor.${k}`].state = v; }
+});
+
 test("the card shows its own status card and no dead panel links; the editor lists sections by name", async () => {
   const card = new X.ProxonFwtCard();
   card.setConfig({ sections: ["status", "refrigerant", "heatpump", "schema"] });

@@ -2,6 +2,12 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+**Geändert**
+- **Rückwärmzahl bei aktiver Vorwärmung:** Die Frischluft wird über die Wärmepumpe vorgewärmt (Magnetventil, nicht auslesbar). Bisher sprang die Rückwärmzahl mit dem Ventil zwischen etwa 80 und 45 %. Die Vorwärmung gilt als aktiv, wenn „Temperatur nach Vorwärmer“ mindestens 5 K über der Frischluft liegt; dann rechnet die Rückwärmzahl mit Frischluft plus 80 % dieses Anstiegs als Eintritt in den Wärmetauscher (Erfahrungswert aus 24 Stunden Messdaten). Gilt für Sensor und Karte/Panel.
+- **Anlagenschema:** Das Heizregister der Vorwärmung leuchtet mit dem Anstieg („+14,6 K“), solange die Vorwärmung aktiv ist, sonst ist es grau gestrichelt. Der Tooltip erklärt die Erkennung.
+
 ## 2.6.4 – 2026-12-01
 
 **Behoben**

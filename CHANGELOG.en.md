@@ -2,6 +2,12 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## Unreleased
+
+**Changed**
+- **Heat recovery rate while the preheater is on:** The fresh air is preheated by the heat pump (solenoid valve, not readable). The rate used to jump with the valve between about 80 and 45 %. The preheater counts as on when "temperature after preheater" is at least 5 K above the fresh air; the rate then uses the fresh air plus 80 % of that rise as the exchanger inlet (empirical, from 24 hours of data). Applies to the sensor and to the card/panel.
+- **System diagram:** The preheater's heating coil lights up with the rise ("+14.6 K") while the preheater is on, otherwise it is grey and dashed. The tooltip explains the detection.
+
 ## 2.6.4 – 2026-12-01
 
 **Fixed**

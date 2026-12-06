@@ -14,21 +14,44 @@ VALID_STAGES = frozenset({0, 1, 2, 3, 4})
 FILTER_GRACE_DAYS = 21  # days between the unit's "change filter" message and the forced shutdown
 
 
+# The unit preheats the fresh air with the heat pump (solenoid valve, not readable). Measured over 24 h the rise
+# after the preheater is bimodal (about +1 K off, about +15 K on), so 5 K tells the two states apart.
+PREHEAT_MIN_RISE = 5.0
+# With the preheater on, the sensor after it reads about 3 K warmer than the air that reaches the exchanger on average.
+# 0.8 of the rise keeps the recovery rate near its preheater-off value (about 83 %). Empirical, from one winter day.
+PREHEAT_RISE_FACTOR = 0.8
+
+
+def exchanger_inlet(fresh: float, post_preheat: float | None) -> float:
+    """Air temperature entering the exchanger: fresh air, plus most of the preheater's rise while it is on."""
+    if post_preheat is not None and post_preheat - fresh >= PREHEAT_MIN_RISE:
+        return fresh + PREHEAT_RISE_FACTOR * (post_preheat - fresh)
+    return fresh
+
+
 def heat_recovery(
-    extract: float | None, fresh: float | None, pre_evaporator: float | None, bypass: bool = False
+    extract: float | None,
+    fresh: float | None,
+    pre_evaporator: float | None,
+    bypass: bool = False,
+    post_preheat: float | None = None,
 ) -> int | None:
     """Heat recovery rate of the cross-counterflow exchanger in percent.
 
     Uses the exhaust side after the exchanger ("before evaporator"), which the
-    heat pump does not influence: (extract - exhaust) / (extract - fresh).
+    heat pump does not influence: (extract - exhaust) / (extract - inlet).
+    The inlet is the fresh air, or while the heat pump preheater is on (the
+    sensor after it is at least PREHEAT_MIN_RISE warmer) the corrected
+    temperature after the preheater, see `exchanger_inlet`.
     None while the summer bypass is open (the exchanger is bypassed) or when
     the temperature difference is too small to be meaningful.
     """
     if bypass or extract is None or fresh is None or pre_evaporator is None:
         return None
-    if abs(extract - fresh) < 3:
+    inlet = exchanger_inlet(fresh, post_preheat)
+    if abs(extract - inlet) < 3:
         return None
-    return round(max(0.0, min(100.0, (extract - pre_evaporator) / (extract - fresh) * 100)))
+    return round(max(0.0, min(100.0, (extract - pre_evaporator) / (extract - inlet) * 100)))
 
 
 class FanStageTracker:

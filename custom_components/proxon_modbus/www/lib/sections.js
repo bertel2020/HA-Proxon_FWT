@@ -219,9 +219,15 @@ export class SectionsMethods {
         <text class="st" x="${X(cx)}" y="48" text-anchor="middle">${rp === null ? "" : rp.toLocaleString(this._hass.language) + " rpm"}</text>`, "g"); };
     const probe = (cx, cy, ty, txt, id, col) => T(id) ? this._lk(id, `<circle cx="${X(cx)}" cy="${cy}" r="4" fill="${col}" stroke="var(--card-background-color)" stroke-width="1.8"/>
       <text class="st" x="${X(cx)}" y="${ty}" text-anchor="middle">${txt} ${T(id)}</text>`, "g") : "";
+    // Preheater (heat pump, valve not readable): lit while the air after it is clearly warmer than the fresh air, otherwise idle.
+    const phOn = this._preheatOn() && run;
+    const phRise = this._preheatRise();
+    const phCol = phOn ? CORAL : "var(--secondary-text-color)";
     const preheat = c.temp_post_preheat && this._ok(c.temp_post_preheat)
-      ? `<rect x="${X(150) - 8}" y="61" width="16" height="28" rx="5" fill="color-mix(in srgb, ${CORAL} 25%, var(--card-background-color))" stroke="${CORAL}" stroke-width="1.3"/>
-         <path d="M${X(150) - 4} 66L${X(150) + 4} 71L${X(150) - 4} 76L${X(150) + 4} 81" fill="none" stroke="${CORAL}" stroke-width="1.2"/>` : "";
+      ? `<g><title>${phRise === null ? this._t("tip_ph_unk") : this._t(phOn ? "tip_ph_on" : "tip_ph_off", phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 }))}</title>
+         <rect x="${X(150) - 8}" y="61" width="16" height="28" rx="5" fill="color-mix(in srgb, ${phCol} ${phOn ? 25 : 8}%, var(--card-background-color))" stroke="${phCol}" stroke-width="${phOn ? 1.6 : 1.1}" ${phOn ? "" : 'stroke-dasharray="3 3" opacity=".7"'}/>
+         <path d="M${X(150) - 4} 66L${X(150) + 4} 71L${X(150) - 4} 76L${X(150) + 4} 81" fill="none" stroke="${phCol}" stroke-width="1.2" ${phOn ? "" : 'opacity=".7"'}/>
+         ${phOn && phRise !== null ? `<text class="st" x="${X(158)}" y="54" text-anchor="middle" style="fill:${CORAL}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
     const WARMISH = `color-mix(in srgb, ${CORAL} 55%, ${BLUE})`;
     const freshN = [[92, 75], [303, 75], [340, 110], [377, 145], [588, 145]];
     const fresh = bypass ? [[92, 75], [250, 75], [250, 48], [430, 48], [430, 145], [588, 145]] : freshN;

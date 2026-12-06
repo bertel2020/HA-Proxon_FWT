@@ -37,6 +37,10 @@ export const MODE_META = {
   comfort: { icon: "mdi:sofa", color: "#3fa660" },
   furnace: { icon: "mdi:fireplace", color: "#e0562b" },
 };
+// Heat pump preheater (valve not readable): same values as PREHEAT_* in logic.py.
+export const PREHEAT_MIN_RISE = 5;
+export const PREHEAT_RISE_FACTOR = 0.8;
+
 export const FAN_STAGES = [
   ["off", "mdi:fan-off", "0"], ["stage_1", "mdi:fan-speed-1", "1"], ["stage_2", "mdi:fan-speed-2", "2"],
   ["stage_3", "mdi:fan-speed-3", "3"], ["stage_4", "mdi:fan-plus", "4"],

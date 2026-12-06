@@ -1,4 +1,4 @@
-import { ROOM_ICONS, SETTINGS_TTL, BAD, esc } from "./constants.js";
+import { ROOM_ICONS, SETTINGS_TTL, BAD, PREHEAT_MIN_RISE, PREHEAT_RISE_FACTOR, esc } from "./constants.js";
 import { TEXT } from "./text.js";
 import { CSS as CARD_CSS, sharedSheet } from "./styles.js";
 
@@ -397,6 +397,19 @@ export class ProxonFwtBase extends HTMLElement {
     return v === null ? null : v * this._pscale();
   }
 
+  // The preheater is the heat pump's (solenoid valve, not readable): it shows as the rise after the preheater vs. fresh air.
+  // Measured over 24 h the rise is bimodal (about +1 K off, about +15 K on), so 5 K separates the two safely.
+  _preheatRise() {
+    const c = this._d.central;
+    const f = this._num(c.temp_fresh_air), p = this._num(c.temp_post_preheat);
+    return f === null || p === null ? null : Math.round((p - f) * 10) / 10 || 0; // "|| 0" avoids a printed "-0"
+  }
+
+  _preheatOn() {
+    const r = this._preheatRise();
+    return r !== null && r >= PREHEAT_MIN_RISE;
+  }
+
   _efficiency() {
     // Exhaust side after the exchanger (before the evaporator): not influenced by the heat pump.
     const c = this._d.central;
@@ -405,8 +418,10 @@ export class ProxonFwtBase extends HTMLElement {
       const v = this._num(c.heat_recovery);
       return v === null ? null : Math.round(v);
     }
-    const f = this._num(c.temp_fresh_air), e = this._num(c.temp_extract_air), x = this._num(c.temp_pre_evaporator);
-    if (f === null || e === null || x === null || Math.abs(e - f) < 3) return null;
+    const f0 = this._num(c.temp_fresh_air), e = this._num(c.temp_extract_air), x = this._num(c.temp_pre_evaporator);
+    if (f0 === null || e === null || x === null) return null;
+    const f = this._preheatOn() ? f0 + PREHEAT_RISE_FACTOR * this._preheatRise() : f0; // same inlet correction as the sensor (logic.py)
+    if (Math.abs(e - f) < 3) return null;
     return Math.max(0, Math.min(100, Math.round(((e - x) / (e - f)) * 100)));
   }
 

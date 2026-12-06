@@ -168,6 +168,7 @@ DEVICE_SENSORS: tuple[ProxonSensorDescription, ...] = (
             d.device.get("temp_fresh_air"),
             d.device.get("temp_pre_evaporator"),
             bool(d.device.get("bypass_active")),
+            d.device.get("temp_post_preheat"),
         ),
     ),
     ProxonSensorDescription(
