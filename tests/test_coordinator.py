@@ -633,3 +633,20 @@ def test_the_room_limit_is_defined_once(coord):
     import re
     src = (Path(__file__).resolve().parents[1] / "custom_components" / "proxon_modbus" / "coordinator.py").read_text(encoding="utf-8")
     assert not re.search(r"^MAX_ROOMS\s*=", src, re.M), "imported from const instead"
+
+
+def test_a_ptc_boost_is_still_the_ptc_boost_after_a_restart(coord):
+    c, hub = make(coord)
+    fan_state(c, mode=1, stage=2, auto=False)
+    run(c.async_start_boost(30, owner="ptc"))
+    saved = c.boost.as_dict()
+    c2, _ = make(coord)
+
+    class Store:
+        async def async_load(self):
+            return saved
+
+    c2._boost_store, c2._store = Store(), Store()
+    c2.stats.load = lambda data: None
+    run(c2.async_load_stats())
+    assert c2._ptc_boost is True, "its end by the PTC logic still works"

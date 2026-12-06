@@ -66,6 +66,8 @@ class ProxonRoomClimate(ProxonRoomEntity, ClimateEntity):
     while the PTC element is running.
     """
 
+    # Only the room block makes the entity unavailable: the setpoint still works when the PTC registers fail to read.
+    # The mode and action then show "unknown" (the PTC state is not known), and a change of the mode reports it.
     _blocks = frozenset({BLOCK_ROOMS})
     _attr_name = None
     if _NATIVE_TEMPERATURE:

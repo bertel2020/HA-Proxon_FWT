@@ -282,7 +282,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
         if self.boost.active and not self._ptc_boost:  # a boost started meanwhile belongs to someone else
             return
         try:
-            await self.async_start_boost(PTC_FAN_BOOST_MINUTES)
+            await self.async_start_boost(PTC_FAN_BOOST_MINUTES, owner="ptc")
         except (ProxonModbusError, HomeAssistantError):
             return  # the write error is recorded; the next poll tries again
         self._ptc_boost = True
@@ -393,6 +393,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
     async def async_load_stats(self) -> None:
         self.stats.load(await self._store.async_load())
         self.boost.load(await self._boost_store.async_load())
+        self._ptc_boost = self.boost.owner == "ptc"  # a restart must not turn the PTC boost into one that nobody ends
         if self.boost.active:  # HA restarted during a boost: finish it on time (or right away)
             self._schedule_boost_end(max(5.0, self.boost.remaining(time.time()) or 0.0))
 
@@ -416,7 +417,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             self._boost_cancel()
             self._boost_cancel = None
 
-    async def async_start_boost(self, minutes: float | None = None) -> None:
+    async def async_start_boost(self, minutes: float | None = None, owner: str | None = None) -> None:
         """Run the fan at the highest level for a while, then put everything back."""
         async with self._boost_lock:
             kind = boost_kind(self.data.capabilities, self.data.function_block)
@@ -446,7 +447,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
                             except (ProxonModbusError, asyncio.CancelledError):
                                 _LOGGER.warning("Could not restore the fan automatic after a failed boost start")
                         raise
-            self.boost.start(time.time(), minutes, kind, func.get("fan_stage_read"), was_on)
+            self.boost.start(time.time(), minutes, kind, func.get("fan_stage_read"), was_on, owner)
             self._boost_end_fails = 0
             self._set_issue("boost_end_failed", False)
             self._boost_store.async_delay_save(self.boost.as_dict, 1)

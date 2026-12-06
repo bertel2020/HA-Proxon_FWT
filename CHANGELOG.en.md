@@ -18,6 +18,8 @@
 - **Setup and options:** The fields number of rooms, CO₂ and humidity sensors, polling interval and "cooling available" now have explanations, including that fewer sensors or "cooling available: off" remove entities with their history. The options step is called "Settings" instead of "Rooms and polling".
 - **Statistics and diagnostic sensors** (runtime, starts, filter days, "last write error", "write status") stay available when the connection is lost. The last write error used to disappear exactly when it had to explain the outage.
 - **Room setpoint:** Half degrees always round up (20.5 used to give 20 and 21.5 gave 22).
+- **PTC fan boost after a restart:** The boost remembers that the PTC operation started it. After a restart or reload it ends with the PTC operation again instead of only after up to 30 minutes through the timer.
+- **Rooms and areas:** A Home Assistant area changed in the options is applied to the room as long as nobody moved the device by hand. Areas set by hand stay untouched.
 - **Boost start:** If the start is cancelled between "fan automatic off" and "stage 4" (integration reload, shutdown), the integration switches the automatic back on. Before, it could stay off for good with no boost stored.
 - **Stage boost:** The return stage is remembered or cleared only after the write is confirmed (a failure used to leave the unit on stage 4). Card and panel load it the same way.
 - **Switches:** After a failed write the switch shows the real state again.

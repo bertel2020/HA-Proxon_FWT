@@ -269,7 +269,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ProxonConfigEntry) -> bo
     await _async_register_panel(hass)
     _remove_stale_room_devices(hass, entry)
     _remove_stale_entities(hass, entry)
-    _apply_room_areas(hass, entry)
+    await _async_apply_room_areas(hass, entry)
     return True
 
 
@@ -358,19 +358,32 @@ def _remove_stale_room_devices(hass: HomeAssistant, entry: ProxonConfigEntry) ->
             )
 
 
-def _apply_room_areas(hass: HomeAssistant, entry: ProxonConfigEntry) -> None:
-    """Put each room's device into the Home Assistant area chosen in the
-    options. Rooms without a chosen area are left alone, and so are devices that
-    already have an area, so areas set by hand are never overwritten."""
+async def _async_apply_room_areas(hass: HomeAssistant, entry: ProxonConfigEntry) -> None:
+    """Put each room's device into the Home Assistant area chosen in the options.
+
+    A device that has an area of its own choosing is never touched. The areas this integration set itself are
+    remembered, so a later change in the options moves the room again as long as nobody moved the device by hand."""
+    chosen = entry.options.get(CONF_ROOM_AREAS, [])
+    if not any(chosen):
+        return
+    store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.areas")
+    applied: dict[str, str] = dict((await store.async_load()) or {})
     registry = dr.async_get(hass)
-    for index, area_id in enumerate(entry.options.get(CONF_ROOM_AREAS, [])):
+    changed = False
+    for index, area_id in enumerate(chosen):
         if not area_id:
             continue
         device = registry.async_get_device_by_identifier(
             (DOMAIN, f"{entry.entry_id}_room_{index}"), entry.entry_id
         )
-        if device is not None and device.area_id is None:
+        if device is None or device.area_id == area_id:
+            continue
+        if device.area_id is None or device.area_id == applied.get(str(index)):
             registry.async_update_device(device.id, area_id=area_id)
+            applied[str(index)] = area_id
+            changed = True
+    if changed:
+        await store.async_save(applied)
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ProxonConfigEntry) -> None:
@@ -382,7 +395,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ProxonConfigEntry) -> N
     """Delete the persisted statistics and boost state and the repair issues of a removed entry."""
     for key in ISSUE_KEYS:
         ir.async_delete_issue(hass, DOMAIN, f"{key}_{entry.entry_id}")
-    suffixes = ["stats", "boost"] + [
+    suffixes = ["stats", "boost", "areas"] + [
         f"twwp_{subentry_id}" for subentry_id in entry.subentries
     ]
     for suffix in suffixes:

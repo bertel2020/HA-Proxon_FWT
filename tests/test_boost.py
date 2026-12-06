@@ -34,3 +34,17 @@ def test_clear_and_persistence(logic):
     assert not c.active
     c.load(None)
     assert not c.active
+
+
+def test_the_owner_of_a_boost_survives_a_restart_and_extending_keeps_it(logic):
+    b = logic.Boost()
+    b.start(1000, 10, "stage", 3, False, "ptc")
+    c = logic.Boost()
+    c.load(b.as_dict())
+    assert c.owner == "ptc"
+    c.start(1100, 10, "stage", 4, False)  # extended by someone else: the original owner stays
+    assert c.owner == "ptc"
+    c.clear()
+    assert c.owner is None
+    c.load({"until": 2000, "kind": "stage", "stage": 2, "owner": "something else"})
+    assert c.owner is None, "only a known owner is taken over"

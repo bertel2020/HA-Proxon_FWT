@@ -196,25 +196,26 @@ class Boost:
         self.kind: str | None = None
         self.stage: int | None = None  # fan stage to restore ("stage" kind)
         self.auto = False  # fan auto to restore ("stage" kind)
+        self.owner: str | None = None  # "ptc": started by the PTC fan boost, which then also ends it
 
     @property
     def active(self) -> bool:
         return self.until is not None
 
-    def start(self, now: float, minutes: float, kind: str, stage: int | None, auto: bool) -> None:
+    def start(self, now: float, minutes: float, kind: str, stage: int | None, auto: bool, owner: str | None = None) -> None:
         if not self.active:  # extending a running boost keeps the original stage to restore
-            self.kind, self.stage, self.auto = kind, stage, auto
+            self.kind, self.stage, self.auto, self.owner = kind, stage, auto, owner
         self.until = now + minutes * 60
 
     def remaining(self, now: float) -> float | None:
         return None if self.until is None else max(0.0, self.until - now)
 
     def clear(self) -> None:
-        self.until = self.kind = self.stage = None
+        self.until = self.kind = self.stage = self.owner = None
         self.auto = False
 
     def as_dict(self) -> dict[str, Any]:
-        return {"until": self.until, "kind": self.kind, "stage": self.stage, "auto": self.auto}
+        return {"until": self.until, "kind": self.kind, "stage": self.stage, "auto": self.auto, "owner": self.owner}
 
     def load(self, data: dict[str, Any] | None) -> None:
         self.clear()
@@ -223,6 +224,7 @@ class Boost:
         self.until, self.kind = float(data["until"]), data["kind"]
         self.stage = data["stage"] if data.get("stage") in VALID_STAGES else None
         self.auto = bool(data.get("auto"))
+        self.owner = data["owner"] if data.get("owner") == "ptc" else None
 
 
 class RunStats:
