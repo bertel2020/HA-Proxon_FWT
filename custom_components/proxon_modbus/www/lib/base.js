@@ -19,6 +19,7 @@ export class ProxonFwtBase extends HTMLElement {
     this._room = 0;
     this._sig = "";
     this._config = {};
+    this._boost = ProxonFwtBase._loadBoost(); // stage boost: the card and the panel share it
     this.shadowRoot.addEventListener("pointerdown", (ev) => {
       this._pd = ev.composedPath()[0];
       const knob = this._pd.closest && this._pd.closest(".knob");
@@ -399,6 +400,14 @@ export class ProxonFwtBase extends HTMLElement {
 
   // The preheater is the heat pump's (solenoid valve, not readable): it shows as the rise after the preheater vs. fresh air.
   // Measured over 24 h the rise is bimodal (about +1 K off, about +15 K on), so 5 K separates the two safely.
+  static _validBoost(b) {
+    return !!b && ["off", "stage_1", "stage_2", "stage_3", "stage_4"].includes(b.stage);
+  }
+
+  static _loadBoost() {
+    try { const b = JSON.parse(localStorage.getItem("proxon_fwt_boost") || "null"); return ProxonFwtBase._validBoost(b) ? b : null; } catch (e) { return null; }
+  }
+
   _preheatRise() {
     const c = this._d.central;
     const f = this._num(c.temp_fresh_air), p = this._num(c.temp_post_preheat);

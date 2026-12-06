@@ -55,6 +55,7 @@ export class InteractionMethods {
     } catch (err) {
       const message = `${this._t("write_err")}: ${(err && err.message) || err}`;
       this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }));
+      this._sig = ""; this._update(); // a toggle flips itself on click: redraw so it shows the real state again
     } finally {
       this._wbusy = false;
       this.toggleAttribute("busy", false);
@@ -140,24 +141,29 @@ export class InteractionMethods {
     if (mode === "intensive") { this._write(() => h.callService("switch", this._on(c.fan_intensive) ? "turn_off" : "turn_on", { entity_id: c.fan_intensive })); return; }
     if (mode !== "stage") return;
     if (this._wbusy) return;
+    // The boost is remembered only once the unit took the change: a failed write must neither lose the return stage nor invent one.
+    const done = (boost) => {
+      this._boost = boost;
+      try { boost ? localStorage.setItem("proxon_fwt_boost", JSON.stringify(boost)) : localStorage.removeItem("proxon_fwt_boost"); } catch (e) { /* ignore */ }
+      this._sig = ""; this._update();
+    };
     if (this._boost) {
       const b = this._boost;
-      this._boost = null;
-      try { localStorage.removeItem("proxon_fwt_boost"); } catch (e) { /* ignore */ }
       this._write(async () => {
         await h.callService("select", "select_option", { entity_id: c.fan_stage, option: b.stage });
         if (b.auto) await h.callService("switch", "turn_on", { entity_id: c.fan_auto });
+        done(null);
       });
     } else {
-      this._boost = { stage: this._state(c.fan_stage).state, auto: this._on(c.fan_auto) };
-      try { localStorage.setItem("proxon_fwt_boost", JSON.stringify(this._boost)); } catch (e) { /* ignore */ }
-      const auto = this._boost.auto;
+      const stage = this._state(c.fan_stage).state;
+      if (!this.constructor._validBoost({ stage })) return; // unavailable or unknown: there is no stage to return to
+      const auto = this._on(c.fan_auto);
       this._write(async () => {
         if (auto) await h.callService("switch", "turn_off", { entity_id: c.fan_auto });
         await h.callService("select", "select_option", { entity_id: c.fan_stage, option: "stage_4" });
+        done({ stage, auto });
       });
     }
-    this._sig = ""; this._update();
   }
 
 }

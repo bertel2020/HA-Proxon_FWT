@@ -236,14 +236,15 @@ export class ChartsMethods {
       const t = m.t0 + ((px - m.pl) / (m.W - m.pl - m.pr)) * (m.t1 - m.t0);
       const rows = m.series.map((s) => {
         let best = null;
+        if (s.step) { for (const p of s.pts) if (p[0] <= t) best = p; return best ? { s, p: best } : null; } // a staircase holds its value until the next change
         for (const p of s.pts) if (best === null || Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
         return best && Math.abs(best[0] - t) < (m.t1 - m.t0) / 8 ? { s, p: best } : null;
       }).filter(Boolean);
       if (!rows.length) return hide();
-      const fx = m.x(rows[0].p[0]);
+      const held = rows.every((r) => r.s.step), tt = held ? t : rows[0].p[0], fx = m.x(tt); // staircase curves follow the cursor
       xl.setAttribute("x1", fx); xl.setAttribute("x2", fx); xl.style.display = "";
       xd.innerHTML = rows.map(({ s, p }) => `<circle cx="${fx}" cy="${(s.y || m.y)(p[1])}" r="3.5" fill="${s.color}" stroke="var(--card-background-color)" stroke-width="1.5"/>`).join("");
-      const when = new Date(rows[0].p[0] * 1000);
+      const when = new Date(tt * 1000);
       const wl = m.range === "24h" ? when.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })
         : m.range === "1y" ? when.toLocaleDateString(lang, { day: "2-digit", month: "2-digit", year: "numeric" })
           : when.toLocaleString(lang, { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });

@@ -18,7 +18,8 @@ export class HistoryDataMethods {
     const scopeAtStart = scope;
     const done = (v) => {
       if (this._hscope !== scopeAtStart) return; // the data source changed while loading
-      cache[key] = { t: v === null ? Date.now() - 300000 + 15000 : Date.now(), v }; // a failure is retried after 15 s
+      const keep = v === null && cache[key] && cache[key].v != null ? cache[key].v : v; // a failed refresh keeps the data already shown
+      cache[key] = { t: v === null ? Date.now() - 300000 + 15000 : Date.now(), v: keep }; // a failure is retried after 15 s
       this._hver = (this._hver || 0) + 1;
       this._update();
     };
@@ -136,7 +137,7 @@ export class HistoryDataMethods {
         const f = p !== null && p - f0 >= PREHEAT_MIN_RISE ? f0 + PREHEAT_RISE_FACTOR * (p - f0) : f0; // preheater on: same inlet correction as the sensor (logic.py)
         if (Math.abs(e - f) < 3) continue;
         const v = ((e - s) / (e - f)) * 100;
-        if (v >= 0 && v <= 110) pts.push([t, v]);
+        pts.push([t, Math.max(0, Math.min(100, v))]); // clamped like the sensor and the tile
       }
       out = [{ label: this._t("efficiency"), color: GREEN, pts: ProxonFwtBase._down(pts, 360) }];
     } else out = defs.map(([id, label, color], i) => ({ id, label, color, pts: ProxonFwtBase._down(raw[i], 360) }));

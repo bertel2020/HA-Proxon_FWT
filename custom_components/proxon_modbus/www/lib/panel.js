@@ -9,7 +9,6 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   constructor() {
     super();
     this._drawerMode = true;
-    try { this._boost = JSON.parse(localStorage.getItem("proxon_fwt_boost") || "null"); } catch (e) { this._boost = null; }
     this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000 };
   }
 

@@ -9,6 +9,13 @@
 - **Anlagenschema:** Das Heizregister der Vorwärmung leuchtet mit dem Anstieg („+14,6 K“), solange die Vorwärmung aktiv ist, sonst ist es grau gestrichelt. Der Tooltip erklärt die Erkennung.
 - **Bypass und Abtauung:** „Bypass aktiv“ ist ein Signal für zwei Dinge: den Sommerbypass und das Abtauventil (nicht auslesbar, öffnet den Bypass mit). Ist der Bypass offen, die Wärmepumpe heizt und die Frischluft liegt unter 10 °C, zeigt das Schema „Abtauung“ (abgeleitet, Tooltip erklärt es): die Luft läuft wie normal durch den Tauscher. Sonst bleibt es der Sommerbypass mit dem Weg am Tauscher vorbei. Fehlt das Wärmepumpen-Signal oder die Frischlufttemperatur, steht neutral „Bypass aktiv“. Gilt in Schema, Kachel „Rückwärmzahl“, Hinweisen und Verlaufslegende. Die Rückwärmzahl bleibt bei aktivem Bypass leer.
 
+**Behoben**
+- **Status-Zeile und Verlaufsband** nennen die Abtauung wie Schema und Kachel („Abtauung“ statt „Bypass offen“).
+- **Tooltip der Rückwärmzahl** nennt jetzt die tatsächliche Formel.
+- **Verlauf:** Ein fehlgeschlagener Neuladen-Versuch ersetzt die gezeigten Daten nicht mehr durch „keine Daten“. Die Rückwärmzahl-Kurve wird wie Sensor und Kachel auf 0–100 % begrenzt. Der Tooltip bei Stufenkurven (Leistung, PTC) zeigt den gehaltenen Wert statt des nächsten Messpunkts.
+- **Boost mit Stufenwechsel:** Die Rückkehrstufe wird erst nach bestätigtem Schreiben gemerkt oder gelöscht (bei einem Fehler blieb die Anlage auf Stufe 4). Karte und Panel laden sie gleich.
+- **Schalter:** Nach einem fehlgeschlagenen Schreibzugriff zeigt der Schalter wieder den echten Zustand.
+
 ## 2.6.4 – 2026-12-01
 
 **Behoben**

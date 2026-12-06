@@ -9,6 +9,13 @@
 - **System diagram:** The preheater's heating coil lights up with the rise ("+14.6 K") while the preheater is on, otherwise it is grey and dashed. The tooltip explains the detection.
 - **Bypass and defrost:** "Bypass active" is one signal for two things: the summer bypass and the defrost valve (not readable, it opens the bypass too). With the bypass open, the heat pump heating and the fresh air below 10 °C, the diagram shows "Defrost" (derived, the tooltip explains it): the air runs through the exchanger as usual. Otherwise it stays the summer bypass with the path around the exchanger. Without the heat pump signal or the fresh air temperature it just says "Bypass active". Applies to the diagram, the heat recovery tile, the hints and the history legend. The heat recovery rate stays empty while the bypass is active.
 
+**Fixed**
+- **Status row and history band** call defrost by its name like the diagram and the tile ("Defrost" instead of "Bypass open").
+- **Heat recovery tooltip** now states the formula actually used.
+- **History:** A failed reload no longer replaces the data shown with "no data". The heat recovery curve is clamped to 0–100 % like the sensor and the tile. The tooltip on staircase curves (power, PTC) shows the held value instead of the nearest sample.
+- **Stage boost:** The return stage is remembered or cleared only after the write is confirmed (a failure used to leave the unit on stage 4). Card and panel load it the same way.
+- **Switches:** After a failed write the switch shows the real state again.
+
 ## 2.6.4 – 2026-12-01
 
 **Fixed**

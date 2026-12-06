@@ -41,8 +41,8 @@ export class PanelSectionsMethods {
       rows.push(row("mdi:swap-horizontal", MUTED, this._t("mode_change"), this._t(ok ? "possible" : "not_possible"), "", c.mode_change_possible));
     }
     if (c.bypass_active && this._ok(c.bypass_active)) {
-      const open = this._on(c.bypass_active), txt = this._t(open ? "bypass_open" : "bypass_closed");
-      rows.push(row("mdi:routes", open ? BLUE : MUTED, txt.replace(/\s*\(.*\)$/, ""), "", "", c.bypass_active));
+      const kind = this._bypassKind(), txt = this._t(this._bpKey());
+      rows.push(row(kind === "defrost" ? "mdi:snowflake-melt" : "mdi:routes", kind ? BLUE : MUTED, txt.replace(/\s*\(.*\)$/, ""), "", "", c.bypass_active));
     }
     const ptc = d.rooms.filter((r) => this._on(r.ents.ptc_active)).length;
     const ptcEna = d.rooms.filter((r) => r.ents.ptc_enable && this._on(r.ents.ptc_enable)).length;

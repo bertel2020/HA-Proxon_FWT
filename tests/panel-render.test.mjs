@@ -152,6 +152,51 @@ test("boost ventilation sits in the Operation card; there is no quick-actions ca
   assert.ok(!rooms.includes('data-act="allroom"'));
 });
 
+test("the stage boost is remembered only after the unit took the change", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  await render(panel, () => { panel._tab = "overview"; });
+  panel._boostMode = () => "stage";
+  const calls = [];
+  const ok = async (...a) => { calls.push(a); }, bad = async () => { throw new Error("offline"); };
+  panel._hass.callService = bad;
+  panel._toggleBoost(); await tick(); await tick();
+  assert.equal(panel._boost, null, "a failed start leaves no boost behind");
+  panel._hass.callService = ok;
+  panel._toggleBoost(); await tick(); await tick();
+  assert.equal(panel._boost && panel._boost.stage, "stage_2", "after a successful start the return stage is kept");
+  panel._hass.callService = bad;
+  panel._toggleBoost(); await tick(); await tick();
+  assert.equal(panel._boost && panel._boost.stage, "stage_2", "a failed stop keeps the return stage");
+  panel._hass.callService = ok; calls.length = 0;
+  panel._toggleBoost(); await tick(); await tick();
+  assert.equal(panel._boost, null, "stopped");
+  assert.deepEqual(calls[0], ["select", "select_option", { entity_id: "select.fan_stage", option: "stage_2" }], "back to the saved stage");
+  states["select.fan_stage"].state = "unavailable";
+  panel._toggleBoost(); await tick();
+  assert.equal(panel._boost, null, "no start without a readable stage");
+  states["select.fan_stage"].state = "stage_2";
+});
+
+test("the status row and the history cache follow the new bypass reading and keep data on a failed refresh", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const keep = ["binary_sensor.bypass_active", "sensor.compressor_speed", "sensor.temp_fresh_air"].map((i) => [i, states[i].state]);
+  try {
+    states["binary_sensor.bypass_active"].state = "on"; states["sensor.compressor_speed"].state = "4900"; states["sensor.temp_fresh_air"].state = "-3";
+    const html = await render(panel, () => { panel._tab = "overview"; });
+    assert.ok(html.includes("Abtauung") && !html.includes("Bypass offen"), "no 'bypass open' next to a defrost chip");
+  } finally { for (const [i, v] of keep) states[i].state = v; }
+  const card = new X.ProxonFwtCard();
+  card.setConfig({}); card.hass = hass; await tick(); card._settings = {}; // the options are loaded: nothing to wait for
+  const load = (v) => () => (v === null ? Promise.reject(new Error("x")) : Promise.resolve(v));
+  card._hget("k", load(5)); await tick(); await tick();
+  assert.equal(card._hget("k", load(6)), 5);
+  card._hc.k.t = 0; // the cached value is due for a refresh
+  card._hget("k", load(null)); await tick(); await tick();
+  assert.equal(card._hget("k", load(null)), 5, "a failed refresh keeps the data already shown");
+});
+
 test("the Operation card has the switch for fan stage 4 while the PTC heats, and it toggles the switch entity", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass;

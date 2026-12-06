@@ -63,7 +63,7 @@ export class HistorySectionsMethods {
     });
     const phases = [
       short && hp && hp.iv.length ? { iv: hp.iv, color: "#3fa660", label: this._t("hp_runs") } : null,
-      short && bypass.length ? { iv: bypass, color: BLUE, label: this._t("bypass_open") } : null,
+      short && bypass.length ? { iv: bypass, color: BLUE, label: this._t("bypass_active_t") } : null,
       short && ptcIv.length ? { iv: ptcIv, color: CORAL, label: this._t("ptc_runs") } : null,
     ].filter(Boolean);
     return this._laneChart(lanes, { range, phases, gap: 26, key: "all", soft: true });
