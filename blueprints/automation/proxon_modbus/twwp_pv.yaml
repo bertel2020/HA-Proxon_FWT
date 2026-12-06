@@ -289,10 +289,12 @@ variables:
   # PV-Status wird bei jedem Lauf neu bestimmt und bei Änderung in den Helfer
   # geschrieben. Die folgenden Zweige rechnen mit dem neuen Wert, nicht mit dem
   # Helfer, der erst nach dem Schreiben nachzieht.
+  # Ein PV-Sensor in kW wird in Watt gerechnet, die Schwelle steht in Watt.
+  pv_w: "{{ states(pv_id) | float(0) * (1000 if state_attr(pv_id, 'unit_of_measurement') == 'kW' else 1) }}"
+  pv_avg_w: "{{ states(pv_avg_id) | float(0) * (1000 if state_attr(pv_avg_id, 'unit_of_measurement') == 'kW' else 1) }}"
   pv_status_new: >-
     {% if outer is not none and outer < frost_below %}zu kalt
-    {%- elif states(pv_id) | float(0) > pv_threshold
-             and states(pv_avg_id) | float(0) > pv_threshold %}PV-Strom
+    {%- elif pv_w > pv_threshold and pv_avg_w > pv_threshold %}PV-Strom
     {%- else %}kein PV-Strom{% endif %}
 
   # Tag und Nacht. Ohne Sensor ist immer Tag, mit nicht verfügbarem Sensor
@@ -345,17 +347,29 @@ actions:
       - condition: template
         value_template: "{{ not sensors_ok }}"
     then:
-      - action: switch.turn_on
-        target:
-          entity_id: !input enable_switch
-      - action: switch.turn_off
-        target:
-          entity_id: !input enable_pv_switch
-      - action: input_select.select_option
-        target:
-          entity_id: !input program
-        data:
-          option: Aus
+      - if:
+          - condition: template
+            value_template: "{{ states(enable_id) != 'on' }}"
+        then:
+          - action: switch.turn_on
+            target:
+              entity_id: !input enable_switch
+      - if:
+          - condition: template
+            value_template: "{{ states(enable_pv_id) != 'off' }}"
+        then:
+          - action: switch.turn_off
+            target:
+              entity_id: !input enable_pv_switch
+      - if:
+          - condition: template
+            value_template: "{{ states(program_id) != 'Aus' }}"
+        then:
+          - action: input_select.select_option
+            target:
+              entity_id: !input program
+            data:
+              option: Aus
       - stop: Sensor oder Sollwert nicht verfügbar, Wärmepumpe regelt selbst
         error: false
 
@@ -398,16 +412,29 @@ actions:
                  and water <= t_pv - hyst_low
                  and pv_status_new == 'PV-Strom' }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: PV-Betrieb
-          - action: switch.turn_on
-            target:
-              entity_id:
-                - !input enable_switch
-                - !input enable_pv_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'PV-Betrieb' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: PV-Betrieb
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'on' }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_pv_id) != 'on' }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input enable_pv_switch
 
       - alias: Soll PV erreicht
         conditions:
@@ -415,16 +442,29 @@ actions:
             value_template: >-
               {{ program == 'PV-Betrieb' and water >= t_pv + hyst_high }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Aus
-          - action: switch.turn_off
-            target:
-              entity_id:
-                - !input enable_switch
-                - !input enable_pv_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Aus' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Aus
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_pv_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_pv_switch
 
       - alias: Minimumbetrieb beenden
         conditions:
@@ -432,14 +472,22 @@ actions:
             value_template: >-
               {{ program == 'Minimumbetrieb' and water >= t_min + hyst_low }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Aus
-          - action: switch.turn_off
-            target:
-              entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Aus' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Aus
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_switch
 
       - alias: Minimumbetrieb
         conditions:
@@ -448,14 +496,22 @@ actions:
               {{ water < t_min
                  and program not in ['Normalbetrieb', 'PV-Betrieb'] }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Minimumbetrieb
-          - action: switch.turn_on
-            target:
-              entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Minimumbetrieb' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Minimumbetrieb
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'on' }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input enable_switch
 
       - alias: Nachtabschaltung
         conditions:
@@ -463,16 +519,29 @@ actions:
             value_template: >-
               {{ water >= t_min and is_night and program != 'Minimumbetrieb' }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Nachtabschaltung
-          - action: switch.turn_off
-            target:
-              entity_id:
-                - !input enable_switch
-                - !input enable_pv_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Nachtabschaltung' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Nachtabschaltung
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_pv_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_pv_switch
 
       - alias: Nachtabschaltung beenden
         conditions:
@@ -481,14 +550,22 @@ actions:
               {{ brightness is not none and brightness > day_above
                  and program == 'Nachtabschaltung' }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Aus
-          - action: switch.turn_off
-            target:
-              entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Aus' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Aus
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_switch
 
       - alias: PV-Betrieb beenden, Normalbetrieb
         conditions:
@@ -497,17 +574,29 @@ actions:
               {{ program == 'PV-Betrieb'
                  and pv_status_new in ['kein PV-Strom', 'zu kalt'] }}
         sequence:
-          - action: switch.turn_off
-            target:
-              entity_id: !input enable_pv_switch
-          - action: switch.turn_on
-            target:
-              entity_id: !input enable_switch
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Normalbetrieb
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_pv_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_pv_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'on' }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Normalbetrieb' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Normalbetrieb
 
       - alias: Normalbetrieb
         conditions:
@@ -515,17 +604,29 @@ actions:
             value_template: >-
               {{ water <= t_normal - hyst_low and is_day and program != 'PV-Betrieb' }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Normalbetrieb
-          - action: switch.turn_on
-            target:
-              entity_id: !input enable_switch
-          - action: switch.turn_off
-            target:
-              entity_id: !input enable_pv_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Normalbetrieb' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Normalbetrieb
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'on' }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_pv_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_pv_switch
 
       - alias: Soll erreicht
         conditions:
@@ -533,11 +634,19 @@ actions:
             value_template: >-
               {{ water >= t_normal + hyst_high and program != 'PV-Betrieb' }}
         sequence:
-          - action: input_select.select_option
-            target:
-              entity_id: !input program
-            data:
-              option: Aus
-          - action: switch.turn_off
-            target:
-              entity_id: !input enable_switch
+          - if:
+              - condition: template
+                value_template: "{{ states(program_id) != 'Aus' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input program
+                data:
+                  option: Aus
+          - if:
+              - condition: template
+                value_template: "{{ states(enable_id) != 'off' }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input enable_switch

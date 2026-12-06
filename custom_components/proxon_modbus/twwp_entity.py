@@ -135,7 +135,15 @@ class TwwpWaterHeater(TwwpEntity, WaterHeaterEntity):
 
     async def async_set_temperature(self, **kwargs) -> None:
         if (value := kwargs.get(ATTR_TEMPERATURE)) is not None:
-            await self._controller.async_set_target(TARGET_NORMAL, value)
+            await _set_target(self._controller, TARGET_NORMAL, value)
+
+
+async def _set_target(controller: TwwpController, key: str, value: float) -> None:
+    """Change a target; an order the controller rejects (minimum above normal above PV) is shown as an error."""
+    try:
+        await controller.async_set_target(key, value)
+    except ValueError as err:
+        raise ServiceValidationError(str(err)) from err
 
 
 class TwwpTargetNumber(TwwpEntity, NumberEntity):
@@ -158,7 +166,7 @@ class TwwpTargetNumber(TwwpEntity, NumberEntity):
         return self._controller.state.targets[self._target]
 
     async def async_set_native_value(self, value: float) -> None:
-        await self._controller.async_set_target(self._target, value)
+        await _set_target(self._controller, self._target, value)
 
 
 TARGETS = (TARGET_NORMAL, TARGET_PV, TARGET_MIN)

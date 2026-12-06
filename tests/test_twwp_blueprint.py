@@ -65,7 +65,7 @@ class _States:
 def _context(bp, inputs, states, age_s=0):
     env = jinja2.Environment()
     env.filters["float"] = _float
-    ctx = {"states": _States(states, age_s), "now": lambda: NOW, "as_timestamp": lambda value: value.timestamp()}
+    ctx = {"states": _States(states, age_s), "state_attr": lambda entity, attr: states.get(entity + "_unit") if attr == "unit_of_measurement" else None, "now": lambda: NOW, "as_timestamp": lambda value: value.timestamp()}
     for key, raw in bp["variables"].items():
         value = inputs[raw[2:-2]] if isinstance(raw, str) and raw.startswith("<<") else raw
         if isinstance(value, str) and "{" in value:
@@ -181,3 +181,32 @@ def test_blueprint_pv_release_end_and_pv_gap_match_the_controller(twwp, bp):
         assert bool(ctx["pv_gap_hold"]) is (gap and young), (pv, pva, young, want.reason)
         seen.add((pv_end, enable))
     assert {(True, "on"), (True, "off"), (False, "on")} <= seen
+
+
+def test_every_switch_and_select_call_is_guarded_by_the_actual_state(bp):
+    """The blueprint runs every minute: it writes only what differs, like the controller (no log noise on slow switches)."""
+    def walk(steps, guarded, found):
+        for step in steps:
+            if "action" in step and step["action"].split(".")[0] in ("switch", "input_select"):
+                found.append((step, guarded))
+            if "if" in step:
+                is_state = any("states(" in c.get("value_template", "") and "!=" in c.get("value_template", "") for c in step["if"])
+                walk(step.get("then", []), guarded or is_state, found)
+                walk(step.get("else", []), guarded or is_state, found)
+            for branch in step.get("choose", []):
+                walk(branch["sequence"], guarded, found)
+    found = []
+    walk(bp["actions"], False, found)
+    assert len(found) >= 20
+    unguarded = [s["action"] + " " + str(s.get("data", "")) for s, g in found if not g and "pv_status" not in str(s)]
+    assert unguarded == [], unguarded
+
+
+def test_a_pv_sensor_in_kilowatts_counts_in_watts(bp):
+    inputs = {**ENTITY, "frost_below": 0, "pv_min_outer": 5, "pv_threshold": 1500, "night_below": 500, "day_above": 950,
+              "hyst_low": 3, "hyst_high": 1, "min_on_minutes": 0, "min_off_minutes": 0}
+    base = {"water": "40", "outer": "10", "tn": "50", "tp": "60", "tm": "40", "prog": "Aus"}
+    _, kw = _context(bp, inputs, {**base, "pv": "3.2", "pv_unit": "kW", "pva": "2.5", "pva_unit": "kW"})
+    assert kw["pv_status_new"] == "PV-Strom"
+    _, w = _context(bp, inputs, {**base, "pv": "3.2", "pva": "2.5"})
+    assert w["pv_status_new"] == "kein PV-Strom", "the same numbers in watts are far below the threshold"

@@ -38,6 +38,7 @@ from .twwp import (
     TARGET_MAX_C,
     TARGET_MIN_C,
     TwwpDecision,
+    target_order_violation,
     build_input,
     decide,
     lock_active,
@@ -48,12 +49,15 @@ _LOGGER = logging.getLogger(__name__)
 RUN_INTERVAL = 60  # seconds between two decisions
 # A missing sensor or target only triggers the fail-safe after this long. Right after a (re)start of
 # Home Assistant the foreign sensors are often still "unavailable"; until then nothing is changed.
+SAVE_DELAY = 10  # seconds: a dragged slider writes once, not once per step
 SENSOR_GRACE = 180
 
 
 class Store(Protocol):
     async def async_load(self) -> Any: ...
     async def async_save(self, data: Any) -> None: ...
+    # optional: Home Assistant's Store collects quick changes (a dragged slider) into one write
+    # def async_delay_save(self, data_func: Callable[[], Any], delay: float = 0) -> None: ...
 
 
 @dataclass
@@ -93,6 +97,8 @@ class TwwpController:
         self._store = store
         self._clock = clock
         self._lock = asyncio.Lock()
+        self._delay_save = False  # the next save follows a slider step: let the store collect them
+        self._warned: set[str] = set()  # switches whose failure was already logged (one line per outage, not one per minute)
         self._saved: dict[str, Any] | None = None  # what the store holds, to skip identical writes
         self._missing_since: float | None = None  # since when a sensor or target is missing
         self._listeners: list[Callable[[], None]] = []
@@ -151,7 +157,7 @@ class TwwpController:
                 if isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high:
                     self.state.hysteresis[key] = float(value)
 
-    async def _async_save(self) -> None:
+    async def _async_save(self, delayed: bool = False) -> None:
         """Save program, targets and so on, but only when they differ from what was saved last
         (the controller runs every minute; identical writes would only wear out SD cards)."""
         data = {
@@ -165,14 +171,21 @@ class TwwpController:
         }
         if data == self._saved:
             return
-        await self._store.async_save(data)
+        if delayed and hasattr(self._store, "async_delay_save"):
+            self._store.async_delay_save(lambda: data, SAVE_DELAY)  # one write after the last step of a dragged slider
+        else:
+            await self._store.async_save(data)
         self._saved = data
 
     async def async_set_target(self, key: str, value: float) -> None:
         """Change a target temperature and decide again."""
         if key not in self.state.targets:
             raise KeyError(key)
-        self.state.targets[key] = min(TARGET_MAX_C, max(TARGET_MIN_C, float(value)))
+        new = min(TARGET_MAX_C, max(TARGET_MIN_C, float(value)))
+        if (bad := target_order_violation({**self.state.targets, key: new}, key)) is not None:
+            raise ValueError(f"target {bad[0]} must not be above target {bad[1]}")
+        self.state.targets[key] = new
+        self._delay_save = True
         await self.async_run()
 
     async def async_set_hysteresis(self, key: str, value: float) -> None:
@@ -181,6 +194,7 @@ class TwwpController:
             raise KeyError(key)
         low, high = HYST_RANGE[key]
         self.state.hysteresis[key] = min(high, max(low, float(value)))
+        self._delay_save = True
         await self.async_run()
 
     def _observe_switch(self) -> None:
@@ -262,10 +276,14 @@ class TwwpController:
                         await self._call(entity, target)
                         if entity == self._config.get(CONF_ENABLE_SWITCH):
                             state.switch_state, state.switch_since = target, self._clock()
+                        self._warned.discard(entity)
                     except Exception as err:  # noqa: BLE001 - one failing switch must not stop the controller
                         error = f"{entity}: {err}"
-                        _LOGGER.warning("TWWP: switching %s %s failed: %s", entity, target, err)
+                        if entity not in self._warned:  # an unreachable switch is tried every minute: log it once
+                            self._warned.add(entity)
+                            _LOGGER.warning("TWWP: switching %s %s failed: %s", entity, target, err)
             state.last_error = error
-            await self._async_save()
+            await self._async_save(delayed=self._delay_save)
+            self._delay_save = False
         self._notify()
         return decision

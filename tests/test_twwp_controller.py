@@ -361,3 +361,61 @@ def test_unchanged_state_is_not_saved_again(twwp_controller):
     assert len(store.saved) == 1  # nothing changed: no further write
     asyncio.run(ctl.async_set_target("normal", 52))
     assert len(store.saved) == 2  # a changed target is saved
+
+
+class DelayStore(FakeStore):
+    """A store like Home Assistant's: quick changes are collected into one delayed write."""
+
+    def __init__(self):
+        super().__init__()
+        self.delayed = []
+
+    def async_delay_save(self, data_func, delay=0):
+        self.delayed.append((data_func(), delay))
+
+
+def test_a_dragged_slider_is_saved_once_through_the_delayed_store(twwp_controller):
+    store = DelayStore()
+    ctl, home = make(twwp_controller, store=store)
+    asyncio.run(ctl.async_run())
+    saved_before = len(store.saved)
+    for value in (50, 51, 52, 53):
+        asyncio.run(ctl.async_set_target("normal", value))
+    assert len(store.saved) == saved_before, "no immediate write per step"
+    assert [d["targets"]["normal"] for d, _ in store.delayed][-1] == 53.0 and store.delayed[-1][1] > 0
+
+
+def test_a_target_out_of_order_is_rejected(twwp_controller):
+    ctl, home = make(twwp_controller)
+    with pytest.raises(ValueError):
+        asyncio.run(ctl.async_set_target("min", 55))  # above the normal target of 50
+    assert ctl.state.targets["min"] == 40.0
+    with pytest.raises(ValueError):
+        asyncio.run(ctl.async_set_target("pv", 45))  # below the normal target
+    asyncio.run(ctl.async_set_target("normal", 55))  # still below PV (60) and above the minimum
+    assert ctl.state.targets["normal"] == 55.0
+
+
+def test_an_unreachable_switch_is_logged_once_until_it_works_again(twwp_controller, caplog):
+    ctl, home = make(twwp_controller, {"min_on_minutes": 0, "min_off_minutes": 0})
+    home.fail.add("switch.freigabe")
+    asyncio.run(ctl.async_set_control(True))  # wants it on, the switch refuses
+    for _ in range(3):
+        asyncio.run(ctl.async_run())
+    assert len([r for r in caplog.records if "switching switch.freigabe" in r.getMessage()]) == 1
+    home.fail.clear()
+    asyncio.run(ctl.async_run())  # works again
+    assert home.states["switch.freigabe"] == "on"
+    home.states["switch.freigabe"] = "off"
+    home.fail.add("switch.freigabe")
+    caplog.clear()
+    asyncio.run(ctl.async_run())
+    assert any("switching switch.freigabe" in r.getMessage() for r in caplog.records), "logged again after it had worked"
+
+
+def test_a_pv_power_in_kilowatts_is_read_in_watts(twwp_pure):
+    assert twwp_pure.scaled_power("3.2", "kW") == "3200.0"
+    assert twwp_pure.scaled_power("2", "MW") == "2000000.0"
+    assert twwp_pure.scaled_power("1800", "W") == "1800"
+    assert twwp_pure.scaled_power("unavailable", "kW") == "unavailable"
+    assert twwp_pure.scaled_power(None, "kW") is None

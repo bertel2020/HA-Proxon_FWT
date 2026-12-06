@@ -14,6 +14,7 @@
 - **Heat recovery tooltip** now states the formula actually used.
 - **History:** A failed reload no longer replaces the data shown with "no data". The heat recovery curve is clamped to 0–100 % like the sensor and the tile. The tooltip on staircase curves (power, PTC) shows the held value instead of the nearest sample.
 - **History curves** run to the edge of the range. Values that had not changed for a long time (for example PTC 0 W) used to end in the middle of the chart. The mean (Ø) under the charts counts each value for as long as it held.
+- **Hot water heat pump, further fixes:** A dragged slider (targets, hysteresis) saves once instead of at every step (easier on SD cards). A PV sensor in kW or MW is read in watts, the threshold is in watts (before, PV mode never started). The targets keep their order minimum ≤ normal ≤ PV; a change that breaks it is rejected with an error. An unreachable enable switch produces one log warning instead of one per minute. The blueprint writes switches and program only when they differ from the wanted state, and converts kW as well.
 - **Stage boost:** The return stage is remembered or cleared only after the write is confirmed (a failure used to leave the unit on stage 4). Card and panel load it the same way.
 - **Switches:** After a failed write the switch shows the real state again.
 - **CO2 blueprint:** If the CO2 value swings around the threshold, the previous mode is saved only once. A second snapshot used to store "Comfort" as the previous mode, and the unit stayed in Comfort for good.

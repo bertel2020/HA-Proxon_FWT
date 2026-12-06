@@ -243,6 +243,26 @@ def parse_float(raw: str | None) -> float | None:
     return value if value == value and abs(value) != float("inf") else None
 
 
+def scaled_power(state: str | None, unit: str | None) -> str | None:
+    """A power state in watts: a reading in kW or MW is scaled (the PV threshold is in W), anything else stays as it is."""
+    factor = {"kW": 1000.0, "MW": 1_000_000.0}.get((unit or "").strip())
+    if factor is None or (value := parse_float(state)) is None:
+        return state
+    return repr(value * factor)
+
+
+# Targets must keep their order: minimum <= normal <= PV (a minimum above the normal target would act as the normal one).
+TARGET_ORDER = (TARGET_MIN, TARGET_NORMAL, TARGET_PV)
+
+
+def target_order_violation(targets: Mapping[str, float], key: str) -> tuple[str, str] | None:
+    """The pair (lower, higher) that the change of `key` puts out of order, or None."""
+    for lower, higher in zip(TARGET_ORDER, TARGET_ORDER[1:]):
+        if key in (lower, higher) and targets[lower] > targets[higher]:
+            return lower, higher
+    return None
+
+
 def build_input(
     read: Callable[[str], str | None],
     config: Mapping[str, Any],

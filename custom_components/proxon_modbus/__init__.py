@@ -11,7 +11,7 @@ from homeassistant.components.frontend import add_extra_js_url, async_remove_pan
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME, Platform
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_platform, entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -61,6 +61,7 @@ from .twwp import (
     CONF_PV_POWER_AVG,
     CONF_WATER,
     SUBENTRY_TYPE_TWWP,
+    scaled_power,
 )
 from .twwp_controller import RUN_INTERVAL, TwwpController
 from .twwp_entity import twwp_device_identifier
@@ -284,7 +285,10 @@ async def _async_setup_twwp(
 
     def read_state(entity_id: str) -> str | None:
         state = hass.states.get(entity_id)
-        return state.state if state is not None else None
+        if state is None:
+            return None
+        # a PV power in kW or MW is read in watts, like the threshold
+        return scaled_power(state.state, state.attributes.get(ATTR_UNIT_OF_MEASUREMENT))
 
     async def call_switch(entity_id: str, target: str) -> None:
         await hass.services.async_call(
