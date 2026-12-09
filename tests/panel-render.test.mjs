@@ -1278,3 +1278,26 @@ test("card options: own section order, chosen rooms, overview figures, header, a
   assert.equal(added.sections[0], "rooms", "ticking a section keeps the custom order");
   assert.equal(added.sections[added.sections.length - 1], "energy", "new section at the end");
 });
+
+test("card: unknown device_id says so; tabs have tab semantics and draw only the open tab", async () => {
+  const [, bad] = await (async () => { const q = new X.ProxonFwtCard(); q.setConfig({ device_id: "gone" }); q.hass = hass; return [q, await render(q, () => {})]; })();
+  assert.ok(bad.includes("„gone“") && bad.includes("nicht gefunden"), "wrong device named");
+  const q = new X.ProxonFwtCard();
+  q.setConfig({ preset: "all", layout: "tabs" });
+  q.hass = hass;
+  let html = await render(q, () => {});
+  assert.ok(/role="tabpanel" aria-labelledby="ctab-overview"/.test(html) && /aria-controls="cpanel" tabindex="0"/.test(html), "tabpanel, controls, roving tabindex");
+  assert.equal((html.match(/role="tab"[^>]*tabindex="0"/g) || []).length, 1, "one tab in the tab order");
+  // after the first draw only the open tab is built
+  let hist = 0;
+  const orig = q._sec_history;
+  q._sec_history = function (...a) { hist++; return orig.apply(this, a); };
+  q._sig = ""; q._update();
+  assert.equal(hist, 0, "hidden history tab not drawn");
+  assert.ok(q.shadowRoot.innerHTML.includes('data-v="history"'), "its tab button stays");
+  q._ctab = "history"; q._sig = ""; q._update();
+  assert.equal(hist, 1, "drawn once it is open");
+  assert.equal(q._showsHistory(), true, "history on screen: redraws throttled");
+  q._ctab = "rooms"; q._sig = ""; q._update();
+  assert.equal(q._showsHistory(), false);
+});

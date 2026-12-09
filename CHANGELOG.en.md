@@ -12,6 +12,12 @@
 - **Cards without data:** If the chosen sections are empty (e.g. only `hotwater` and no heat pump), the card shows a hint instead of nothing.
 - **Target steppers (card and panel):** The buttons are named "Decrease minimum", "Increase PV" etc. instead of just "−" and "+".
 
+**Fixed**
+- **Wrong device ID:** A card with a `device_id` that is not a unit of the integration now says so instead of showing "No rooms configured".
+- **Contrast:** Green, amber and red chips and the alert banners reach at least WCAG AA (4.5:1) in light and dark; the text mixes the signal colour with the theme's text colour.
+- **Card tabs:** full tab semantics (tab panel, `aria-controls`, only the active tab in the tab order); arrow keys, Home and End switch tabs (in the panel too).
+- **Performance in the `tabs` layout:** Only the open tab is drawn; hidden tabs no longer build charts or load history. While the card shows the history it redraws at most every 3 seconds, like the panel.
+
 ## 2.6.5 – 2026-12-06
 
 **Changed**

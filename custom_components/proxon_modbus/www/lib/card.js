@@ -91,22 +91,27 @@ export class ProxonFwtCard extends ProxonFwtBase {
   _tabsHtml(d) {
     const secs = this._config.sections;
     const o = this._overviewParts(d);
-    const tabs = [];
-    for (const [id, list, icon] of TAB_GROUPS) {
-      const mine = list.filter((s) => secs.includes(s));
-      if (!mine.length) continue;
-      let html = "";
-      for (const s of mine) {
-        if (s === "overview") html += o ? o.body : "";
-        else if (s === "operation") html += this._sec_operation(d, { bare: true });
-        else html += this[`_sec_${s}`](d);
-      }
-      if (html) tabs.push({ id, icon, label: this._t(`sec_${mine[0]}`), html });
+    const groups = TAB_GROUPS.map(([id, list, icon]) => ({ id, icon, mine: list.filter((s) => secs.includes(s)) })).filter((g) => g.mine.length);
+    const build = (g) => g.mine.map((s) => (s === "overview" ? (o ? o.body : "") : s === "operation" ? this._sec_operation(d, { bare: true }) : this[`_sec_${s}`](d))).join("");
+    // Which tabs have content: found by drawing all of them, but only when the discovery changed or once a minute.
+    // In between only the open tab is drawn (the hidden ones would rebuild charts and load history for nothing).
+    let known = this._tabsKnown;
+    const fresh = !known || known.d !== d || known.secs !== secs || Date.now() - known.t > 60000;
+    const html = {};
+    if (fresh) {
+      for (const g of groups) html[g.id] = build(g);
+      known = this._tabsKnown = { d, secs, t: Date.now(), ids: groups.filter((g) => html[g.id]).map((g) => g.id) };
     }
-    if (!tabs.length) return "";
-    const cur = tabs.find((t) => t.id === this._ctab) || tabs[0];
-    const bar = tabs.length > 1 ? `<div class="ctabs" role="tablist">${tabs.map((t) => `<button class="ctab ${t.id === cur.id ? "a" : ""}" role="tab" aria-selected="${t.id === cur.id}" data-act="ctab" data-v="${t.id}" aria-label="${t.label}">${this._icon(t.icon)}<span>${t.label}</span></button>`).join("")}</div>` : "";
-    return `<ha-card class="tabcard">${o ? o.head : `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b></div>`}${bar}<div class="cbody">${cur.html}</div></ha-card>`;
+    let ids = known.ids;
+    if (!ids.length) return "";
+    let curId = ids.includes(this._ctab) ? this._ctab : ids[0];
+    if (!(curId in html)) html[curId] = build(groups.find((g) => g.id === curId));
+    if (!html[curId]) { this._tabsKnown = null; return this._tabsHtml(d); } // the open tab became empty: look at all tabs again
+    this._curTab = curId;
+    const label = (id) => this._t(`sec_${groups.find((g) => g.id === id).mine[0]}`);
+    const icon = (id) => groups.find((g) => g.id === id).icon;
+    const bar = ids.length > 1 ? `<div class="ctabs" role="tablist" aria-label="${esc(this._config.title || "Proxon FWT")}">${ids.map((id) => `<button class="ctab ${id === curId ? "a" : ""}" id="ctab-${id}" role="tab" aria-selected="${id === curId}" aria-controls="cpanel" tabindex="${id === curId ? 0 : -1}" data-act="ctab" data-v="${id}" aria-label="${label(id)}">${this._icon(icon(id))}<span>${label(id)}</span></button>`).join("")}</div>` : "";
+    return `<ha-card class="tabcard">${o ? o.head : `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b></div>`}${bar}<div class="cbody"${ids.length > 1 ? ` id="cpanel" role="tabpanel" aria-labelledby="ctab-${curId}"` : ""}>${html[curId]}</div></ha-card>`;
   }
 
   // Chosen sections without any data (for example only "hotwater" and no hot water heat pump): say so instead of showing nothing.
@@ -118,7 +123,7 @@ export class ProxonFwtCard extends ProxonFwtBase {
     const d = this._d;
     let body;
     if (!d) {
-      body = `<ha-card><div class="empty">${this._t("none")}</div></ha-card>`;
+      body = `<ha-card><div class="empty">${this._config.device_id ? this._t("no_device", esc(this._config.device_id)) : this._t("none")}</div></ha-card>`;
     } else if (this._config.layout === "tabs") {
       const alerts = this._config.show_alerts === false ? "" : this._sec_alerts(d);
       const tabs = this._tabsHtml(d);

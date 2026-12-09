@@ -19,14 +19,14 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 3px 10px; border-radius: 99px;
   background: var(--secondary-background-color); color: var(--secondary-text-color); white-space: nowrap; }
 .chip ha-icon { --mdc-icon-size: 14px; }
-.chip.g { background: color-mix(in srgb, #3fa660 20%, transparent); color: #3fa660; }
-.chip.w { background: color-mix(in srgb, #f2a516 22%, transparent); color: #c98400; }
-.chip.r { background: color-mix(in srgb, #db4437 20%, transparent); color: #db4437; }
+.chip.g { background: color-mix(in srgb, #3fa660 20%, transparent); color: color-mix(in srgb, #3fa660 60%, var(--primary-text-color)); }
+.chip.w { background: color-mix(in srgb, #f2a516 22%, transparent); color: color-mix(in srgb, #c98400 62%, var(--primary-text-color)); }
+.chip.r { background: color-mix(in srgb, #db4437 20%, transparent); color: color-mix(in srgb, #db4437 70%, var(--primary-text-color)); }
 .chip.a { background: color-mix(in srgb, var(--primary-color) 20%, transparent); color: var(--primary-color); }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 500; }
 .banner ha-icon { --mdc-icon-size: 20px; }
-.banner.w { background: color-mix(in srgb, #f2a516 18%, transparent); color: #b87900; }
-.banner.r { background: color-mix(in srgb, #db4437 16%, transparent); color: #c5392d; }
+.banner.w { background: color-mix(in srgb, #f2a516 18%, transparent); color: color-mix(in srgb, #b87900 62%, var(--primary-text-color)); }
+.banner.r { background: color-mix(in srgb, #db4437 16%, transparent); color: color-mix(in srgb, #c5392d 58%, var(--primary-text-color)); }
 .alerts { display: grid; gap: 8px; }
 .seg { display: grid; gap: 6px; }
 .opw { container-type: inline-size; }

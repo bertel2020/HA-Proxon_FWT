@@ -185,7 +185,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const warn = (k) => (k === "diag" ? Math.min(bad.length, 3) : 0); // the hints live in Diagnostics, so the badge sits there (3 are shown)
     const tabs = [["overview", "mdi:view-dashboard-outline"], ["rooms", "mdi:home-outline"]]
       .concat(hasTw ? [["warm", "mdi:water-boiler"]] : []).concat([["history", "mdi:chart-line"], ["diag", "mdi:stethoscope"]])
-      .map(([k, i]) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" data-act="tab" data-v="${k}">${this._icon(i)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
+      .map(([k, i]) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-act="tab" data-v="${k}">${this._icon(i)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
     const head = `<div class="bar-top">
       <button class="round menu" data-act="menu" aria-label="Menu">${this._icon("mdi:menu")}</button>
       <div class="brand"><span class="logo"><img src="/proxon_modbus/icon.png" alt="" width="30" height="30"></span><h1>Proxon FWT</h1></div><div class="grow"></div><div class="hchips">${this._headChips(d)}</div>

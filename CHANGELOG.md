@@ -12,6 +12,12 @@
 - **Karten ohne Daten:** Sind die gewählten Bereiche leer (z. B. nur `hotwater` ohne Wärmepumpe), zeigt die Karte einen Hinweis statt nichts.
 - **Soll-Stepper (Karte und Panel):** Die Knöpfe heißen „Minimum senken“, „PV-Betrieb erhöhen“ usw. statt nur „−“ und „+“.
 
+**Behoben**
+- **Falsche Geräte-ID:** Eine Karte mit einer `device_id`, die keine Anlage der Integration ist, meldet das jetzt, statt „Keine Räume konfiguriert“ zu zeigen.
+- **Kontrast:** Grüne, gelbe und rote Chips und die Meldungsbanner erreichen in Hell und Dunkel mindestens WCAG AA (4,5:1); der Text mischt die Signalfarbe mit der Textfarbe des Themes.
+- **Tabs der Karte:** vollständige Tab-Semantik (Tabpanel, `aria-controls`, nur der aktive Tab in der Tab-Reihenfolge), Pfeiltasten, Pos1 und Ende wechseln den Tab (auch im Panel).
+- **Leistung im Layout `tabs`:** Nur der offene Tab wird gezeichnet; verdeckte Tabs bauen keine Diagramme mehr und laden keinen Verlauf. Zeigt die Karte den Verlauf, wird sie wie das Panel höchstens alle 3 Sekunden neu gezeichnet.
+
 ## 2.6.5 – 2026-12-06
 
 **Geändert**

@@ -66,6 +66,19 @@ export class ProxonFwtBase extends HTMLElement {
           return;
         }
       }
+      // Tabs (card and panel): arrow keys, Home and End move to the next tab and open it, the focus follows.
+      const tab = ev.target && ev.target.closest && ev.target.closest('[role="tab"]');
+      const step = tab && { ArrowRight: 1, ArrowLeft: -1, Home: "first", End: "last" }[ev.key];
+      if (step) {
+        const all = [...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
+        const i = all.indexOf(tab), next = step === "first" ? all[0] : step === "last" ? all[all.length - 1] : all[(i + step + all.length) % all.length];
+        ev.preventDefault();
+        const v = next.dataset.v, act = next.dataset.act;
+        next.click();
+        const now = this.shadowRoot.querySelector(`[role="tab"][data-act="${act}"][data-v="${v}"]`);
+        if (now) now.focus();
+        return;
+      }
       const knob = ev.target && ev.target.closest && ev.target.closest(".knob");
       const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
       if (knob && dir && this._d) { ev.preventDefault(); this._bump(this._d.rooms[Number(knob.dataset.ring)].climate, dir); return; }
@@ -79,11 +92,19 @@ export class ProxonFwtBase extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     // The history tab redraws every chart: live values from the unit (power, every few seconds) need not do that more than every 3 s.
-    if (this._tab === "history" && this._lastDraw && Date.now() - this._lastDraw < 3000) {
+    if (this._showsHistory() && this._lastDraw && Date.now() - this._lastDraw < 3000) {
       if (!this._drawTimer) this._drawTimer = setTimeout(() => { this._drawTimer = null; this._update(); }, 3000 - (Date.now() - this._lastDraw));
       return;
     }
     this._update();
+  }
+
+  // Whether the charts of the history are on screen (panel tab, card tab or a stacked card with the history section).
+  _showsHistory() {
+    if (this._isPanel) return this._tab === "history";
+    const c = this._config || {};
+    if (c.layout === "tabs") return this._curTab === "history";
+    return Array.isArray(c.sections) && c.sections.some((s) => s === "history" || s === "runtime" || s === "energy");
   }
 
   connectedCallback() {
@@ -131,6 +152,7 @@ export class ProxonFwtBase extends HTMLElement {
     for (const e of entities) {
       if (e.device_id === centralId && e.translation_key) central[e.translation_key] = e.entity_id;
     }
+    if (!Object.keys(central).length) return null; // a device_id that is not a unit of the integration: "not found", not an empty unit
     const roomIds = new Set(
       Object.values(h.devices || {}).filter((d) => d.via_device_id === centralId).map((d) => d.id)
     );
