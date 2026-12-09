@@ -1002,7 +1002,7 @@ test("sections: old names map to the new ones, order is fixed, presets and alert
   const { resolveSections, PRESETS } = await import(new URL("lib/constants.js", WWW).href);
   assert.deepEqual(resolveSections({}), PRESETS.standard);
   assert.deepEqual(resolveSections({ preset: "compact" }), ["overview", "operation"]);
-  assert.deepEqual(resolveSections({ preset: "all" }), ["overview", "operation", "schema", "rooms", "status", "refrigerant", "history", "runtime", "energy"]);
+  assert.deepEqual(resolveSections({ preset: "all" }), ["overview", "operation", "schema", "rooms", "hotwater", "status", "refrigerant", "history", "runtime", "energy"]);
   assert.deepEqual(resolveSections({ sections: ["rooms", "fan", "air", "heatpump", "kpi", "mode", "quick", "alerts"] }), ["overview", "operation", "schema", "rooms"], "old names mapped, duplicates dropped, fixed order");
   assert.deepEqual(resolveSections({ sections: ["rooms"], preset: "all" }), ["rooms"], "an explicit list wins over the preset");
   assert.throws(() => resolveSections({ sections: ["nope"] }));
@@ -1021,7 +1021,7 @@ test("sections: old names map to the new ones, order is fixed, presets and alert
   assert.deepEqual(ed._config_from({ ...ed._data(ed._config), preset: "all" }), { type: "custom:proxon-fwt-card", preset: "all" });
   assert.deepEqual(ed._config_from({ ...ed._data(ed._config), preset: "standard" }), { type: "custom:proxon-fwt-card" });
   const custom = ed._config_from({ ...ed._data(ed._config), sec_details: ["history"] });
-  assert.deepEqual(custom.sections, ["overview", "operation", "schema", "rooms", "status", "history"]);
+  assert.deepEqual(custom.sections, ["overview", "operation", "schema", "rooms", "hotwater", "status", "history"]);
   assert.equal(custom.preset, undefined);
   assert.equal(ed._data(custom).preset, "custom");
 });
@@ -1186,4 +1186,56 @@ test("entity ids are escaped wherever they are put into data-v", () => {
     const bad = [...src.matchAll(/data-act="(?:more|twstep|twctl|rptc)" data-v="\$\{(?!esc\()/g)];
     assert.equal(bad.length, 0, `${f}: unescaped entity id in data-v`);
   }
+});
+
+test("the card's hot water section shows temperature, targets and the control switch, and is empty without a heat pump", async () => {
+  const q = new X.ProxonFwtCard();
+  q.setConfig({ sections: ["hotwater"] });
+  q.hass = twHass;
+  const html = await render(q, () => {});
+  assert.ok(html.includes('class="twcard"'), "hot water card present");
+  assert.equal((html.match(/data-act="twstep" data-v=/g) || []).length, 6, "three targets with - and +");
+  assert.ok(html.includes('data-act="twctl" data-v='), "control switch");
+  const none = new X.ProxonFwtCard();
+  none.setConfig({ sections: ["hotwater"] });
+  assert.equal(none._sec_hotwater({ twwp: [] }), "", "no heat pump, no section");
+});
+
+test("hot water section of the card: failed sensor, unavailable switch, missing targets, several pumps, empty card, button names", async () => {
+  const card = async (states, cfg = { sections: ["hotwater"] }, hass = twHass) => {
+    const q = new X.ProxonFwtCard();
+    q.setConfig(cfg);
+    q.hass = { ...hass, states: { ...hass.states, ...states } };
+    return [q, await render(q, () => {})];
+  };
+  // failed sensor: no value, no pointer, no unit, tooltip on the chip
+  const [, bad] = await card({ "binary_sensor.tw_problem": { ...twStates["binary_sensor.tw_problem"], state: "on" } });
+  assert.ok(/<div class="twtemp">–<\/div>/.test(bad), "no value and no unit");
+  assert.ok(!bad.includes('class="twpt"'), "no pointer on the scale");
+  assert.ok(/<span class="chip r" title="[^"]+">/.test(bad), "chip has a tooltip");
+  // switch unavailable: not shown as dry run
+  const [, na] = await card({ "switch.tw_control": { ...twStates["switch.tw_control"], state: "unavailable" } });
+  assert.ok(na.includes("nicht verfügbar</small>") && !na.includes("Probelauf</small>"), "unavailable, not dry run");
+  // buttons name their target
+  assert.ok(/aria-label="Minimum senken"/.test(bad) && /aria-label="PV-Betrieb erhöhen"/.test(bad), "button names");
+  assert.ok(!/data-act="twstep"[^>]*aria-label="[−+]"/.test(bad), "no bare + or -");
+  // no targets: no empty tile grid
+  const [q] = await card({});
+  const t = q._d.twwp[0];
+  const noT = { ...t, ents: Object.fromEntries(Object.entries(t.ents).filter(([k]) => !k.startsWith("twwp_target_"))) };
+  assert.ok(!q._twCompact(noT, false).includes('class="twts"'), "no tile grid without targets");
+  // several pumps: own title and own clip path each
+  const two = q._sec_hotwater({ twwp: [t, { ...t, id: "tw2", name: "Zweite" }] });
+  assert.equal((two.match(/<ha-card class="twcard">/g) || []).length, 2);
+  assert.ok(two.includes('id="twm' + t.id + '"') && two.includes('id="twmtw2"'), "distinct clip path ids");
+  assert.ok(two.includes("Zweite"), "name as title");
+  // only hot water chosen and no pump: a hint instead of nothing
+  const q2 = new X.ProxonFwtCard();
+  q2.setConfig({ sections: ["hotwater"] });
+  q2.hass = twHass;
+  await render(q2, () => {});
+  q2._d = { ...q2._d, twwp: [] };
+  q2._render();
+  const html = q2.shadowRoot.innerHTML;
+  assert.ok(html.includes("keine Daten") && !html.includes('class="twcard"'), "hint instead of an invisible card");
 });

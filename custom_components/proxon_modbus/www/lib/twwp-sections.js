@@ -233,25 +233,25 @@ export class TwwpSectionsMethods {
   _twStepper(id, label, unit = "°") {
     const down = !this._ok(id), v = this._twTarget(id);
     return `<div class="f"><span>${label}</span><span class="twstp">
-      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="−"`, "round", this._icon("mdi:minus"), down)}
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="${esc(this._t("tw_dec", label))}"`, "round", this._icon("mdi:minus"), down)}
       <b>${v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0) + unit}</b>
-      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="+"`, "round", this._icon("mdi:plus"), down)}</span></div>`;
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="${esc(this._t("tw_inc", label))}"`, "round", this._icon("mdi:plus"), down)}</span></div>`;
   }
 
   // The target of one setting as a small tile with its own - and + buttons (the clicks add up in _twBump).
   _twTile(id, label) {
     const down = !this._ok(id), v = this._twTarget(id);
     return `<div class="twt"><small>${label}</small><div class="twstp">
-      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="−"`, "round", this._icon("mdi:minus"), down)}
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="${esc(this._t("tw_dec", label))}"`, "round", this._icon("mdi:minus"), down)}
       <b>${v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0) + "°"}</b>
-      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="+"`, "round", this._icon("mdi:plus"), down)}</div></div>`;
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="${esc(this._t("tw_inc", label))}"`, "round", this._icon("mdi:plus"), down)}</div></div>`;
   }
 
   // The scale from 30 to 65 degrees as HTML (real text size, positions in percent, so no width has to be guessed): the zones around the
   // normal target, the three targets as marks above, the water temperature as pointer below. Close marks go to a second level.
-  _twScale(t) {
+  _twScale(t, water) {
     const g = (k) => this._num(t.ents[k]), tn = g("twwp_target_normal"), tp = g("twwp_target_pv"), tm = g("twwp_target_min");
-    const lo = g("twwp_hyst_low"), hi = g("twwp_hyst_high"), w = this._twWater(t);
+    const lo = g("twwp_hyst_low"), hi = g("twwp_hyst_high"), w = water === undefined ? this._twWater(t) : water; // water: null hides the pointer
     if (tn === null || tp === null || tm === null || lo === null || hi === null) return "";
     const pos = (v) => ((Math.max(S_LO, Math.min(S_HI, v)) - S_LO) / (S_HI - S_LO)) * 100;
     const f = (v) => this._fmt(v, v % 1 ? 1 : 0);
@@ -367,6 +367,36 @@ export class TwwpSectionsMethods {
       ${plN !== null && plN > 0 ? `<div class="note" style="margin-top:8px">${this._t("tw_planned")}: ${plN}${sw ? `<br>${sw}` : ""}</div>` : ""}
       ${bad ? `<div class="note" style="color:#db4437">${this._t("tw_problem")}</div>` : ""}
       ${at.last_error ? `<div class="note" style="color:#db4437">${this._t("tw_err")}: ${esc(at.last_error)}</div>` : ""}</ha-card>`;
+  }
+
+  // Dashboard card section "hotwater": a compact version of the panel tab (water temperature, state, the three targets, 24 h program, controller switch).
+  // Empty without a hot water heat pump, so it can sit in a preset.
+  _sec_hotwater(d) {
+    if (!d || !d.twwp || !d.twwp.length) return "";
+    return d.twwp.map((t) => this._twCompact(t, d.twwp.length > 1)).join("");
+  }
+
+  _twCompact(t, many) {
+    const c = this._twCfg(t), bad = this._on(t.ents.twwp_sensor_problem), w = bad ? null : this._twWater(t); // a failed sensor shows no value anywhere
+    const tn = this._num(t.ents.twwp_target_normal), tm = this._num(t.ents.twwp_target_min);
+    const pw = c.power_entity ? this._twPowerW(c.power_entity) : null, st = this._twStatus(t);
+    const col = w === null ? "var(--divider-color)" : tn !== null && w >= tn ? CORAL : tm !== null && w >= tm ? AMBER : BLUE;
+    const lvl = w === null ? 0 : Math.round(((Math.max(S_LO, Math.min(S_HI, w)) - S_LO) / (S_HI - S_LO)) * 100);
+    const tank = `<svg class="twmini" viewBox="0 0 48 64" aria-hidden="true"><defs><clipPath id="twm${esc(t.id)}"><rect x="3" y="3" width="42" height="58" rx="13"/></clipPath></defs>
+      <rect x="3" y="3" width="42" height="58" rx="13" fill="var(--secondary-background-color)" stroke="var(--primary-text-color)" stroke-opacity=".35" stroke-width="2"/>
+      <g clip-path="url(#twm${esc(t.id)})"><rect x="3" y="${(61 - 58 * lvl / 100).toFixed(1)}" width="42" height="${(58 * lvl / 100).toFixed(1)}" fill="${col}" opacity=".85"/></g></svg>`;
+    const [ctxt, ctone, ctip] = this._twChipText(t);
+    const chip = bad ? `<span class="chip r" title="${esc(this._t("tw_alert_problem"))}">${this._t("tw_problem")}</span>` : ctxt ? `<span class="chip ${ctone}"${ctip ? ` title="${esc(ctip)}"` : ""}>${esc(ctxt)}</span>` : "";
+    const sub = bad ? this._t("tw_alert_problem") : [st ? st[0] : "", pw !== null && pw > 100 ? `${this._fmt(pw, 0)} W` : ""].filter(Boolean).join(" · ");
+    const ctl = t.ents.twwp_control, ctlOn = this._on(ctl), ctlTxt = this._ok(ctl) ? this._t(ctlOn ? "tw_auto" : "tw_dry") : this._t("tw_ctl_na");
+    const tile = (k, l) => (t.ents[k] ? this._twTile(t.ents[k], this._t(l)) : "");
+    const tiles = tile("twwp_target_min", "tw_t_min") + tile("twwp_target_normal", "tw_t_normal") + tile("twwp_target_pv", "tw_t_pv");
+    return `<ha-card class="twcard">${this._header("mdi:water-boiler", many ? t.name : this._t("sec_hotwater"), chip)}
+      <div class="twmain">${tank}<div><div class="twtemp">${w === null ? "–" : `${this._fmt(w)}<small> °C</small>`}</div>${sub ? `<div class="twsub">${esc(sub)}</div>` : ""}</div></div>
+      ${this._twScale(t, w)}
+      ${tiles ? `<div class="twts">${tiles}</div>` : ""}
+      ${this._twDay(t)}
+      ${ctl ? `<div class="row"><span>${this._t("tw_reg")}<small class="note"> · ${ctlTxt}</small></span><ha-switch style="margin-left:auto" aria-label="${this._t("tw_reg")}" data-act="twctl" data-v="${esc(ctl)}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch></div>` : ""}</ha-card>`;
   }
 
   // Entity behind one measurement of the history card; `attr` marks the water_heater fallback (its attribute, no statistics).

@@ -72,6 +72,11 @@ export class ProxonFwtCard extends ProxonFwtBase {
     return `<ha-card class="tabcard">${o ? o.head : `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b></div>`}${bar}<div class="cbody">${cur.html}</div></ha-card>`;
   }
 
+  // Chosen sections without any data (for example only "hotwater" and no hot water heat pump): say so instead of showing nothing.
+  _emptyCard() {
+    return `<ha-card><div class="empty">${this._t("empty_sections")}</div></ha-card>`;
+  }
+
   _render() {
     const d = this._d;
     let body;
@@ -79,7 +84,8 @@ export class ProxonFwtCard extends ProxonFwtBase {
       body = `<ha-card><div class="empty">${this._t("none")}</div></ha-card>`;
     } else if (this._config.layout === "tabs") {
       const alerts = this._sec_alerts(d);
-      body = `<div class="stack">${alerts}${this._tabsHtml(d)}</div>`;
+      const tabs = this._tabsHtml(d);
+      body = tabs || alerts ? `<div class="stack">${alerts}${tabs}</div>` : this._emptyCard();
     } else {
       const parts = [];
       let cluster = [];
@@ -94,7 +100,7 @@ export class ProxonFwtCard extends ProxonFwtBase {
         else { flush(); parts.push(html); }
       }
       flush();
-      body = `<div class="stack">${parts.join("")}</div>`;
+      body = parts.length ? `<div class="stack">${parts.join("")}</div>` : this._emptyCard();
     }
     this._paint(`${this._styleTag()}${body}`);
   }

@@ -1,11 +1,11 @@
 // Shared constants and small helpers.
 // The card's sections in their fixed order. Alerts are not a section: they show above everything whenever something is wrong.
-export const SECTION_ORDER = ["overview", "operation", "schema", "rooms", "status", "refrigerant", "history", "runtime", "energy"];
+export const SECTION_ORDER = ["overview", "operation", "schema", "rooms", "hotwater", "status", "refrigerant", "history", "runtime", "energy"];
 // Older section names keep working: they map onto the current ones (null = gone).
 export const SECTION_ALIASES = { heatpump: "overview", kpi: "overview", mode: "operation", fan: "operation", quick: "operation", air: "schema", alerts: null };
 export const PRESETS = {
   compact: ["overview", "operation"],
-  standard: ["overview", "operation", "schema", "rooms", "status"],
+  standard: ["overview", "operation", "schema", "rooms", "hotwater", "status"],
   all: SECTION_ORDER,
 };
 export const DEFAULT_SECTIONS = PRESETS.standard;
@@ -16,6 +16,7 @@ export const LAYOUTS = ["stacked", "tabs"];
 export const TAB_GROUPS = [
   ["overview", ["overview", "operation", "schema"], "mdi:gauge"],
   ["rooms", ["rooms"], "mdi:home-outline"],
+  ["hotwater", ["hotwater"], "mdi:water-boiler"],
   ["maintenance", ["status", "refrigerant"], "mdi:tools"],
   ["history", ["history", "runtime", "energy"], "mdi:chart-line"],
 ];

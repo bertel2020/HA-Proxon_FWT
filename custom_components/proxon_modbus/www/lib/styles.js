@@ -534,6 +534,14 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .tw-hist { grid-column: 1 / -1; grid-row: 2; } /* the history uses the full width */
   .twsb { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 24px; }
 }
+/* dashboard card: compact hot water section */
+.twcard { container-type: inline-size; }
+.twmain { display: flex; align-items: center; gap: 16px; padding: 4px 0 2px; }
+.twmini { width: 48px; height: 64px; flex: none; }
+.twtemp { font-size: 40px; font-weight: 300; line-height: 1.05; font-variant-numeric: tabular-nums; } .twtemp small { font-size: 18px; color: var(--secondary-text-color); }
+.twsub { font-size: 13px; color: var(--secondary-text-color); margin-top: 2px; }
+.twcard .twts, .twcard .twday { margin-top: 12px; }
+@container (max-width: 420px) { .twmini { width: 38px; height: 52px; } .twtemp { font-size: 34px; } .twcard .twts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .twcard .twt { display: block; text-align: center; padding: 8px 2px; } .twcard .twt .twstp b { min-width: 34px; font-size: 15px; } .twcard .twt .twstp .round { width: 26px; height: 26px; min-width: 26px; } }
 @media (pointer: coarse) { .vbtn, .fchip, .rseg button, .pseg button { min-height: 36px; } .ins .x { width: 40px; height: 40px; } .rsheet .x, .rsheet .close { min-width: 40px; min-height: 40px; } }
 `;
 

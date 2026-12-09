@@ -2,7 +2,7 @@
 export const TEXT = {
   de: {
     mode: "Betriebsart", air: "Luftwege", fan: "Lüftung", heatpump: "Wärmepumpe",
-    refrigerant: "Kältekreis und Antriebe", alerts: "Meldungen", sec_overview: "Überblick", sec_operation: "Bedienung", sec_schema: "Anlagenschema", sec_rooms: "Räume", sec_status: "Wartung", sec_refrigerant: "Kältekreis und Antriebe", sec_history: "Verlauf", sec_runtime: "Laufzeit", sec_energy: "Energie", ed_preset: "Voreinstellung", ed_p_compact: "Kompakt", ed_p_standard: "Standard", ed_p_all: "Alles", ed_p_custom: "Eigene", ed_layout: "Darstellung", ed_l_stacked: "Gestapelt", ed_l_tabs: "Tabs", ed_g_operate: "Bedienen", ed_g_plant: "Anlage", ed_g_details: "Details", ed_sections: "Bereiche anpassen", ed_advanced: "Erweitert", ed_outdoor_side: "Außenseite des Wärmetauschers", ed_device_id: "Anlage (bei mehreren)", ed_side_auto: "Wie in der Integration", ed_left: "Links", ed_right: "Rechts", drive_speed: "Drehzahl", diagnostic: "Diagnose", status: "Status und Wartung",
+    refrigerant: "Kältekreis und Antriebe", alerts: "Meldungen", sec_overview: "Überblick", sec_operation: "Bedienung", sec_schema: "Anlagenschema", sec_rooms: "Räume", sec_hotwater: "Warmwasser", sec_status: "Wartung", sec_refrigerant: "Kältekreis und Antriebe", sec_history: "Verlauf", sec_runtime: "Laufzeit", sec_energy: "Energie", ed_preset: "Voreinstellung", ed_p_compact: "Kompakt", ed_p_standard: "Standard", ed_p_all: "Alles", ed_p_custom: "Eigene", ed_layout: "Darstellung", ed_l_stacked: "Gestapelt", ed_l_tabs: "Tabs", ed_g_operate: "Bedienen", ed_g_plant: "Anlage", ed_g_details: "Details", ed_sections: "Bereiche anpassen", ed_advanced: "Erweitert", ed_outdoor_side: "Außenseite des Wärmetauschers", ed_device_id: "Anlage (bei mehreren)", ed_side_auto: "Wie in der Integration", ed_left: "Links", ed_right: "Rechts", drive_speed: "Drehzahl", diagnostic: "Diagnose", status: "Status und Wartung",
     rooms: "Räume", tiles: "Kacheln", list: "Liste", schema: "Anlagenschema",
     kpi: "Kennzahlen", history: "Verlauf", hist_24: "1 Tag", prev_period: "Vorzeitraum", st_min: "Min", st_max: "Max", hist_7: "1 Woche", hp_runs: "Wärmepumpe läuft", ptc_runs: "PTC läuft", heatmap: "Farbe = Abweichung vom Soll",
     off: "Aus", eco_summer: "Eco Sommer", eco_winter: "Eco Winter", comfort: "Komfort",
@@ -76,7 +76,7 @@ export const TEXT = {
     tip_defrost: "Abtauung (abgeleitet): Der Bypass ist offen, die Wärmepumpe heizt und die Frischluft liegt unter {1} °C. Das Abtauventil ist nicht auslesbar. Die Rückwärmzahl wird in dieser Zeit nicht berechnet.",
     tip_defrost_chip: "Abgeleitet: Bypass aktiv, Wärmepumpe heizt, Frischluft unter {0} °C (Abtauventil nicht auslesbar)",
     eff_info: "Anteil der Abluftwärme, der an die Frischluft übertragen wird: (Abluft − Fortluft vor dem Verdampfer) ÷ (Abluft − Frischluft). Bei aktiver Vorwärmung dient Frischluft plus 80 % des Anstiegs als Eintritt. Über 85 % ist gut.",
-    tab_warm: "Warmwasser",
+    tab_warm: "Warmwasser", tw_dec: "{0} senken", tw_inc: "{0} erhöhen", tw_ctl_na: "nicht verfügbar", empty_sections: "Für die gewählten Bereiche gibt es keine Daten (zum Beispiel keine Warmwasser-Wärmepumpe angelegt).",
     tw_tank: "Speicher",
     tw_top: "Wärmepumpe (Oberteil)",
     tw_pv_power: "PV-Leistung",
@@ -170,7 +170,7 @@ export const TEXT = {
   },
   en: {
     mode: "Operating mode", air: "Air paths", fan: "Ventilation", heatpump: "Heat pump",
-    refrigerant: "Refrigerant circuit and drives", alerts: "Alerts", sec_overview: "Overview", sec_operation: "Controls", sec_schema: "System diagram", sec_rooms: "Rooms", sec_status: "Maintenance", sec_refrigerant: "Refrigerant circuit and drives", sec_history: "History", sec_runtime: "Runtime", sec_energy: "Energy", ed_preset: "Preset", ed_p_compact: "Compact", ed_p_standard: "Standard", ed_p_all: "Everything", ed_p_custom: "Custom", ed_layout: "Layout", ed_l_stacked: "Stacked", ed_l_tabs: "Tabs", ed_g_operate: "Operate", ed_g_plant: "Unit", ed_g_details: "Details", ed_sections: "Customize sections", ed_advanced: "Advanced", ed_outdoor_side: "Outdoor side of the heat exchanger", ed_device_id: "Unit (if there are several)", ed_side_auto: "As set in the integration", ed_left: "Left", ed_right: "Right", drive_speed: "Speed", diagnostic: "Diagnostics", status: "Status and maintenance",
+    refrigerant: "Refrigerant circuit and drives", alerts: "Alerts", sec_overview: "Overview", sec_operation: "Controls", sec_schema: "System diagram", sec_rooms: "Rooms", sec_hotwater: "Hot water", sec_status: "Maintenance", sec_refrigerant: "Refrigerant circuit and drives", sec_history: "History", sec_runtime: "Runtime", sec_energy: "Energy", ed_preset: "Preset", ed_p_compact: "Compact", ed_p_standard: "Standard", ed_p_all: "Everything", ed_p_custom: "Custom", ed_layout: "Layout", ed_l_stacked: "Stacked", ed_l_tabs: "Tabs", ed_g_operate: "Operate", ed_g_plant: "Unit", ed_g_details: "Details", ed_sections: "Customize sections", ed_advanced: "Advanced", ed_outdoor_side: "Outdoor side of the heat exchanger", ed_device_id: "Unit (if there are several)", ed_side_auto: "As set in the integration", ed_left: "Left", ed_right: "Right", drive_speed: "Speed", diagnostic: "Diagnostics", status: "Status and maintenance",
     rooms: "Rooms", tiles: "Tiles", list: "List", schema: "System diagram",
     kpi: "Key figures", history: "History", hist_24: "1 day", prev_period: "Previous period", st_min: "Min", st_max: "Max", hist_7: "1 week", hp_runs: "Heat pump running", ptc_runs: "PTC running", heatmap: "Colour = deviation from target",
     off: "Off", eco_summer: "Eco summer", eco_winter: "Eco winter", comfort: "Comfort",
@@ -244,7 +244,7 @@ export const TEXT = {
     tip_defrost: "Defrost (derived): the bypass is open, the heat pump is heating and the fresh air is below {1} °C. The defrost valve cannot be read. Heat recovery is not calculated during this time.",
     tip_defrost_chip: "Derived: bypass active, heat pump heating, fresh air below {0} °C (defrost valve cannot be read)",
     eff_info: "Share of the extract air heat transferred to the fresh air: (extract − exhaust before the evaporator) ÷ (extract − fresh). While the preheater is on, the fresh air plus 80 % of its rise is used as the inlet. Above 85 % is good.",
-    tab_warm: "Hot water",
+    tab_warm: "Hot water", tw_dec: "Decrease {0}", tw_inc: "Increase {0}", tw_ctl_na: "unavailable", empty_sections: "There is no data for the selected sections (for example no hot water heat pump set up).",
     tw_tank: "Tank",
     tw_top: "Heat pump (top)",
     tw_pv_power: "PV power",

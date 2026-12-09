@@ -2,7 +2,7 @@ import { PRESETS, SECTION_ORDER, LAYOUTS, resolveSections } from "./constants.js
 import { TEXT } from "./text.js";
 
 // The sections in the editor, grouped by purpose.
-const GROUPS = [["operate", ["operation", "rooms"]], ["plant", ["overview", "schema", "status"]], ["details", ["refrigerant", "history", "runtime", "energy"]]];
+const GROUPS = [["operate", ["operation", "rooms", "hotwater"]], ["plant", ["overview", "schema", "status"]], ["details", ["refrigerant", "history", "runtime", "energy"]]];
 const HELPERS = GROUPS.map(([g]) => `sec_${g}`);
 
 export class ProxonFwtCardEditor extends HTMLElement {
