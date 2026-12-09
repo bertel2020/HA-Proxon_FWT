@@ -2,6 +2,15 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## 2.6.6 – 2026-12-09
+
+**New**
+- **Hot water in the dashboard card:** New section `hotwater` (in the `standard` and `all` presets, and as its own "Hot water" tab in the `tabs` layout). It shows the water temperature with state and program, the scale with the three targets, steppers for minimum, normal and PV, the programs of the last 24 hours and the control switch (automatic or dry run). Without a hot water heat pump set up, the section does not appear. It can be chosen in the card editor.
+
+**Changed**
+- **Cards without data:** If the chosen sections are empty (e.g. only `hotwater` and no heat pump), the card shows a hint instead of nothing.
+- **Target steppers (card and panel):** The buttons are named "Decrease minimum", "Increase PV" etc. instead of just "−" and "+".
+
 ## 2.6.5 – 2026-12-06
 
 **Changed**
