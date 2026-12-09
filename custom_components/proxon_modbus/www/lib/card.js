@@ -50,14 +50,18 @@ export class ProxonFwtCard extends ProxonFwtBase {
   }
 
   getCardSize() {
-    return this._config && this._config.sections && this._config.sections.length < 3 ? 6 : 12;
+    const c = this._config;
+    if (!c || !c.sections) return 6;
+    if (c.layout === "tabs") return 8; // one tab at a time: header, tab bar and the tallest usual tab
+    return c.sections.length < 3 ? 6 : 12;
   }
 
   getGridOptions() {
     return { columns: 12, min_columns: 6 };
   }
 
-  // Only the rooms the card config names (room name or climate entity), in that order; all rooms without the option.
+  // The rooms section shows only the rooms the card config names (room name or climate entity), in that order; all rooms without
+  // the option. Everything else (PTC, hints, history, the figures) keeps using all rooms through `allRooms`.
   _discoverNow() {
     const d = super._discoverNow();
     const want = this._config && this._config.rooms;
@@ -68,7 +72,7 @@ export class ProxonFwtCard extends ProxonFwtBase {
       const r = d.rooms.find((x) => !rooms.includes(x) && (key(x.climate) === w || key(x.name) === key(esc(w))));
       if (r) rooms.push(r);
     }
-    return { ...d, rooms };
+    return { ...d, rooms, allRooms: d.rooms, roomsFiltered: true };
   }
 
   // The sections as HTML, in the order of the config. Overview and operation share one card: the operation controls sit
@@ -95,12 +99,14 @@ export class ProxonFwtCard extends ProxonFwtBase {
     const build = (g) => g.mine.map((s) => (s === "overview" ? (o ? o.body : "") : s === "operation" ? this._sec_operation(d, { bare: true }) : this[`_sec_${s}`](d))).join("");
     // Which tabs have content: found by drawing all of them, but only when the discovery changed or once a minute.
     // In between only the open tab is drawn (the hidden ones would rebuild charts and load history for nothing).
+    // Keyed on what decides about the tabs, not on the discovery object: that one is new on every update while a sensor still has no state.
+    const key = `${secs.join()}|${Object.keys(d.central).length}|${d.rooms.length}|${(d.twwp || []).length}|${this._config.show_state === false}`;
     let known = this._tabsKnown;
-    const fresh = !known || known.d !== d || known.secs !== secs || Date.now() - known.t > 60000;
+    const fresh = !known || known.key !== key || Date.now() - known.t > 60000;
     const html = {};
     if (fresh) {
       for (const g of groups) html[g.id] = build(g);
-      known = this._tabsKnown = { d, secs, t: Date.now(), ids: groups.filter((g) => html[g.id]).map((g) => g.id) };
+      known = this._tabsKnown = { key, t: Date.now(), ids: groups.filter((g) => html[g.id]).map((g) => g.id) };
     }
     let ids = known.ids;
     if (!ids.length) return "";

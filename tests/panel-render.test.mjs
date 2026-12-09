@@ -1301,3 +1301,36 @@ test("card: unknown device_id says so; tabs have tab semantics and draw only the
   q._ctab = "rooms"; q._sig = ""; q._update();
   assert.equal(q._showsHistory(), false);
 });
+
+test("editor review fixes: preset cannot drop an own list, order field only sorts, YAML kept, rooms filter only the rooms section", async () => {
+  const ed = new X.ProxonFwtCardEditor();
+  ed.hass = hass;
+  const own = { type: "custom:proxon-fwt-card", sections: ["rooms", "overview"], power_entity: "", foo: 1 };
+  ed.setConfig(own);
+  const d0 = ed._data(own);
+  assert.deepEqual(ed._config_from({ ...d0, preset: undefined }).sections, ["rooms", "overview"], "emptied preset ignored");
+  assert.deepEqual(ed._config_from({ ...d0, order: ["rooms"] }).sections, ["rooms", "overview"], "removing in the order list changes nothing");
+  assert.deepEqual(ed._config_from({ ...d0, order: ["overview", "rooms"] }).sections, ["overview", "rooms"], "but it sorts");
+  const kept = ed._config_from({ ...d0, title: "X" });
+  assert.equal(kept.power_entity, "", "foreign empty YAML key kept");
+  assert.equal(kept.foo, 1);
+  const req = ed._form.schema.filter((s) => s.required).map((s) => s.name);
+  assert.deepEqual(req, ["preset", "layout"], "preset and layout required");
+  assert.equal(ed._form.computeHelper({ name: "order" }), X.TEXT.de.ed_h_order);
+  // rooms: only the rooms section; PTC and history keep all rooms; no match is reported as such
+  const q = new X.ProxonFwtCard();
+  q.setConfig({ sections: ["rooms"], rooms: ["Wohnen"] });
+  q.hass = hass;
+  await render(q, () => {});
+  assert.equal(q._d.rooms.length, 1);
+  assert.ok(q._d.allRooms.length > 1 && q._ptcRooms(q._d)[1] === q._d.allRooms.filter((r) => r.ents && r.ents.ptc_active).length, "PTC counts all rooms");
+  const none = new X.ProxonFwtCard();
+  none.setConfig({ sections: ["rooms"], rooms: ["nix"] });
+  none.hass = hass;
+  const html = await render(none, () => {});
+  assert.ok(html.includes("Keiner der in der Karte gewählten Räume"), "no match said so");
+  // card size in the tabs layout
+  const t = new X.ProxonFwtCard();
+  t.setConfig({ preset: "all", layout: "tabs" });
+  assert.equal(t.getCardSize(), 8);
+});

@@ -16,6 +16,9 @@
 - **Wrong device ID:** A card with a `device_id` that is not a unit of the integration now says so instead of showing "No rooms configured".
 - **Contrast:** Green, amber and red chips and the alert banners reach at least WCAG AA (4.5:1) in light and dark; the text mixes the signal colour with the theme's text colour.
 - **Card tabs:** full tab semantics (tab panel, `aria-controls`, only the active tab in the tab order); arrow keys, Home and End switch tabs (in the panel too).
+- **Card editor:** Preset, layout and outdoor side can no longer be emptied (emptying the preset used to drop an own section list). In the "Order" field the X no longer removes a section; sections are shown or hidden with the ticks. Help texts for order, rooms, start tab and header. Other entries in the card's YAML stay unchanged.
+- **Room choice (`rooms`):** now only affects the rooms section; the PTC line, hints and the CO₂/humidity curves in the history still count all rooms. If no name matches a room, the card says so instead of "No rooms configured".
+- **Card height:** In the `tabs` layout the card reports a better fitting height to Home Assistant.
 - **Performance in the `tabs` layout:** Only the open tab is drawn; hidden tabs no longer build charts or load history. While the card shows the history it redraws at most every 3 seconds, like the panel.
 
 ## 2.6.5 – 2026-12-06

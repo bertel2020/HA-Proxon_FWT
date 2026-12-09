@@ -207,7 +207,7 @@ export class ProxonFwtBase extends HTMLElement {
     const centralId = d && this._config.device_id ? this._config.device_id : d && d.central && Object.keys(d.central).length ? (h.entities[d.central.operating_mode] || {}).device_id : null;
     if (d && centralId && (this._settingsFor !== centralId || (!this._settingsBusy && Date.now() - (this._settingsAt || 0) > SETTINGS_TTL))) this._loadSettings(centralId);
     const ids = d
-      ? [...Object.values(d.central), ...d.rooms.flatMap((r) => [r.climate, r.co2, r.rf, ...Object.values(r.ents)]),
+      ? [...Object.values(d.central), ...(d.allRooms || d.rooms).flatMap((r) => [r.climate, r.co2, r.rf, ...Object.values(r.ents)]),
         ...d.twwp.flatMap((t) => this._twIds(t)), this._opt("power_entity"), this._opt("outdoor_entity"), this._opt("ptc_power_entity"), this._opt("ptc_energy_entity")]
       : [];
     const sig = ids.filter(Boolean).map((i) => {
@@ -365,7 +365,7 @@ export class ProxonFwtBase extends HTMLElement {
 
   // [rooms whose PTC element runs, rooms with a PTC element, rooms with it enabled]
   _ptcRooms(d) {
-    const rs = d.rooms.filter((r) => r.ents && r.ents.ptc_active);
+    const rs = (d.allRooms || d.rooms).filter((r) => r.ents && r.ents.ptc_active);
     return [rs.filter((r) => this._on(r.ents.ptc_active)).length, rs.length, rs.filter((r) => r.ents.ptc_enable && this._on(r.ents.ptc_enable)).length];
   }
 

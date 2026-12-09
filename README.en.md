@@ -244,7 +244,7 @@ The card discovers all entities of the integration by itself (via platform and e
 
 **Alerts** (emergency mode, frost protection, system error, filter due, write errors) always show on top as soon as something is wrong.
 
-**Presets** (`preset`): `compact` (overview and controls in one card), `standard` (plus diagram, rooms, hot water and maintenance; the default for new cards) and `all` (plus refrigerant circuit, history, runtime, energy). **Tabs:** `layout: tabs` shows the card as one card with a head (state, mode, fan stage) and the tabs Overview, Rooms, Maintenance and History; which tabs appear follows from the chosen sections. In narrow cards the tab bar shows icons only. An own `sections` list replaces the preset. The sections appear in the order of the list (sortable by dragging under "Order" in the card editor); overview and controls stay one card at the place of the overview. In the `tabs` layout the tabs are grouped as before. The older names `heatpump`, `kpi` (now overview), `mode`, `fan`, `quick` (now controls) and `air` (now schema) keep working and are mapped; `alerts` is gone (the alerts are switched with `show_alerts`).
+**Presets** (`preset`): `compact` (overview and controls in one card), `standard` (plus diagram, rooms, hot water and maintenance; the default for new cards) and `all` (plus refrigerant circuit, history, runtime, energy). **Tabs:** `layout: tabs` shows the card as one card with a head (state, mode, fan stage) and the tabs Overview, Rooms, Hot water, Maintenance and History; which tabs appear follows from the chosen sections. In narrow cards the tab bar shows icons only. An own `sections` list replaces the preset. The sections appear in the order of the list (sortable by dragging under "Order" in the card editor); overview and controls stay one card at the place of the overview. In the `tabs` layout the tabs are grouped as before. The older names `heatpump`, `kpi` (now overview), `mode`, `fan`, `quick` (now controls) and `air` (now schema) keep working and are mapped; `alerts` is gone (the alerts are switched with `show_alerts`).
 
 Anything the unit does not provide (e.g. power consumption or outdoor temperature) is hidden. The card can be configured graphically in the card editor.
 
@@ -266,7 +266,7 @@ Anything the unit does not provide (e.g. power consumption or outdoor temperatur
 | `overview_tiles` | all | figures in the overview and their order: `supply`, `extract`, `fresh`, `power`, `ptc` |
 | `default_tab` | first tab | tab on load in the `tabs` layout: `overview`, `rooms`, `hotwater`, `maintenance`, `history` |
 | `history_range` | `24h` | history range on load: `24h`, `7d`, `30d`, `1y` |
-| `rooms` | all | only these rooms, in this order (room name as in HA or `climate` entity) |
+| `rooms` | all | the rooms section shows only these rooms, in this order (room name as in HA or `climate` entity); PTC, hints and history still count all rooms |
 | `rooms_view` | `tiles` | rooms view on load: `tiles` or `list` |
 | `max_fan_rpm` | `3000` | speed at which the fan bars are full |
 | `max_compressor_rpm` | `6000` | speed at which the compressor ring is full |

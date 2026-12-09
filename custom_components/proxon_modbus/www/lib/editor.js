@@ -58,8 +58,12 @@ export class ProxonFwtCardEditor extends HTMLElement {
     const pickedBefore = prev.order;
     const now = ticked(v);
     let picked = [...pickedBefore.filter((s) => now.includes(s)), ...now.filter((s) => !pickedBefore.includes(s))];
-    if (Array.isArray(v.order) && v.order.join() !== pickedBefore.join() && now.join() === ticked(prev).join()) picked = v.order.filter((s) => now.includes(s));
-    if (v.preset !== prev.preset) {
+    // The order list only sorts: a section removed there stays (it is hidden by unticking it above).
+    if (Array.isArray(v.order) && v.order.join() !== pickedBefore.join() && now.join() === ticked(prev).join()) {
+      const kept = v.order.filter((s) => now.includes(s));
+      if (now.every((s) => kept.includes(s))) picked = kept; // a removal there changes nothing
+    }
+    if (v.preset && v.preset !== prev.preset) { // an emptied preset field is ignored, it must not drop an own list
       delete cfg.sections;
       if (v.preset === "custom") cfg.sections = pickedBefore;
       else if (v.preset === "standard") delete cfg.preset;
@@ -75,7 +79,8 @@ export class ProxonFwtCardEditor extends HTMLElement {
     for (const k of PLAIN) if (v[k] !== undefined && v[k] !== "" && !(Array.isArray(v[k]) && !v[k].length)) cfg[k] = v[k]; else delete cfg[k];
     const tiles = Array.isArray(v.overview_tiles) ? v.overview_tiles : OVERVIEW_TILES;
     if (tiles.join() !== OVERVIEW_TILES.join()) cfg.overview_tiles = tiles; else delete cfg.overview_tiles;
-    for (const k of Object.keys(cfg)) if (cfg[k] === "" || cfg[k] === undefined || cfg[k] === null) delete cfg[k];
+    // Only the keys of the form are cleaned; other YAML keys stay as the user wrote them.
+    for (const k of [...BOOLS, ...PLAIN, "preset", "layout", "outdoor_side", "device_id", "sections", "overview_tiles"]) if (cfg[k] === "" || cfg[k] === undefined || cfg[k] === null) delete cfg[k];
     return cfg;
   }
 
@@ -99,14 +104,15 @@ export class ProxonFwtCardEditor extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    const sel = (name, options, extra = {}) => ({ name, selector: { select: { mode: "dropdown", options, ...extra } } });
+    const sel = (name, options, required = false) => ({ name, ...(required ? { required: true } : {}), selector: { select: { mode: "dropdown", options } } });
     const opt = (value, label) => ({ value, label });
     const order = resolveSections(this._config);
     this._form.hass = this._hass;
     this._form.computeLabel = (s) => (HELPERS.includes(s.name) ? T[`ed_g_${s.name.slice(4)}`] : this._label(s.name));
+    this._form.computeHelper = (s) => T[`ed_h_${s.name}`] || undefined;
     this._form.schema = [
-      sel("preset", ["compact", "standard", "all", "custom"].map((p) => opt(p, T[`ed_p_${p}`]))),
-      sel("layout", LAYOUTS.map((l) => opt(l, T[`ed_l_${l}`]))),
+      sel("preset", ["compact", "standard", "all", "custom"].map((p) => opt(p, T[`ed_p_${p}`])), true),
+      sel("layout", LAYOUTS.map((l) => opt(l, T[`ed_l_${l}`])), true),
       { type: "expandable", name: "", title: T.ed_sections, flatten: true, schema: GROUPS.map(([g, list]) => (
         { name: `sec_${g}`, selector: { select: { multiple: true, mode: "list", options: list.map((s) => opt(s, T[`sec_${s}`])) } } }))
         .concat([{ name: "order", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: order.map((s) => opt(s, T[`sec_${s}`])) } } }]) },
@@ -120,8 +126,8 @@ export class ProxonFwtCardEditor extends HTMLElement {
         sel("rooms_view", ROOM_VIEWS.map((r) => opt(r, T[r]))),
         { name: "rooms", selector: { select: { multiple: true, reorder: true, custom_value: true, mode: "dropdown", options: this._roomNames().map((n) => opt(n, n)) } } }] },
       { type: "expandable", name: "", title: T.ed_advanced, flatten: true, schema: [
-        sel("outdoor_side", [opt("auto", T.ed_side_auto), opt("left", T.ed_left), opt("right", T.ed_right)]),
-        { name: "device_id", selector: { device: { integration: "proxon_modbus", entity: { domain: "select" } } } }] },
+        sel("outdoor_side", [opt("auto", T.ed_side_auto), opt("left", T.ed_left), opt("right", T.ed_right)], true),
+        { name: "device_id", selector: { device: { filter: { integration: "proxon_modbus" }, entity: { domain: "select" } } } }] },
     ];
     // Sensors and the speed limits come from the integration options (or the YAML); they stay in the config untouched.
     this._form.data = this._data(this._config);

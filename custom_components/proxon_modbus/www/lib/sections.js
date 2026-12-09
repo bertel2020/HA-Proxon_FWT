@@ -457,7 +457,7 @@ export class SectionsMethods {
 
   _sec_rooms(d) {
     const rooms = d.rooms;
-    if (!rooms.length) return `<ha-card>${this._header("mdi:home-outline", this._t("rooms"))}<div class="note">${this._t("no_rooms")}</div></ha-card>`;
+    if (!rooms.length) return `<ha-card>${this._header("mdi:home-outline", this._t("rooms"))}<div class="note">${this._t(d.roomsFiltered && d.allRooms.length ? "no_rooms_match" : "no_rooms")}</div></ha-card>`;
     if (this._room >= rooms.length) this._room = 0;
     const info = rooms.map((r) => {
       const s = this._state(r.climate) || { attributes: {}, state: "unavailable" };

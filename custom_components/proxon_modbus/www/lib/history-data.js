@@ -43,8 +43,8 @@ export class HistoryDataMethods {
       case "ptc": return keep([[this._ptcP(), this._t("ptc_power"), CORAL]]);
       case "eff": return c.temp_pre_evaporator && c.temp_extract_air && c.temp_fresh_air
         ? [[c.temp_pre_evaporator, "s", CORAL], [c.temp_extract_air, "e", AMBER], [c.temp_fresh_air, "f", BLUE], ...(c.temp_post_preheat ? [[c.temp_post_preheat, "p", BLUE]] : [])] : [];
-      case "co2": return d.rooms.filter((r) => r.co2).map((r, i) => [r.co2, r.name, pal[i % pal.length]]);
-      case "rf": return d.rooms.filter((r) => r.rf).map((r, i) => [r.rf, r.name, pal[i % pal.length]]);
+      case "co2": return (d.allRooms || d.rooms).filter((r) => r.co2).map((r, i) => [r.co2, r.name, pal[i % pal.length]]);
+      case "rf": return (d.allRooms || d.rooms).filter((r) => r.rf).map((r, i) => [r.rf, r.name, pal[i % pal.length]]);
     }
     return [];
   }

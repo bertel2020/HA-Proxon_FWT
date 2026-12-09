@@ -140,7 +140,7 @@ export class HintsMethods {
         this._t(cool ? "hp_cooling" : heat ? "hp_heating" : "hp_idle"), sub, `${bar}${chips ? `<div class="chips" style="margin-top:8px">${chips}</div>` : ""}${sw}`, cool ? c.heat_pump_cooling : c.heat_pump_heating));
     }
     // PTC auxiliary heating: power of all elements, one segment per room (lit = element runs)
-    const ptcRooms = d.rooms.filter((r) => r.ents && r.ents.ptc_active), pId = this._ptcP(), pW = pId ? this._watts(pId) : null;
+    const ptcRooms = (d.allRooms || d.rooms).filter((r) => r.ents && r.ents.ptc_active), pId = this._ptcP(), pW = pId ? this._watts(pId) : null;
     if (ptcRooms.length) {
       const [on, n, ena] = this._ptcRooms(d);
       const segs = ptcRooms.map((r) => `<i class="${this._on(r.ents.ptc_active) ? "on" : ""}" title="${r.name}"></i>`).join("");

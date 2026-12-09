@@ -16,6 +16,9 @@
 - **Falsche Geräte-ID:** Eine Karte mit einer `device_id`, die keine Anlage der Integration ist, meldet das jetzt, statt „Keine Räume konfiguriert“ zu zeigen.
 - **Kontrast:** Grüne, gelbe und rote Chips und die Meldungsbanner erreichen in Hell und Dunkel mindestens WCAG AA (4,5:1); der Text mischt die Signalfarbe mit der Textfarbe des Themes.
 - **Tabs der Karte:** vollständige Tab-Semantik (Tabpanel, `aria-controls`, nur der aktive Tab in der Tab-Reihenfolge), Pfeiltasten, Pos1 und Ende wechseln den Tab (auch im Panel).
+- **Karten-Editor:** Die Voreinstellung, das Layout und die Außenseite lassen sich nicht mehr leeren (bisher löschte das Leeren der Voreinstellung eine eigene Bereichsliste). Im Feld „Reihenfolge“ entfernt ein Klick auf das X keinen Bereich mehr, ein- und ausgeblendet wird über die Häkchen. Hilfetexte für Reihenfolge, Räume, Start-Tab und Kopf. Fremde Einträge im YAML der Karte bleiben unverändert.
+- **Raumauswahl (`rooms`):** wirkt nur noch auf den Bereich Räume; PTC-Zeile, Hinweise und die CO₂-/Feuchtekurven im Verlauf zählen weiter alle Räume. Findet kein Name einen Raum, sagt die Karte das, statt „Keine Räume konfiguriert“ zu zeigen.
+- **Kartenhöhe:** Im Layout `tabs` meldet die Karte eine passendere Höhe an Home Assistant.
 - **Leistung im Layout `tabs`:** Nur der offene Tab wird gezeichnet; verdeckte Tabs bauen keine Diagramme mehr und laden keinen Verlauf. Zeigt die Karte den Verlauf, wird sie wie das Panel höchstens alle 3 Sekunden neu gezeichnet.
 
 ## 2.6.5 – 2026-12-06
