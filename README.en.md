@@ -244,7 +244,7 @@ The card discovers all entities of the integration by itself (via platform and e
 
 **Alerts** (emergency mode, frost protection, system error, filter due, write errors) always show on top as soon as something is wrong.
 
-**Presets** (`preset`): `compact` (overview and controls in one card), `standard` (plus diagram, rooms, hot water and maintenance; the default for new cards) and `all` (plus refrigerant circuit, history, runtime, energy). **Tabs:** `layout: tabs` shows the card as one card with a head (state, mode, fan stage) and the tabs Overview, Rooms, Maintenance and History; which tabs appear follows from the chosen sections. In narrow cards the tab bar shows icons only. An own `sections` list replaces the preset. The sections always appear in the fixed order above, not in the order of the list. The older names `heatpump`, `kpi` (now overview), `mode`, `fan`, `quick` (now controls) and `air` (now schema) keep working and are mapped; `alerts` is gone, alerts are always on.
+**Presets** (`preset`): `compact` (overview and controls in one card), `standard` (plus diagram, rooms, hot water and maintenance; the default for new cards) and `all` (plus refrigerant circuit, history, runtime, energy). **Tabs:** `layout: tabs` shows the card as one card with a head (state, mode, fan stage) and the tabs Overview, Rooms, Maintenance and History; which tabs appear follows from the chosen sections. In narrow cards the tab bar shows icons only. An own `sections` list replaces the preset. The sections appear in the order of the list (sortable by dragging under "Order" in the card editor); overview and controls stay one card at the place of the overview. In the `tabs` layout the tabs are grouped as before. The older names `heatpump`, `kpi` (now overview), `mode`, `fan`, `quick` (now controls) and `air` (now schema) keep working and are mapped; `alerts` is gone (the alerts are switched with `show_alerts`).
 
 Anything the unit does not provide (e.g. power consumption or outdoor temperature) is hidden. The card can be configured graphically in the card editor.
 
@@ -259,7 +259,15 @@ Anything the unit does not provide (e.g. power consumption or outdoor temperatur
 | `outdoor_entity` | integration | own entity for the outdoor temperature instead of the device sensor |
 | `preset` | `standard` | `compact`, `standard` or `all` (see above) |
 | `layout` | `stacked` | `stacked` (sections one below the other) or `tabs` (see above) |
-| `sections` | – | own list of sections (`overview`, `operation`, `schema`, `rooms`, `status`, `refrigerant`, `history`, `runtime`, `energy`); replaces the preset |
+| `sections` | – | own list of sections in its own order (`overview`, `operation`, `schema`, `rooms`, `hotwater`, `status`, `refrigerant`, `history`, `runtime`, `energy`); replaces the preset |
+| `title` | `Proxon FWT` | title in the card header |
+| `show_state` | `true` | `false` hides state, mode/fan stage and the hint chips in the header (only the title stays) |
+| `show_alerts` | `true` | `false` hides the alerts at the top |
+| `overview_tiles` | all | figures in the overview and their order: `supply`, `extract`, `fresh`, `power`, `ptc` |
+| `default_tab` | first tab | tab on load in the `tabs` layout: `overview`, `rooms`, `hotwater`, `maintenance`, `history` |
+| `history_range` | `24h` | history range on load: `24h`, `7d`, `30d`, `1y` |
+| `rooms` | all | only these rooms, in this order (room name as in HA or `climate` entity) |
+| `rooms_view` | `tiles` | rooms view on load: `tiles` or `list` |
 | `max_fan_rpm` | `3000` | speed at which the fan bars are full |
 | `max_compressor_rpm` | `6000` | speed at which the compressor ring is full |
 | `device_id` | – | only with several units: device ID of the central device |

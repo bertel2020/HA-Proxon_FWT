@@ -8,6 +8,7 @@
 - **Hot water in the dashboard card:** New section `hotwater` (in the `standard` and `all` presets, and as its own "Hot water" tab in the `tabs` layout). It shows the water temperature with state and program, the scale with the three targets, steppers for minimum, normal and PV, the programs of the last 24 hours and the control switch (automatic or dry run). Without a hot water heat pump set up, the section does not appear. It can be chosen in the card editor.
 
 **Changed**
+- **Customizable card:** An own `sections` list now keeps its order, sortable by dragging in the card editor (fixed order before). New options, all also in the editor under "Display": `title`, `show_state` (header without state and chips), `show_alerts`, `overview_tiles` (which figures in the overview, in which order), `default_tab` (start tab in the `tabs` layout), `history_range` (history range on load), `rooms` (only certain rooms, in their own order) and `rooms_view` (tiles or list).
 - **Cards without data:** If the chosen sections are empty (e.g. only `hotwater` and no heat pump), the card shows a hint instead of nothing.
 - **Target steppers (card and panel):** The buttons are named "Decrease minimum", "Increase PV" etc. instead of just "−" and "+".
 

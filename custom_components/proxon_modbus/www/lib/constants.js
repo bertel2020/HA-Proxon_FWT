@@ -21,15 +21,19 @@ export const TAB_GROUPS = [
   ["history", ["history", "runtime", "energy"], "mdi:chart-line"],
 ];
 
-// The sections of a card config: an explicit list (custom), else the preset (standard by default); old names mapped, duplicates dropped, fixed order.
+// The sections of a card config: an explicit list (custom, in its own order), else the preset (standard by default); old names mapped, duplicates dropped.
 export function resolveSections(config) {
   const raw = config.sections !== undefined ? config.sections : PRESETS[config.preset] || DEFAULT_SECTIONS;
   if (!Array.isArray(raw) || raw.some((s) => !ALL_SECTIONS.includes(s))) {
     throw new Error(`sections must be a list of: ${ALL_SECTIONS.join(", ")}`);
   }
-  const mapped = new Set(raw.map((s) => (s in SECTION_ALIASES ? SECTION_ALIASES[s] : s)).filter(Boolean));
-  return SECTION_ORDER.filter((s) => mapped.has(s));
+  return [...new Set(raw.map((s) => (s in SECTION_ALIASES ? SECTION_ALIASES[s] : s)).filter(Boolean))];
 }
+
+// Further card options: the allowed values of the choice options, and the overview tiles in their default order.
+export const OVERVIEW_TILES = ["supply", "extract", "fresh", "power", "ptc"];
+export const ROOM_VIEWS = ["tiles", "list"];
+export const HISTORY_RANGES = ["24h", "7d", "30d", "1y"];
 
 export const MODE_META = {
   off: { icon: "mdi:power", color: "#8a8f98" },

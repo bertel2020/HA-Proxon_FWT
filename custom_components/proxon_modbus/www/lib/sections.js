@@ -344,16 +344,21 @@ export class SectionsMethods {
     const sub = [m && m.cur ? this._t(m.cur) : "", f.current].filter(Boolean).join(" · ");
     const mini = (label, value, id) => `<div class="mini ${id ? "lk" : ""}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${value}</b></div>`;
     const fresh = c.temp_fresh_air || this._outdoorId(), power = this._pnum(), ptcId = this._ptcP(), ptcW = ptcId ? this._watts(ptcId) : null;
-    const tiles = [
-      c.temp_supply_air ? mini(this._t("supply"), this._temp(c.temp_supply_air) || "–", c.temp_supply_air) : "",
-      c.temp_extract_air ? mini(this._t("extract"), this._temp(c.temp_extract_air) || "–", c.temp_extract_air) : "",
-      fresh ? mini(this._t("fresh"), this._temp(fresh) || "–", fresh) : "",
-      this._powerId() ? mini(this._t("power"), power === null ? "–" : `${this._fmt(power, power % 1 ? 1 : 0)} W`, this._powerId()) : "",
-      ptcId ? mini(this._t("ptc_short"), ptcW === null ? "–" : ptcW >= 1000 ? `${this._fmt(ptcW / 1000, 2)} kW` : `${this._fmt(ptcW, 0)} W`, ptcId) : "",
-    ].join("");
+    const all = {
+      supply: () => (c.temp_supply_air ? mini(this._t("supply"), this._temp(c.temp_supply_air) || "–", c.temp_supply_air) : ""),
+      extract: () => (c.temp_extract_air ? mini(this._t("extract"), this._temp(c.temp_extract_air) || "–", c.temp_extract_air) : ""),
+      fresh: () => (fresh ? mini(this._t("fresh"), this._temp(fresh) || "–", fresh) : ""),
+      power: () => (this._powerId() ? mini(this._t("power"), power === null ? "–" : `${this._fmt(power, power % 1 ? 1 : 0)} W`, this._powerId()) : ""),
+      ptc: () => (ptcId ? mini(this._t("ptc_short"), ptcW === null ? "–" : ptcW >= 1000 ? `${this._fmt(ptcW / 1000, 2)} kW` : `${this._fmt(ptcW, 0)} W`, ptcId) : ""),
+    };
+    // overview_tiles (card option): which figures, in which order; all of them by default
+    const tiles = (this._config.overview_tiles || Object.keys(all)).filter((k) => all[k]).map((k) => all[k]()).join("");
     const chip = (id, icon, label) => id && this._ok(id) && this._on(id) ? `<span class="chip lk a" role="button" tabindex="0" data-act="more" data-v="${esc(id)}">${this._icon(icon)}${label}</span>` : "";
     const chips = chip(c.heat_pump_continuous, "mdi:autorenew", this._t("hp_continuous")) + chip(c.cooling_available, "mdi:snowflake-check", this._t("cooling_available"));
     if (!state && !tiles && !sub) return null;
+    if (this._config.show_state === false) { // card option: the title alone, without state pill, mode line and chips
+      return { head: `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b></div>`, body: tiles ? `<div class="ovt">${tiles}</div>` : "" };
+    }
     const head = `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b>${state ? this._lk(cool ? c.heat_pump_cooling : c.heat_pump_heating, `<span class="spill" style="--c:${state[1]}">${state[0]}</span>`) : ""}</div>
       ${sub ? `<div class="ovs">${sub}</div>` : ""}`;
     return { head, body: `<div class="ovt">${tiles}</div>${chips ? `<div class="chips" style="margin:8px 0 0">${chips}</div>` : ""}` };

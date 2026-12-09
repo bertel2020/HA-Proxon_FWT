@@ -1,4 +1,16 @@
-import { resolveSections, GRID_SECTIONS, PRESETS, LAYOUTS, TAB_GROUPS, esc } from "./constants.js";
+import { resolveSections, GRID_SECTIONS, PRESETS, LAYOUTS, TAB_GROUPS, OVERVIEW_TILES, ROOM_VIEWS, HISTORY_RANGES, esc } from "./constants.js";
+
+// A list option: undefined stays undefined, else every entry must be one of `allowed` (when given).
+const listOpt = (config, key, allowed) => {
+  const v = config[key];
+  if (v === undefined) return;
+  if (!Array.isArray(v) || v.some((x) => typeof x !== "string" || (allowed && !allowed.includes(x)))) {
+    throw new Error(`${key} must be a list${allowed ? ` of: ${allowed.join(", ")}` : " of names"}`);
+  }
+};
+const oneOf = (config, key, allowed) => {
+  if (config[key] !== undefined && !allowed.includes(config[key])) throw new Error(`${key} must be one of: ${allowed.join(", ")}`);
+};
 import { ProxonFwtBase } from "./compose.js";
 
 export class ProxonFwtCard extends ProxonFwtBase {
@@ -21,6 +33,17 @@ export class ProxonFwtCard extends ProxonFwtBase {
     if (config.outdoor_side && !["left", "right"].includes(config.outdoor_side)) {
       throw new Error("outdoor_side must be 'left' or 'right'");
     }
+    listOpt(config, "overview_tiles", OVERVIEW_TILES);
+    listOpt(config, "rooms");
+    oneOf(config, "rooms_view", ROOM_VIEWS);
+    oneOf(config, "history_range", HISTORY_RANGES);
+    oneOf(config, "default_tab", TAB_GROUPS.map(([id]) => id));
+    for (const k of ["show_alerts", "show_state"]) if (config[k] !== undefined && typeof config[k] !== "boolean") throw new Error(`${k} must be true or false`);
+    // Starting values: applied when the option changes, so a click in the card (view, tab, range) is kept until then.
+    const prev = this._config || {};
+    if (config.rooms_view !== prev.rooms_view) this._view = config.rooms_view || "tiles";
+    if (config.default_tab !== prev.default_tab) this._ctab = config.default_tab;
+    if (config.history_range !== prev.history_range) this._histRange = config.history_range;
     this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000, ...config, sections };
     this._sig = "";
     if (this._hass) this._update();
@@ -34,17 +57,31 @@ export class ProxonFwtCard extends ProxonFwtBase {
     return { columns: 12, min_columns: 6 };
   }
 
-  // The sections as HTML. Overview and operation share one card: the operation controls sit under the overview figures.
+  // Only the rooms the card config names (room name or climate entity), in that order; all rooms without the option.
+  _discoverNow() {
+    const d = super._discoverNow();
+    const want = this._config && this._config.rooms;
+    if (!d || !Array.isArray(want) || !want.length) return d;
+    const key = (x) => String(x).trim().toLowerCase();
+    const rooms = [];
+    for (const w of want.map(key)) {
+      const r = d.rooms.find((x) => !rooms.includes(x) && (key(x.climate) === w || key(x.name) === key(esc(w))));
+      if (r) rooms.push(r);
+    }
+    return { ...d, rooms };
+  }
+
+  // The sections as HTML, in the order of the config. Overview and operation share one card: the operation controls sit
+  // under the overview figures, at the place of the overview (operation alone only when the overview has nothing to show).
   _sectionHtml(d, secs) {
     const out = [];
+    const ov = secs.includes("overview") ? this._overviewParts(d) : null;
+    const merge = !!ov && secs.includes("operation");
     for (const s of secs) {
-      if (s === "operation" && secs.includes("overview") && out.merged) continue;
+      if (s === "operation" && merge) continue;
       let html;
-      if (s === "overview") {
-        const op = secs.includes("operation") ? this._sec_operation(d, { bare: true }) : "";
-        html = this._sec_overview(d, op);
-        out.merged = !!html && !!op;
-      } else html = this[`_sec_${s}`](d);
+      if (s === "overview") html = ov ? `<ha-card class="ovw">${ov.head}${ov.body}${merge ? this._sec_operation(d, { bare: true }) : ""}</ha-card>` : "";
+      else html = this[`_sec_${s}`](d);
       if (html) out.push([s, html]);
     }
     return out;
@@ -83,7 +120,7 @@ export class ProxonFwtCard extends ProxonFwtBase {
     if (!d) {
       body = `<ha-card><div class="empty">${this._t("none")}</div></ha-card>`;
     } else if (this._config.layout === "tabs") {
-      const alerts = this._sec_alerts(d);
+      const alerts = this._config.show_alerts === false ? "" : this._sec_alerts(d);
       const tabs = this._tabsHtml(d);
       body = tabs || alerts ? `<div class="stack">${alerts}${tabs}</div>` : this._emptyCard();
     } else {
@@ -93,7 +130,7 @@ export class ProxonFwtCard extends ProxonFwtBase {
         if (cluster.length) parts.push(`<div class="grid">${cluster.join("")}</div>`);
         cluster = [];
       };
-      const alerts = this._sec_alerts(d);
+      const alerts = this._config.show_alerts === false ? "" : this._sec_alerts(d);
       if (alerts) parts.push(alerts);
       for (const [s, html] of this._sectionHtml(d, this._config.sections)) {
         if (GRID_SECTIONS.includes(s)) cluster.push(html);

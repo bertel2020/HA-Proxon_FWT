@@ -246,7 +246,7 @@ Die Karte findet alle Entities der Integration selbst (über Plattform und Entit
 
 **Meldungen** (Notbetrieb, Einfrierschutz, Systemfehler, Filter fällig, Schreibfehler) erscheinen immer oben, sobald etwas nicht stimmt.
 
-**Voreinstellungen** (`preset`): `compact` (Überblick und Bedienung in einer Karte), `standard` (zusätzlich Schema, Räume, Warmwasser und Wartung; Vorgabe für neue Karten) und `all` (zusätzlich Kältekreis, Verlauf, Laufzeit, Energie). **Tabs:** `layout: tabs` zeigt die Karte als eine Karte mit Kopf (Zustand, Betriebsart, Lüfterstufe) und Tabs Überblick, Räume, Wartung und Verlauf; welche Tabs erscheinen, folgt aus den gewählten Bereichen. In schmalen Karten zeigt die Tab-Leiste nur Symbole. Eine eigene Liste `sections` ersetzt die Voreinstellung. Die Bereiche erscheinen immer in der festen Reihenfolge oben, nicht in der Reihenfolge der Liste. Die älteren Namen `heatpump`, `kpi` (jetzt Überblick), `mode`, `fan`, `quick` (jetzt Bedienung) und `air` (jetzt Schema) gelten weiter und werden umgesetzt; `alerts` entfällt, die Meldungen sind immer an.
+**Voreinstellungen** (`preset`): `compact` (Überblick und Bedienung in einer Karte), `standard` (zusätzlich Schema, Räume, Warmwasser und Wartung; Vorgabe für neue Karten) und `all` (zusätzlich Kältekreis, Verlauf, Laufzeit, Energie). **Tabs:** `layout: tabs` zeigt die Karte als eine Karte mit Kopf (Zustand, Betriebsart, Lüfterstufe) und Tabs Überblick, Räume, Wartung und Verlauf; welche Tabs erscheinen, folgt aus den gewählten Bereichen. In schmalen Karten zeigt die Tab-Leiste nur Symbole. Eine eigene Liste `sections` ersetzt die Voreinstellung. Die Bereiche erscheinen in der Reihenfolge der Liste (im Karten-Editor unter „Reihenfolge“ per Ziehen sortierbar); Überblick und Bedienung bleiben dabei eine Karte an der Stelle des Überblicks. Im Layout `tabs` sind die Tabs fest gruppiert. Die älteren Namen `heatpump`, `kpi` (jetzt Überblick), `mode`, `fan`, `quick` (jetzt Bedienung) und `air` (jetzt Schema) gelten weiter und werden umgesetzt; `alerts` entfällt (die Meldungen schaltet `show_alerts`).
 
 Was die Anlage nicht liefert (z. B. Leistungsaufnahme oder Außentemperatur), wird ausgeblendet. Die Karte lässt sich im Karten-Editor grafisch konfigurieren. Sensoren (Leistung, Energie, Außentemperatur, PTC) kommen aus den Optionen der Integration; im YAML der Karte lassen sie sich weiterhin überschreiben.
 
@@ -261,7 +261,15 @@ Was die Anlage nicht liefert (z. B. Leistungsaufnahme oder Außentemperatur), wi
 | `outdoor_entity` | Integration | eigene Entität für die Außentemperatur statt des Gerätesensors |
 | `preset` | `standard` | `compact`, `standard` oder `all` (siehe oben) |
 | `layout` | `stacked` | `stacked` (Bereiche untereinander) oder `tabs` (siehe oben) |
-| `sections` | – | eigene Liste der Bereiche (`overview`, `operation`, `schema`, `rooms`, `status`, `refrigerant`, `history`, `runtime`, `energy`); ersetzt die Voreinstellung |
+| `sections` | – | eigene Liste der Bereiche in eigener Reihenfolge (`overview`, `operation`, `schema`, `rooms`, `hotwater`, `status`, `refrigerant`, `history`, `runtime`, `energy`); ersetzt die Voreinstellung |
+| `title` | `Proxon FWT` | Titel im Kopf der Karte |
+| `show_state` | `true` | `false` blendet im Kopf Zustand, Betriebsart/Lüfterstufe und die Hinweis-Chips aus (nur der Titel bleibt) |
+| `show_alerts` | `true` | `false` blendet die Meldungen oben aus |
+| `overview_tiles` | alle | Kennzahlen im Überblick und ihre Reihenfolge: `supply`, `extract`, `fresh`, `power`, `ptc` |
+| `default_tab` | erster Tab | Tab beim Laden im Layout `tabs`: `overview`, `rooms`, `hotwater`, `maintenance`, `history` |
+| `history_range` | `24h` | Zeitraum des Verlaufs beim Laden: `24h`, `7d`, `30d`, `1y` |
+| `rooms` | alle | nur diese Räume, in dieser Reihenfolge (Raumname wie in HA oder `climate`-Entity) |
+| `rooms_view` | `tiles` | Ansicht der Räume beim Laden: `tiles` oder `list` |
 | `max_fan_rpm` | `3000` | Drehzahl, bei der die Lüfter-Balken voll sind |
 | `max_compressor_rpm` | `6000` | Drehzahl, bei der der Kompressor-Ring voll ist |
 | `device_id` | – | nur bei mehreren Anlagen: Geräte-ID des zentralen Geräts |

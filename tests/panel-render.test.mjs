@@ -994,16 +994,16 @@ test("the card shows its own status card and no dead panel links; the editor lis
   ed.hass = hass;
   ed.setConfig({ type: "custom:proxon-fwt-card" });
   const flat = (sc) => sc.flatMap((s) => (s.schema ? flat(s.schema) : [s.name]));
-  assert.deepEqual(flat(ed._form.schema), ["preset", "layout", "sec_operate", "sec_plant", "sec_details", "outdoor_side", "device_id"], "no sensor or speed fields in the editor (only the unit to show)");
+  assert.deepEqual(flat(ed._form.schema), ["preset", "layout", "sec_operate", "sec_plant", "sec_details", "order", "title", "show_state", "show_alerts", "overview_tiles", "default_tab", "history_range", "rooms_view", "rooms", "outdoor_side", "device_id"], "no sensor or speed fields in the editor (only the unit to show)");
   assert.equal(ed._label("alerts"), "Meldungen");
 });
 
-test("sections: old names map to the new ones, order is fixed, presets and alerts work", async () => {
+test("sections: old names map to the new ones, an explicit list keeps its order, presets and alerts work", async () => {
   const { resolveSections, PRESETS } = await import(new URL("lib/constants.js", WWW).href);
   assert.deepEqual(resolveSections({}), PRESETS.standard);
   assert.deepEqual(resolveSections({ preset: "compact" }), ["overview", "operation"]);
   assert.deepEqual(resolveSections({ preset: "all" }), ["overview", "operation", "schema", "rooms", "hotwater", "status", "refrigerant", "history", "runtime", "energy"]);
-  assert.deepEqual(resolveSections({ sections: ["rooms", "fan", "air", "heatpump", "kpi", "mode", "quick", "alerts"] }), ["overview", "operation", "schema", "rooms"], "old names mapped, duplicates dropped, fixed order");
+  assert.deepEqual(resolveSections({ sections: ["rooms", "fan", "air", "heatpump", "kpi", "mode", "quick", "alerts"] }), ["rooms", "operation", "schema", "overview"], "old names mapped, duplicates dropped, own order kept");
   assert.deepEqual(resolveSections({ sections: ["rooms"], preset: "all" }), ["rooms"], "an explicit list wins over the preset");
   assert.throws(() => resolveSections({ sections: ["nope"] }));
   const card = new X.ProxonFwtCard();
@@ -1238,4 +1238,43 @@ test("hot water section of the card: failed sensor, unavailable switch, missing 
   q2._render();
   const html = q2.shadowRoot.innerHTML;
   assert.ok(html.includes("keine Daten") && !html.includes('class="twcard"'), "hint instead of an invisible card");
+});
+
+test("card options: own section order, chosen rooms, overview figures, header, alerts, start tab, range, invalid values", async () => {
+  const mk = async (cfg) => { const q = new X.ProxonFwtCard(); q.setConfig(cfg); q.hass = hass; return [q, await render(q, () => {})]; };
+  // order of the list; operation stays merged into the overview at the overview's place
+  const [, ord] = await mk({ sections: ["status", "operation", "overview"] });
+  assert.ok(ord.indexOf("shield-check-outline") < ord.indexOf('class="ovw"'), "maintenance first");
+  assert.ok(ord.includes("opw bare") && !/<ha-card class="opw">/.test(ord), "controls merged, not twice");
+  // overview figures and order; header without state
+  const [, ov] = await mk({ preset: "compact", overview_tiles: ["fresh", "supply"], show_state: false, title: "Haus" });
+  const labels = [...ov.matchAll(/<div class="mini[^"]*"[^>]*><small>([^<]*)<\/small>/g)].map((m) => m[1]);
+  assert.deepEqual(labels, ["Frischluft", "Zuluft"]);
+  assert.ok(ov.includes("<b>Haus</b>") && !ov.includes('class="spill"'), "title without state pill");
+  // chosen rooms in their order; unknown names ignored
+  const [q, rm] = await mk({ sections: ["rooms"], rooms: ["Bad & <WC>", "nope", "wohnen"], rooms_view: "list" });
+  assert.deepEqual(q._d.rooms.map((r) => r.name), ["Bad &amp; &lt;WC&gt;", "Wohnen"], "names as shown in HA, special characters too");
+  assert.ok(rm.includes('class="rw'), "list view from the config");
+  // start tab and history range
+  const [t] = await mk({ preset: "all", layout: "tabs", default_tab: "rooms", history_range: "7d" });
+  assert.equal(t._ctab, "rooms");
+  assert.equal(t._histRange, "7d");
+  // invalid values are reported
+  for (const bad of [{ overview_tiles: ["x"] }, { rooms_view: "grid" }, { default_tab: "x" }, { history_range: "2d" }, { show_alerts: "no" }, { rooms: "Bad" }]) {
+    assert.throws(() => new X.ProxonFwtCard().setConfig(bad), JSON.stringify(bad));
+  }
+  // the editor: new options round-trip, defaults are left out, order list reorders the sections
+  const ed = new X.ProxonFwtCardEditor();
+  ed.hass = hass;
+  ed.setConfig({ type: "custom:proxon-fwt-card" });
+  const base = ed._data(ed._config);
+  assert.deepEqual(ed._config_from(base), { type: "custom:proxon-fwt-card" }, "defaults write nothing");
+  const re = ed._config_from({ ...base, order: ["rooms", ...base.order.filter((s) => s !== "rooms")] });
+  assert.equal(re.sections[0], "rooms");
+  assert.deepEqual(ed._config_from({ ...base, show_alerts: false, overview_tiles: ["power"], rooms: ["Bad"] }),
+    { type: "custom:proxon-fwt-card", show_alerts: false, overview_tiles: ["power"], rooms: ["Bad"] });
+  ed.setConfig(re);
+  const added = ed._config_from({ ...ed._data(re), sec_details: ["energy"] });
+  assert.equal(added.sections[0], "rooms", "ticking a section keeps the custom order");
+  assert.equal(added.sections[added.sections.length - 1], "energy", "new section at the end");
 });

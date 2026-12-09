@@ -8,6 +8,7 @@
 - **Warmwasser in der Dashboard-Karte:** Neuer Bereich `hotwater` (in den Voreinstellungen `standard` und `all`, im Layout `tabs` als eigener Tab „Warmwasser“). Er zeigt Wassertemperatur mit Zustand und Programm, die Skala mit den drei Sollwerten, Soll-Stepper für Minimum, Normal und PV, die Programme der letzten 24 Stunden und den Schalter der Regelung (Automatik oder Probelauf). Ohne angelegte Trinkwasser-Wärmepumpe erscheint der Bereich nicht. Er ist im Karten-Editor wählbar.
 
 **Geändert**
+- **Karte anpassbar:** Eine eigene Liste `sections` behält jetzt ihre Reihenfolge, im Karten-Editor per Ziehen sortierbar (bisher feste Reihenfolge). Neue Optionen, alle auch im Editor unter „Anzeige“: `title`, `show_state` (Kopf ohne Zustand und Chips), `show_alerts`, `overview_tiles` (welche Kennzahlen im Überblick, in welcher Reihenfolge), `default_tab` (Start-Tab im Layout `tabs`), `history_range` (Zeitraum des Verlaufs beim Laden), `rooms` (nur bestimmte Räume, in eigener Reihenfolge) und `rooms_view` (Kacheln oder Liste).
 - **Karten ohne Daten:** Sind die gewählten Bereiche leer (z. B. nur `hotwater` ohne Wärmepumpe), zeigt die Karte einen Hinweis statt nichts.
 - **Soll-Stepper (Karte und Panel):** Die Knöpfe heißen „Minimum senken“, „PV-Betrieb erhöhen“ usw. statt nur „−“ und „+“.
 

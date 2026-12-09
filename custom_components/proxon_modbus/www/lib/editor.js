@@ -1,9 +1,12 @@
-import { PRESETS, SECTION_ORDER, LAYOUTS, resolveSections } from "./constants.js";
+import { PRESETS, SECTION_ORDER, LAYOUTS, TAB_GROUPS, OVERVIEW_TILES, ROOM_VIEWS, HISTORY_RANGES, resolveSections } from "./constants.js";
 import { TEXT } from "./text.js";
 
 // The sections in the editor, grouped by purpose.
 const GROUPS = [["operate", ["operation", "rooms", "hotwater"]], ["plant", ["overview", "schema", "status"]], ["details", ["refrigerant", "history", "runtime", "energy"]]];
 const HELPERS = GROUPS.map(([g]) => `sec_${g}`);
+// Display options that the form shows as they are; booleans default to true, the others to "not set".
+const BOOLS = ["show_state", "show_alerts"];
+const PLAIN = ["title", "default_tab", "history_range", "rooms_view", "rooms"];
 
 export class ProxonFwtCardEditor extends HTMLElement {
   setConfig(config) {
@@ -37,6 +40,10 @@ export class ProxonFwtCardEditor extends HTMLElement {
     const secs = resolveSections(cfg);
     const data = { preset: this._preset(cfg), layout: LAYOUTS.includes(cfg.layout) ? cfg.layout : "stacked", outdoor_side: cfg.outdoor_side || "auto", device_id: cfg.device_id || "" };
     for (const [g, list] of GROUPS) data[`sec_${g}`] = secs.filter((s) => list.includes(s));
+    data.order = secs;
+    for (const k of BOOLS) data[k] = cfg[k] !== false;
+    for (const k of PLAIN) if (cfg[k] !== undefined) data[k] = cfg[k];
+    data.overview_tiles = cfg.overview_tiles || OVERVIEW_TILES;
     return data;
   }
 
@@ -45,8 +52,13 @@ export class ProxonFwtCardEditor extends HTMLElement {
     const prev = this._data(this._config);
     const cfg = { ...this._config };
     for (const k of HELPERS) delete cfg[k];
-    const picked = SECTION_ORDER.filter((s) => HELPERS.some((h) => (v[h] || []).includes(s)));
-    const pickedBefore = SECTION_ORDER.filter((s) => HELPERS.some((h) => (prev[h] || []).includes(s)));
+    delete cfg.order;
+    // The chosen sections keep the order they had; newly ticked ones go to the end. The order list itself reorders them.
+    const ticked = (val) => SECTION_ORDER.filter((s) => HELPERS.some((h) => (val[h] || []).includes(s)));
+    const pickedBefore = prev.order;
+    const now = ticked(v);
+    let picked = [...pickedBefore.filter((s) => now.includes(s)), ...now.filter((s) => !pickedBefore.includes(s))];
+    if (Array.isArray(v.order) && v.order.join() !== pickedBefore.join() && now.join() === ticked(prev).join()) picked = v.order.filter((s) => now.includes(s));
     if (v.preset !== prev.preset) {
       delete cfg.sections;
       if (v.preset === "custom") cfg.sections = pickedBefore;
@@ -59,8 +71,19 @@ export class ProxonFwtCardEditor extends HTMLElement {
     if (v.layout === "tabs") cfg.layout = "tabs"; else delete cfg.layout;
     if (v.outdoor_side && v.outdoor_side !== "auto") cfg.outdoor_side = v.outdoor_side; else delete cfg.outdoor_side;
     if (v.device_id) cfg.device_id = v.device_id; else delete cfg.device_id;
+    for (const k of BOOLS) if (v[k] === false) cfg[k] = false; else delete cfg[k];
+    for (const k of PLAIN) if (v[k] !== undefined && v[k] !== "" && !(Array.isArray(v[k]) && !v[k].length)) cfg[k] = v[k]; else delete cfg[k];
+    const tiles = Array.isArray(v.overview_tiles) ? v.overview_tiles : OVERVIEW_TILES;
+    if (tiles.join() !== OVERVIEW_TILES.join()) cfg.overview_tiles = tiles; else delete cfg.overview_tiles;
     for (const k of Object.keys(cfg)) if (cfg[k] === "" || cfg[k] === undefined || cfg[k] === null) delete cfg[k];
     return cfg;
+  }
+
+  // The room names of the integration (devices below the central unit with a "_room_<n>" identifier), for the room picker.
+  _roomNames() {
+    const devs = Object.values((this._hass && this._hass.devices) || {});
+    return devs.filter((d) => (d.identifiers || []).some((i) => i && i[0] === "proxon_modbus" && /_room_\d+$/.test(String(i[1]))))
+      .map((d) => d.name_by_user || d.name).filter(Boolean);
   }
 
   _render() {
@@ -78,13 +101,24 @@ export class ProxonFwtCardEditor extends HTMLElement {
     }
     const sel = (name, options, extra = {}) => ({ name, selector: { select: { mode: "dropdown", options, ...extra } } });
     const opt = (value, label) => ({ value, label });
+    const order = resolveSections(this._config);
     this._form.hass = this._hass;
     this._form.computeLabel = (s) => (HELPERS.includes(s.name) ? T[`ed_g_${s.name.slice(4)}`] : this._label(s.name));
     this._form.schema = [
       sel("preset", ["compact", "standard", "all", "custom"].map((p) => opt(p, T[`ed_p_${p}`]))),
       sel("layout", LAYOUTS.map((l) => opt(l, T[`ed_l_${l}`]))),
       { type: "expandable", name: "", title: T.ed_sections, flatten: true, schema: GROUPS.map(([g, list]) => (
-        { name: `sec_${g}`, selector: { select: { multiple: true, mode: "list", options: list.map((s) => opt(s, T[`sec_${s}`])) } } })) },
+        { name: `sec_${g}`, selector: { select: { multiple: true, mode: "list", options: list.map((s) => opt(s, T[`sec_${s}`])) } } }))
+        .concat([{ name: "order", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: order.map((s) => opt(s, T[`sec_${s}`])) } } }]) },
+      { type: "expandable", name: "", title: T.ed_display, flatten: true, schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "show_state", selector: { boolean: {} } },
+        { name: "show_alerts", selector: { boolean: {} } },
+        { name: "overview_tiles", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: OVERVIEW_TILES.map((k) => opt(k, T[`ed_t_${k}`])) } } },
+        sel("default_tab", TAB_GROUPS.map(([id, list]) => opt(id, T[`sec_${list[0]}`]))),
+        sel("history_range", HISTORY_RANGES.map((r) => opt(r, T[`ed_r_${r}`]))),
+        sel("rooms_view", ROOM_VIEWS.map((r) => opt(r, T[r]))),
+        { name: "rooms", selector: { select: { multiple: true, reorder: true, custom_value: true, mode: "dropdown", options: this._roomNames().map((n) => opt(n, n)) } } }] },
       { type: "expandable", name: "", title: T.ed_advanced, flatten: true, schema: [
         sel("outdoor_side", [opt("auto", T.ed_side_auto), opt("left", T.ed_left), opt("right", T.ed_right)]),
         { name: "device_id", selector: { device: { integration: "proxon_modbus", entity: { domain: "select" } } } }] },
