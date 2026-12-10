@@ -100,7 +100,7 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .ovh { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .ovh b { font-size: 18px; font-weight: 500; }
 .ovs { color: var(--secondary-text-color); font-size: 14px; margin: 2px 0 12px; }
 .ovt { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
-@container (max-width: 460px) { .ovt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 460px) { .ovt { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ovt > .mini:last-child:nth-child(odd) { grid-column: 1 / -1; } } /* an odd last figure fills its row */
 .mini { background: var(--secondary-background-color); border-radius: 12px; padding: 8px 10px; text-align: center; min-width: 0; }
 .mini small { display: block; font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mini b { display: block; font-size: 18px; font-weight: 500; }
 .spill { font-size: 13px; padding: 3px 10px; border-radius: 99px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); white-space: nowrap; }
@@ -111,9 +111,12 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .ctab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; border-radius: 6px; }
 .cbody { min-height: 260px; }
 .cbody ha-card { padding: 0; border: 0; background: transparent; box-shadow: none; --ha-card-border-width: 0; --ha-card-box-shadow: none; --ha-card-background: transparent; }
-.cbody ha-card + ha-card, .cbody .opw.bare + ha-card { margin-top: 14px; }
+.cbody > * + ha-card, .cbody > ha-card + .ovt { margin-top: 14px; } /* any order of the sections in a tab */
 @container (max-width: 460px) { .ctab span { display: none; } .ctabs { justify-content: space-around; } }
 .opw.bare { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider-color); }
+/* controls first in a tab (own order): no line above them, the line and the gap go above the figures that follow */
+.cbody > .opw.bare:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.cbody .opw.bare + .ovt { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider-color); }
 .hp { display: flex; align-items: center; gap: 16px; }
 .big { font-size: 26px; font-weight: 500; }
 .big small { font-size: 14px; color: var(--secondary-text-color); font-weight: 400; }
