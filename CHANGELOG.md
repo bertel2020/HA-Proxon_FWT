@@ -2,7 +2,7 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
-## 2.6.6 – 2026-12-09
+## 2.6.6 – 2026-12-10
 
 **Neu**
 - **Warmwasser in der Dashboard-Karte:** Neuer Bereich `hotwater` (in den Voreinstellungen `standard` und `all`, im Layout `tabs` als eigener Tab „Warmwasser“). Er zeigt Wassertemperatur mit Zustand und Programm, die Skala mit den drei Sollwerten, Soll-Stepper für Minimum, Normal und PV, die Programme der letzten 24 Stunden und den Schalter der Regelung (Automatik oder Probelauf). Ohne angelegte Trinkwasser-Wärmepumpe erscheint der Bereich nicht. Er ist im Karten-Editor wählbar.
