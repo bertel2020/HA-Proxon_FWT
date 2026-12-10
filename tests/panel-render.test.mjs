@@ -994,7 +994,7 @@ test("the card shows its own status card and no dead panel links; the editor lis
   ed.hass = hass;
   ed.setConfig({ type: "custom:proxon-fwt-card" });
   const flat = (sc) => sc.flatMap((s) => (s.schema ? flat(s.schema) : [s.name]));
-  assert.deepEqual(flat(ed._form.schema), ["preset", "layout", "sec_operate", "sec_plant", "sec_details", "order", "title", "show_state", "show_alerts", "overview_tiles", "default_tab", "history_range", "rooms_view", "rooms", "outdoor_side", "device_id"], "no sensor or speed fields in the editor (only the unit to show)");
+  assert.deepEqual(flat(ed._form.schema), ["preset", "layout", "sec_operate", "sec_plant", "sec_details", "order", "title", "show_state", "show_alerts", "default_tab", "overview_tiles", "merge_operation", "operation_items", "schema_view", "rooms_view", "rooms", "hotwater", "hotwater_items", "history_range", "history_metric", "history_metrics", "outdoor_side", "device_id"], "no sensor or speed fields in the editor (only the unit to show)");
   assert.equal(ed._label("alerts"), "Meldungen");
 });
 
@@ -1333,4 +1333,50 @@ test("editor review fixes: preset cannot drop an own list, order field only sort
   const t = new X.ProxonFwtCard();
   t.setConfig({ preset: "all", layout: "tabs" });
   assert.equal(t.getCardSize(), 8);
+});
+
+test("section content options: operation parts, separate controls card, schema view, history curves, hot water parts and pumps", async () => {
+  const mk = async (cfg, h = hass) => { const q = new X.ProxonFwtCard(); q.setConfig(cfg); q.hass = h; return [q, await render(q, () => {})]; };
+  // operation parts: only the fan stages; boost and the switches gone
+  const [, all] = await mk({ sections: ["operation"] });
+  assert.ok(all.includes('data-act="mode"') && all.includes('data-act="fan"'), "everything by default");
+  const [, fan] = await mk({ sections: ["operation"], operation_items: ["fan"] });
+  assert.ok(fan.includes('data-act="fan"') && !fan.includes('data-act="mode"') && !fan.includes('data-act="boost') && !fan.includes('data-act="intensive"'), "only the fan stages");
+  const [, none] = await mk({ sections: ["operation"], operation_items: [] });
+  assert.ok(!none.includes('class="opw'), "nothing chosen, no empty card");
+  // controls as a card of their own at their place
+  const [, sep] = await mk({ sections: ["operation", "overview"], merge_operation: false });
+  assert.ok(/<ha-card class="opw">/.test(sep) && !sep.includes("opw bare"), "own card");
+  assert.ok(sep.indexOf('class="opw"') < sep.indexOf('class="ovw"'), "in the order of the list");
+  // schema view fixed
+  const [, simple] = await mk({ sections: ["schema"], schema_view: "simple" });
+  assert.ok(!simple.includes('class="sch '), "simple view");
+  const [, full] = await mk({ sections: ["schema"], schema_view: "full" });
+  assert.ok(full.includes('class="sch '), "full diagram");
+  // history: offered curves and start view
+  const [h] = await mk({ sections: ["history"], history_metrics: ["power", "temp"], history_metric: "power" });
+  const hist = h._sec_history(h._d);
+  const chips = [...hist.matchAll(/data-act="metric" data-v="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(chips.every((m) => ["power", "temp"].includes(m)), `only the chosen curves: ${chips}`);
+  assert.equal(h._metric, "power", "start view");
+  // hot water parts and pump choice
+  const [, tw] = await mk({ sections: ["hotwater"], hotwater_items: ["targets"] }, twHass);
+  assert.ok(tw.includes('class="twts"') && !tw.includes('class="twsc2"') && !tw.includes('data-act="twctl"'), "targets only");
+  const [tq] = await mk({ sections: ["hotwater"], hotwater: ["nope"] }, twHass);
+  assert.equal(tq._sec_hotwater(tq._d), "", "unknown pump: nothing");
+  const t = tq._d.twwp[0];
+  tq.setConfig({ sections: ["hotwater"], hotwater: [t.heater] });
+  assert.equal((tq._sec_hotwater(tq._d).match(/<ha-card class="twcard">/g) || []).length, 1, "pump by its water_heater entity");
+  // invalid values
+  for (const bad of [{ operation_items: ["x"] }, { hotwater_items: ["x"] }, { schema_view: "big" }, { history_metric: "x" }, { history_metrics: "temp" }, { merge_operation: "no" }]) {
+    assert.throws(() => new X.ProxonFwtCard().setConfig(bad), JSON.stringify(bad));
+  }
+  // editor: defaults write nothing, choices round-trip in drawing order
+  const ed = new X.ProxonFwtCardEditor();
+  ed.hass = hass;
+  ed.setConfig({ type: "custom:proxon-fwt-card" });
+  const base = ed._data(ed._config);
+  assert.deepEqual(ed._config_from(base), { type: "custom:proxon-fwt-card" }, "defaults write nothing");
+  assert.deepEqual(ed._config_from({ ...base, operation_items: ["boost", "mode"], merge_operation: false, schema_view: "full", history_metric: "temp", hotwater_items: ["day"] }),
+    { type: "custom:proxon-fwt-card", operation_items: ["mode", "boost"], merge_operation: false, schema_view: "full", history_metric: "temp", hotwater_items: ["day"] });
 });

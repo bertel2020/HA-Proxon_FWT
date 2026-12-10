@@ -268,6 +268,13 @@ Anything the unit does not provide (e.g. power consumption or outdoor temperatur
 | `history_range` | `24h` | history range on load: `24h`, `7d`, `30d`, `1y` |
 | `rooms` | all | the rooms section shows only these rooms, in this order (room name as in HA or `climate` entity); PTC, hints and history still count all rooms |
 | `rooms_view` | `tiles` | rooms view on load: `tiles` or `list` |
+| `merge_operation` | `true` | `false` shows the controls as a card of their own at their place in the list instead of below the overview (`stacked` layout) |
+| `operation_items` | all | parts of the controls: `mode` (operating mode), `fan` (fan stage), `rpm` (speed), `intensive`, `restore` (restore stage with the wish stage), `ptc_fan`, `boost`, `cooling` |
+| `schema_view` | `auto` | system diagram: `auto` (simple below 420 px), `simple` (four temperatures) or `full` |
+| `history_metric` | first | curve when the history loads: `all`, `temp`, `circuit`, `drives`, `power`, `ptc`, `eff`, `co2`, `rf` |
+| `history_metrics` | all | which of these curves the history offers (also for the `all` view) |
+| `hotwater` | all | only these hot water heat pumps, in this order (device name or `water_heater` entity) |
+| `hotwater_items` | all | parts of the hot water section: `scale`, `targets`, `day` (day strip), `control` (control switch) |
 | `max_fan_rpm` | `3000` | speed at which the fan bars are full |
 | `max_compressor_rpm` | `6000` | speed at which the compressor ring is full |
 | `device_id` | – | only with several units: device ID of the central device |

@@ -1,4 +1,4 @@
-import { METRIC_META, BLUE, CORAL } from "./constants.js";
+import { METRIC_META, BLUE, CORAL, shows } from "./constants.js";
 
 export class HistorySectionsMethods {
   // ---- history: sections ------------------------------------------------
@@ -10,8 +10,10 @@ export class HistorySectionsMethods {
   _sec_history(d) {
     const range = this._range();
     // "all": air, refrigerant circuit, drives and power as lanes on one time axis (only when at least two of them exist)
-    const groups = ["temp", "eff", "circuit", "drives", "power", "ptc"].filter((m) => this._metricDefs(d, m).length);
-    const avail = Object.keys(METRIC_META).filter((m) => (m === "all" ? groups.length > 1 : this._metricDefs(d, m).length));
+    // history_metrics: the curves the card config offers (all by default); the overview lanes follow that choice.
+    const want = (m) => shows(this._config, "history_metrics", m);
+    const groups = ["temp", "eff", "circuit", "drives", "power", "ptc"].filter((m) => want(m) && this._metricDefs(d, m).length);
+    const avail = Object.keys(METRIC_META).filter((m) => want(m) && (m === "all" ? groups.length > 1 : this._metricDefs(d, m).length));
     if (!avail.length) return "";
     const metric = avail.includes(this._metric) ? this._metric : avail[0];
     const all = metric === "all", defs = this._metricDefs(d, metric);

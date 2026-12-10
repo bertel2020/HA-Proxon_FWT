@@ -270,6 +270,13 @@ Was die Anlage nicht liefert (z. B. Leistungsaufnahme oder Außentemperatur), wi
 | `history_range` | `24h` | Zeitraum des Verlaufs beim Laden: `24h`, `7d`, `30d`, `1y` |
 | `rooms` | alle | der Bereich Räume zeigt nur diese Räume, in dieser Reihenfolge (Raumname wie in HA oder `climate`-Entity); PTC, Hinweise und Verlauf zählen weiter alle Räume |
 | `rooms_view` | `tiles` | Ansicht der Räume beim Laden: `tiles` oder `list` |
+| `merge_operation` | `true` | `false` zeigt die Bedienung als eigene Karte an ihrer Stelle in der Liste statt unter dem Überblick (Layout `stacked`) |
+| `operation_items` | alle | Elemente der Bedienung: `mode` (Betriebsart), `fan` (Lüfterstufe), `rpm` (Drehzahl), `intensive`, `restore` (Stufe wiederherstellen samt Wunschstufe), `ptc_fan`, `boost` (Stoßlüften), `cooling` |
+| `schema_view` | `auto` | Anlagenschema: `auto` (unter 420 px vereinfacht), `simple` (vier Temperaturen) oder `full` |
+| `history_metric` | erste | Kurve beim Laden des Verlaufs: `all`, `temp`, `circuit`, `drives`, `power`, `ptc`, `eff`, `co2`, `rf` |
+| `history_metrics` | alle | welche dieser Kurven der Verlauf anbietet (auch für die Ansicht `all`) |
+| `hotwater` | alle | nur diese Warmwasser-Wärmepumpen, in dieser Reihenfolge (Gerätename oder `water_heater`-Entity) |
+| `hotwater_items` | alle | Teile des Bereichs Warmwasser: `scale` (Skala), `targets` (Sollwerte), `day` (Tagesband), `control` (Regelungsschalter) |
 | `max_fan_rpm` | `3000` | Drehzahl, bei der die Lüfter-Balken voll sind |
 | `max_compressor_rpm` | `6000` | Drehzahl, bei der der Kompressor-Ring voll ist |
 | `device_id` | – | nur bei mehreren Anlagen: Geräte-ID des zentralen Geräts |

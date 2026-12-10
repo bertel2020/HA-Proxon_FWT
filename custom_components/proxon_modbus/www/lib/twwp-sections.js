@@ -1,4 +1,4 @@
-import { BLUE, CORAL, AMBER, GREEN, RANGE_MS, esc } from "./constants.js";
+import { BLUE, CORAL, AMBER, GREEN, RANGE_MS, shows, esc } from "./constants.js";
 
 const PHASE_COLOR = { pv: GREEN, normal: AMBER, minimum: CORAL, night: BLUE };
 const TARGETS = [["twwp_target_normal", "tw_t_normal"], ["twwp_target_pv", "tw_t_pv"], ["twwp_target_min", "tw_t_min"]];
@@ -373,7 +373,18 @@ export class TwwpSectionsMethods {
   // Empty without a hot water heat pump, so it can sit in a preset.
   _sec_hotwater(d) {
     if (!d || !d.twwp || !d.twwp.length) return "";
-    return d.twwp.map((t) => this._twCompact(t, d.twwp.length > 1)).join("");
+    // hotwater: the heat pumps the card config names (device name or water_heater entity), in that order; all without the option.
+    let list = d.twwp;
+    const want = this._config && this._config.hotwater;
+    if (Array.isArray(want) && want.length) {
+      const key = (x) => String(x).trim().toLowerCase();
+      list = [];
+      for (const w of want.map(key)) {
+        const t = d.twwp.find((x) => !list.includes(x) && (key(x.heater) === w || key(x.name) === key(esc(w))));
+        if (t) list.push(t);
+      }
+    }
+    return list.map((t) => this._twCompact(t, d.twwp.length > 1)).join("");
   }
 
   _twCompact(t, many) {
@@ -390,13 +401,14 @@ export class TwwpSectionsMethods {
     const sub = bad ? this._t("tw_alert_problem") : [st ? st[0] : "", pw !== null && pw > 100 ? `${this._fmt(pw, 0)} W` : ""].filter(Boolean).join(" · ");
     const ctl = t.ents.twwp_control, ctlOn = this._on(ctl), ctlTxt = this._ok(ctl) ? this._t(ctlOn ? "tw_auto" : "tw_dry") : this._t("tw_ctl_na");
     const tile = (k, l) => (t.ents[k] ? this._twTile(t.ents[k], this._t(l)) : "");
-    const tiles = tile("twwp_target_min", "tw_t_min") + tile("twwp_target_normal", "tw_t_normal") + tile("twwp_target_pv", "tw_t_pv");
+    const on = (k) => shows(this._config, "hotwater_items", k); // hotwater_items: the parts below the temperature (all by default)
+    const tiles = on("targets") ? tile("twwp_target_min", "tw_t_min") + tile("twwp_target_normal", "tw_t_normal") + tile("twwp_target_pv", "tw_t_pv") : "";
     return `<ha-card class="twcard">${this._header("mdi:water-boiler", many ? t.name : this._t("sec_hotwater"), chip)}
       <div class="twmain">${tank}<div><div class="twtemp">${w === null ? "–" : `${this._fmt(w)}<small> °C</small>`}</div>${sub ? `<div class="twsub">${esc(sub)}</div>` : ""}</div></div>
-      ${this._twScale(t, w)}
+      ${on("scale") ? this._twScale(t, w) : ""}
       ${tiles ? `<div class="twts">${tiles}</div>` : ""}
-      ${this._twDay(t)}
-      ${ctl ? `<div class="row"><span>${this._t("tw_reg")}<small class="note"> · ${ctlTxt}</small></span><ha-switch style="margin-left:auto" aria-label="${this._t("tw_reg")}" data-act="twctl" data-v="${esc(ctl)}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch></div>` : ""}</ha-card>`;
+      ${on("day") ? this._twDay(t) : ""}
+      ${ctl && on("control") ? `<div class="row"><span>${this._t("tw_reg")}<small class="note"> · ${ctlTxt}</small></span><ha-switch style="margin-left:auto" aria-label="${this._t("tw_reg")}" data-act="twctl" data-v="${esc(ctl)}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch></div>` : ""}</ha-card>`;
   }
 
   // Entity behind one measurement of the history card; `attr` marks the water_heater fallback (its attribute, no statistics).

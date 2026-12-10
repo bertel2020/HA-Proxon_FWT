@@ -1,4 +1,4 @@
-import { MODE_META, FAN_STAGES, BLUE, CORAL, AMBER, GREEN, WRITE_ERROR_SHOWN_MS, BAD, DEFROST_MAX_FRESH, esc } from "./constants.js";
+import { MODE_META, FAN_STAGES, BLUE, CORAL, AMBER, GREEN, WRITE_ERROR_SHOWN_MS, BAD, DEFROST_MAX_FRESH, shows, esc } from "./constants.js";
 
 export class SectionsMethods {
   // ---- sections ---------------------------------------------------------
@@ -184,7 +184,9 @@ export class SectionsMethods {
   }
 
   _sec_schema(d) {
-    if (!this._isPanel && this.clientWidth && this.clientWidth < 420) return this._sec_air(d); // the diagram is drawn 680 wide: below 420 px the four temperatures read better
+    // The diagram is drawn 680 wide: below 420 px the four temperatures read better (schema_view: simple or full fixes the choice).
+    const view = this._config && this._config.schema_view;
+    if (!this._isPanel && (view === "simple" || (view !== "full" && this.clientWidth && this.clientWidth < 420))) return this._sec_air(d);
     const c = d.central;
     const flip = this._flip();
     const X = (x) => (flip ? 680 - x : x);
@@ -288,8 +290,14 @@ export class SectionsMethods {
 
   // Panel only: operating mode and fan stages in one card (the dashboard card keeps them as separate sections).
   _sec_operation(d, o = {}) {
-    const c = d.central;
-    if (!c.operating_mode && !c.fan_stage && !c.fan_auto && !c.fan_intensive) return "";
+    const c0 = d.central;
+    if (!c0.operating_mode && !c0.fan_stage && !c0.fan_auto && !c0.fan_intensive) return "";
+    // operation_items: the parts the card config chose (all by default); a part left out is drawn as if its entity were missing.
+    const on = (k) => shows(this._config, "operation_items", k);
+    const drop = { mode: ["operating_mode"], fan: ["fan_stage", "fan_auto"], rpm: ["fan_speed_supply", "fan_speed_extract"], intensive: ["fan_intensive"],
+      restore: ["fan_stage_restore"], ptc_fan: ["ptc_fan_boost"], cooling: ["cooling_enable"] };
+    const c = { ...c0 };
+    for (const [k, ids] of Object.entries(drop)) if (!on(k)) for (const id of ids) delete c[id];
     // operating mode
     let modeHtml = "", desc = "";
     if (c.operating_mode) {
@@ -323,9 +331,10 @@ export class SectionsMethods {
     const right = [c.heat_pump_heating ? hp : "", current].filter(Boolean).join(" · ");
     const cool = !this._isPanel && c.cooling_enable
       ? `<div class="row">${this._icon("mdi:snowflake")}${this._t("cooling_enable")}<span class="sp"><ha-switch aria-label="${this._t('cooling_enable')}" data-act="coolsw" ${this._on(c.cooling_enable) ? "checked" : ""} ${this._ok(c.cooling_enable) ? "" : "disabled"}></ha-switch></span></div>` : "";
-    const inner = `${o.bare ? "" : this._header("mdi:tune-variant", this._t("operation"), right)}
-      ${c.operating_mode ? `<div class="lbl2">${this._t("mode")}</div>` : ""}${modeHtml}${fanHtml}${inline}
-      ${desc ? `<div class="note">${desc}</div>` : ""}${restore}${ptcFan}${this._boostBlock(c, true)}${cool}`;
+    const body = `${c.operating_mode ? `<div class="lbl2">${this._t("mode")}</div>` : ""}${modeHtml}${fanHtml}${inline}
+      ${desc ? `<div class="note">${desc}</div>` : ""}${restore}${ptcFan}${on("boost") ? this._boostBlock(c0, true) : ""}${cool}`;
+    if (!body.trim()) return ""; // every chosen part is missing
+    const inner = `${o.bare ? "" : this._header("mdi:tune-variant", this._t("operation"), right)}${body}`;
     return o.bare ? `<div class="opw bare">${inner}</div>` : `<ha-card class="opw">${inner}</ha-card>`;
   }
 

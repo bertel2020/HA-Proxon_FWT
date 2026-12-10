@@ -1,4 +1,4 @@
-import { resolveSections, GRID_SECTIONS, PRESETS, LAYOUTS, TAB_GROUPS, OVERVIEW_TILES, ROOM_VIEWS, HISTORY_RANGES, esc } from "./constants.js";
+import { resolveSections, GRID_SECTIONS, PRESETS, LAYOUTS, TAB_GROUPS, OVERVIEW_TILES, ROOM_VIEWS, HISTORY_RANGES, OPERATION_ITEMS, HOTWATER_ITEMS, SCHEMA_VIEWS, HISTORY_METRICS, esc } from "./constants.js";
 
 // A list option: undefined stays undefined, else every entry must be one of `allowed` (when given).
 const listOpt = (config, key, allowed) => {
@@ -35,15 +35,22 @@ export class ProxonFwtCard extends ProxonFwtBase {
     }
     listOpt(config, "overview_tiles", OVERVIEW_TILES);
     listOpt(config, "rooms");
+    listOpt(config, "operation_items", OPERATION_ITEMS);
+    listOpt(config, "hotwater_items", HOTWATER_ITEMS);
+    listOpt(config, "hotwater");
+    listOpt(config, "history_metrics", HISTORY_METRICS);
     oneOf(config, "rooms_view", ROOM_VIEWS);
     oneOf(config, "history_range", HISTORY_RANGES);
+    oneOf(config, "history_metric", HISTORY_METRICS);
+    oneOf(config, "schema_view", SCHEMA_VIEWS);
     oneOf(config, "default_tab", TAB_GROUPS.map(([id]) => id));
-    for (const k of ["show_alerts", "show_state"]) if (config[k] !== undefined && typeof config[k] !== "boolean") throw new Error(`${k} must be true or false`);
+    for (const k of ["show_alerts", "show_state", "merge_operation"]) if (config[k] !== undefined && typeof config[k] !== "boolean") throw new Error(`${k} must be true or false`);
     // Starting values: applied when the option changes, so a click in the card (view, tab, range) is kept until then.
     const prev = this._config || {};
     if (config.rooms_view !== prev.rooms_view) this._view = config.rooms_view || "tiles";
     if (config.default_tab !== prev.default_tab) this._ctab = config.default_tab;
     if (config.history_range !== prev.history_range) this._histRange = config.history_range;
+    if (config.history_metric !== prev.history_metric) this._metric = config.history_metric;
     this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000, ...config, sections };
     this._sig = "";
     if (this._hass) this._update();
@@ -77,10 +84,11 @@ export class ProxonFwtCard extends ProxonFwtBase {
 
   // The sections as HTML, in the order of the config. Overview and operation share one card: the operation controls sit
   // under the overview figures, at the place of the overview (operation alone only when the overview has nothing to show).
+  // merge_operation: false keeps them apart, each at its own place.
   _sectionHtml(d, secs) {
     const out = [];
     const ov = secs.includes("overview") ? this._overviewParts(d) : null;
-    const merge = !!ov && secs.includes("operation");
+    const merge = !!ov && secs.includes("operation") && this._config.merge_operation !== false;
     for (const s of secs) {
       if (s === "operation" && merge) continue;
       let html;

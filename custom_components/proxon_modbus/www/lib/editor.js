@@ -1,12 +1,16 @@
-import { PRESETS, SECTION_ORDER, LAYOUTS, TAB_GROUPS, OVERVIEW_TILES, ROOM_VIEWS, HISTORY_RANGES, resolveSections } from "./constants.js";
+import { PRESETS, SECTION_ORDER, LAYOUTS, TAB_GROUPS, OVERVIEW_TILES, ROOM_VIEWS, HISTORY_RANGES, OPERATION_ITEMS, HOTWATER_ITEMS, SCHEMA_VIEWS, HISTORY_METRICS, METRIC_META, resolveSections } from "./constants.js";
 import { TEXT } from "./text.js";
 
 // The sections in the editor, grouped by purpose.
 const GROUPS = [["operate", ["operation", "rooms", "hotwater"]], ["plant", ["overview", "schema", "status"]], ["details", ["refrigerant", "history", "runtime", "energy"]]];
 const HELPERS = GROUPS.map(([g]) => `sec_${g}`);
 // Display options that the form shows as they are; booleans default to true, the others to "not set".
-const BOOLS = ["show_state", "show_alerts"];
-const PLAIN = ["title", "default_tab", "history_range", "rooms_view", "rooms"];
+const BOOLS = ["show_state", "show_alerts", "merge_operation"];
+const PLAIN = ["title", "default_tab", "history_range", "history_metric", "rooms_view", "rooms", "hotwater"];
+// Part lists: shown with every entry ticked when not set; the full list is not written to the config.
+const PARTS = { overview_tiles: OVERVIEW_TILES, operation_items: OPERATION_ITEMS, hotwater_items: HOTWATER_ITEMS, history_metrics: HISTORY_METRICS };
+// Labels of the operation parts: the texts the card itself uses for them.
+const OP_LABEL = { mode: "mode", fan: "fan_stage_l", rpm: "drive_speed", intensive: "intensive", restore: "fan_restore", ptc_fan: "ptc_fan", boost: "boost", cooling: "cooling_enable" };
 
 export class ProxonFwtCardEditor extends HTMLElement {
   setConfig(config) {
@@ -43,7 +47,8 @@ export class ProxonFwtCardEditor extends HTMLElement {
     data.order = secs;
     for (const k of BOOLS) data[k] = cfg[k] !== false;
     for (const k of PLAIN) if (cfg[k] !== undefined) data[k] = cfg[k];
-    data.overview_tiles = cfg.overview_tiles || OVERVIEW_TILES;
+    for (const [k, all] of Object.entries(PARTS)) data[k] = cfg[k] || all;
+    data.schema_view = cfg.schema_view || "auto";
     return data;
   }
 
@@ -77,10 +82,15 @@ export class ProxonFwtCardEditor extends HTMLElement {
     if (v.device_id) cfg.device_id = v.device_id; else delete cfg.device_id;
     for (const k of BOOLS) if (v[k] === false) cfg[k] = false; else delete cfg[k];
     for (const k of PLAIN) if (v[k] !== undefined && v[k] !== "" && !(Array.isArray(v[k]) && !v[k].length)) cfg[k] = v[k]; else delete cfg[k];
-    const tiles = Array.isArray(v.overview_tiles) ? v.overview_tiles : OVERVIEW_TILES;
-    if (tiles.join() !== OVERVIEW_TILES.join()) cfg.overview_tiles = tiles; else delete cfg.overview_tiles;
+    for (const [k, all] of Object.entries(PARTS)) {
+      const list = Array.isArray(v[k]) ? v[k] : all;
+      // overview_tiles keeps the order picked there; the other lists are ticks only, kept in the order the card draws them
+      const val = k === "overview_tiles" ? list : all.filter((x) => list.includes(x));
+      if (val.join() !== all.join()) cfg[k] = val; else delete cfg[k];
+    }
+    if (v.schema_view && v.schema_view !== "auto") cfg.schema_view = v.schema_view; else delete cfg.schema_view;
     // Only the keys of the form are cleaned; other YAML keys stay as the user wrote them.
-    for (const k of [...BOOLS, ...PLAIN, "preset", "layout", "outdoor_side", "device_id", "sections", "overview_tiles"]) if (cfg[k] === "" || cfg[k] === undefined || cfg[k] === null) delete cfg[k];
+    for (const k of [...BOOLS, ...PLAIN, ...Object.keys(PARTS), "preset", "layout", "outdoor_side", "device_id", "sections", "schema_view"]) if (cfg[k] === "" || cfg[k] === undefined || cfg[k] === null) delete cfg[k];
     return cfg;
   }
 
@@ -88,6 +98,13 @@ export class ProxonFwtCardEditor extends HTMLElement {
   _roomNames() {
     const devs = Object.values((this._hass && this._hass.devices) || {});
     return devs.filter((d) => (d.identifiers || []).some((i) => i && i[0] === "proxon_modbus" && /_room_\d+$/.test(String(i[1]))))
+      .map((d) => d.name_by_user || d.name).filter(Boolean);
+  }
+
+  // The hot water heat pumps of the integration (devices with a "_twwp_<id>" identifier), for the hot water picker.
+  _twwpNames() {
+    const devs = Object.values((this._hass && this._hass.devices) || {});
+    return devs.filter((d) => (d.identifiers || []).some((i) => i && i[0] === "proxon_modbus" && /_twwp_[^_]+$/.test(String(i[1]))))
       .map((d) => d.name_by_user || d.name).filter(Boolean);
   }
 
@@ -106,6 +123,8 @@ export class ProxonFwtCardEditor extends HTMLElement {
     }
     const sel = (name, options, required = false) => ({ name, ...(required ? { required: true } : {}), selector: { select: { mode: "dropdown", options } } });
     const opt = (value, label) => ({ value, label });
+    const ticks = (name, options) => ({ name, selector: { select: { multiple: true, mode: "list", options } } });
+    const metrics = HISTORY_METRICS.map((m) => opt(m, T[METRIC_META[m].label]));
     const order = resolveSections(this._config);
     this._form.hass = this._hass;
     this._form.computeLabel = (s) => (HELPERS.includes(s.name) ? T[`ed_g_${s.name.slice(4)}`] : this._label(s.name));
@@ -120,11 +139,19 @@ export class ProxonFwtCardEditor extends HTMLElement {
         { name: "title", selector: { text: {} } },
         { name: "show_state", selector: { boolean: {} } },
         { name: "show_alerts", selector: { boolean: {} } },
+        sel("default_tab", TAB_GROUPS.map(([id, list]) => opt(id, T[`sec_${list[0]}`])))] },
+      { type: "expandable", name: "", title: T.ed_content, flatten: true, schema: [
         { name: "overview_tiles", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: OVERVIEW_TILES.map((k) => opt(k, T[`ed_t_${k}`])) } } },
-        sel("default_tab", TAB_GROUPS.map(([id, list]) => opt(id, T[`sec_${list[0]}`]))),
-        sel("history_range", HISTORY_RANGES.map((r) => opt(r, T[`ed_r_${r}`]))),
+        { name: "merge_operation", selector: { boolean: {} } },
+        ticks("operation_items", OPERATION_ITEMS.map((k) => opt(k, T[OP_LABEL[k]]))),
+        sel("schema_view", SCHEMA_VIEWS.map((k) => opt(k, T[`ed_s_${k}`])), true),
         sel("rooms_view", ROOM_VIEWS.map((r) => opt(r, T[r]))),
-        { name: "rooms", selector: { select: { multiple: true, reorder: true, custom_value: true, mode: "dropdown", options: this._roomNames().map((n) => opt(n, n)) } } }] },
+        { name: "rooms", selector: { select: { multiple: true, reorder: true, custom_value: true, mode: "dropdown", options: this._roomNames().map((n) => opt(n, n)) } } },
+        { name: "hotwater", selector: { select: { multiple: true, reorder: true, custom_value: true, mode: "dropdown", options: this._twwpNames().map((n) => opt(n, n)) } } },
+        ticks("hotwater_items", HOTWATER_ITEMS.map((k) => opt(k, T[`ed_w_${k}`]))),
+        sel("history_range", HISTORY_RANGES.map((r) => opt(r, T[`ed_r_${r}`]))),
+        sel("history_metric", metrics),
+        { name: "history_metrics", selector: { select: { multiple: true, mode: "dropdown", options: metrics } } }] },
       { type: "expandable", name: "", title: T.ed_advanced, flatten: true, schema: [
         sel("outdoor_side", [opt("auto", T.ed_side_auto), opt("left", T.ed_left), opt("right", T.ed_right)], true),
         { name: "device_id", selector: { device: { filter: { integration: "proxon_modbus" }, entity: { domain: "select" } } } }] },

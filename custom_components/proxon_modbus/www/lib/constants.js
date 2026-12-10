@@ -34,6 +34,13 @@ export function resolveSections(config) {
 export const OVERVIEW_TILES = ["supply", "extract", "fresh", "power", "ptc"];
 export const ROOM_VIEWS = ["tiles", "list"];
 export const HISTORY_RANGES = ["24h", "7d", "30d", "1y"];
+// The parts of the operation section and of the hot water section, in the order they are drawn; all of them by default.
+export const OPERATION_ITEMS = ["mode", "fan", "rpm", "intensive", "restore", "ptc_fan", "boost", "cooling"];
+export const HOTWATER_ITEMS = ["scale", "targets", "day", "control"];
+export const SCHEMA_VIEWS = ["auto", "simple", "full"];
+export const HISTORY_METRICS = ["all", "temp", "circuit", "drives", "power", "ptc", "eff", "co2", "rf"];
+// Whether a list option of the card config shows `k` (no list: everything).
+export const shows = (config, key, k) => !config || !Array.isArray(config[key]) || config[key].includes(k);
 
 export const MODE_META = {
   off: { icon: "mdi:power", color: "#8a8f98" },
