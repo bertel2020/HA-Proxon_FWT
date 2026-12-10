@@ -1046,6 +1046,13 @@ test("tabs layout: one card with head and tab bar, the tab shows its sections, a
   one.setConfig({ sections: ["rooms"], layout: "tabs" });
   one.hass = hass;
   assert.ok(!(await render(one, () => {})).includes('class="ctabs'), "a single tab shows no tab bar");
+  const ord = new X.ProxonFwtCard();
+  ord.setConfig({ sections: ["operation", "overview", "rooms"], layout: "tabs" });
+  ord.hass = hass;
+  const oh = await render(ord, () => {});
+  const body = oh.slice(oh.indexOf('class="cbody'));
+  assert.ok(body.indexOf("opw bare") >= 0 && body.indexOf("opw bare") < body.indexOf("Zuluft"), "an own order puts the controls above the figures in the tab");
+  assert.ok(oh.includes('data-v="overview" aria-label="Überblick"'), "the tab keeps its name");
   assert.throws(() => new X.ProxonFwtCard().setConfig({ layout: "grid" }));
   const ed = new X.ProxonFwtCardEditor();
   ed.hass = hass;

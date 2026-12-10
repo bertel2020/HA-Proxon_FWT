@@ -100,10 +100,12 @@ export class ProxonFwtCard extends ProxonFwtBase {
   }
 
   // Tabbed layout: one card, its head (state, mode, figures' title) stays; the tabs group the sections by purpose.
+  // Within a tab the sections follow the order of the config (an own list may put the controls above the figures);
+  // the tab keeps its name from the first of its sections in the fixed grouping.
   _tabsHtml(d) {
     const secs = this._config.sections;
     const o = this._overviewParts(d);
-    const groups = TAB_GROUPS.map(([id, list, icon]) => ({ id, icon, mine: list.filter((s) => secs.includes(s)) })).filter((g) => g.mine.length);
+    const groups = TAB_GROUPS.map(([id, list, icon]) => ({ id, icon, mine: secs.filter((s) => list.includes(s)), first: list.find((s) => secs.includes(s)) })).filter((g) => g.mine.length);
     const build = (g) => g.mine.map((s) => (s === "overview" ? (o ? o.body : "") : s === "operation" ? this._sec_operation(d, { bare: true }) : this[`_sec_${s}`](d))).join("");
     // Which tabs have content: found by drawing all of them, but only when the discovery changed or once a minute.
     // In between only the open tab is drawn (the hidden ones would rebuild charts and load history for nothing).
@@ -122,7 +124,7 @@ export class ProxonFwtCard extends ProxonFwtBase {
     if (!(curId in html)) html[curId] = build(groups.find((g) => g.id === curId));
     if (!html[curId]) { this._tabsKnown = null; return this._tabsHtml(d); } // the open tab became empty: look at all tabs again
     this._curTab = curId;
-    const label = (id) => this._t(`sec_${groups.find((g) => g.id === id).mine[0]}`);
+    const label = (id) => this._t(`sec_${groups.find((g) => g.id === id).first}`);
     const icon = (id) => groups.find((g) => g.id === id).icon;
     const bar = ids.length > 1 ? `<div class="ctabs" role="tablist" aria-label="${esc(this._config.title || "Proxon FWT")}">${ids.map((id) => `<button class="ctab ${id === curId ? "a" : ""}" id="ctab-${id}" role="tab" aria-selected="${id === curId}" aria-controls="cpanel" tabindex="${id === curId ? 0 : -1}" data-act="ctab" data-v="${id}" aria-label="${label(id)}">${this._icon(icon(id))}<span>${label(id)}</span></button>`).join("")}</div>` : "";
     return `<ha-card class="tabcard">${o ? o.head : `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b></div>`}${bar}<div class="cbody"${ids.length > 1 ? ` id="cpanel" role="tabpanel" aria-labelledby="ctab-${curId}"` : ""}>${html[curId]}</div></ha-card>`;
