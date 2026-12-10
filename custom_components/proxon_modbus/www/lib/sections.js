@@ -370,7 +370,7 @@ export class SectionsMethods {
     }
     const head = `<div class="ovh"><b>${esc(this._config.title || "Proxon FWT")}</b>${state ? this._lk(cool ? c.heat_pump_cooling : c.heat_pump_heating, `<span class="spill" style="--c:${state[1]}">${state[0]}</span>`) : ""}</div>
       ${sub ? `<div class="ovs">${sub}</div>` : ""}`;
-    return { head, body: `<div class="ovt">${tiles}</div>${chips ? `<div class="chips" style="margin:8px 0 0">${chips}</div>` : ""}` };
+    return { head, body: `${tiles ? `<div class="ovt">${tiles}</div>` : ""}${chips ? `<div class="chips" style="margin:8px 0 0">${chips}</div>` : ""}` };
   }
 
   _sec_overview(d, extra = "") {
