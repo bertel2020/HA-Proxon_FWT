@@ -36,6 +36,8 @@ Beide Übertragungsarten werden unterstützt:
 - Eine **Proxon FWT 1.0** mit **Modbus-Modul** (dem FWT Modbus-Gateway). Die Integration ist für dieses Gerät und seine Registerbelegung gemacht; andere Geräte oder Generationen sind nicht vorgesehen.
 - Home Assistant **2026.9.0** oder neuer (die Integration nutzt die `modbus`-Integration von Home Assistant für die Verbindung).
 
+**Andere Proxon-Generation?** Diese Integration ist für die FWT 1.0 mit Modbus Bridge. Für die FWT 2.0 und 3.0 gibt es [Proxon Control](https://github.com/Olf1337/ha-proxon-control) von Olf1337, das sich wie die Proxon-App verbindet (Device ID und Passwort, lokal im Heimnetz).
+
 ## Installation
 
 ### Über HACS (empfohlen)

@@ -36,6 +36,8 @@ Both transports are supported:
 - A **Proxon FWT 1.0** with the **Modbus module** (the FWT Modbus gateway). The integration is built for this unit and its register map; other devices or generations are not supported.
 - Home Assistant **2026.9.0** or newer (the integration uses Home Assistant's `modbus` integration for the connection).
 
+**Different Proxon generation?** This integration is for the FWT 1.0 with the Modbus Bridge. For the FWT 2.0 and 3.0 there is [Proxon Control](https://github.com/Olf1337/ha-proxon-control) by Olf1337, which connects the way the Proxon app does (device ID and password, locally on your network).
+
 ## Installation
 
 ### Via HACS (recommended)
