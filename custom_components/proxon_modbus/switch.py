@@ -198,11 +198,11 @@ class ProxonBoostSwitch(ProxonCentralEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        return self.coordinator.boost.active
+        return self.coordinator.user_boost_active
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        until = self.coordinator.boost.until
+        until = self.coordinator.boost.until if self.coordinator.user_boost_active else None
         return {
             "until": dt_util.utc_from_timestamp(until).isoformat() if until else None,
             "duration_minutes": self.coordinator.boost_minutes,
@@ -216,7 +216,8 @@ class ProxonBoostSwitch(ProxonCentralEntity, SwitchEntity):
         await self.coordinator.async_start_boost(minutes)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_end_boost()
+        if self.coordinator.user_boost_active:  # the fan raised for a PTC belongs to its own switch
+            await self.coordinator.async_end_boost()
 
 
 class ProxonFanRestoreSwitch(BoostServiceGuard, ProxonCentralEntity, SwitchEntity, RestoreEntity):
@@ -281,8 +282,9 @@ class ProxonFanRestoreSwitch(BoostServiceGuard, ProxonCentralEntity, SwitchEntit
 class ProxonPtcFanSwitch(BoostServiceGuard, ProxonCentralEntity, SwitchEntity, RestoreEntity):
     """Fan to stage 4 while a PTC element heats, back to the previous setting afterwards.
 
-    Purely a software feature, off by default. It uses the boost ventilation (stage 4 in Eco mode, the
-    intensive ventilation where the unit offers that instead) and ends it again when no PTC is active.
+    Purely a software feature, off by default. It raises the fan like the boost ventilation (stage 4 in Eco
+    mode, the intensive ventilation where the unit offers that instead) without showing as one, and puts it
+    back when no PTC is active.
     """
 
     _attr_translation_key = "ptc_fan_boost"

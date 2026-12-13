@@ -196,7 +196,7 @@ class Boost:
         self.kind: str | None = None
         self.stage: int | None = None  # fan stage to restore ("stage" kind)
         self.auto = False  # fan auto to restore ("stage" kind)
-        self.owner: str | None = None  # "ptc": started by the PTC fan boost, which then also ends it
+        self.owner: str | None = None  # "ptc": fan raised for a PTC element, which then also ends it
 
     @property
     def active(self) -> bool:
@@ -205,6 +205,8 @@ class Boost:
     def start(self, now: float, minutes: float, kind: str, stage: int | None, auto: bool, owner: str | None = None) -> None:
         if not self.active:  # extending a running boost keeps the original stage to restore
             self.kind, self.stage, self.auto, self.owner = kind, stage, auto, owner
+        elif owner is None:  # someone starts a boost while the fan is up for a PTC: it is theirs now
+            self.owner = None
         self.until = now + minutes * 60
 
     def remaining(self, now: float) -> float | None:

@@ -200,10 +200,9 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
         self._boost_end_fails = 0
         self._boost_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.boost")
         self._boost_cancel: CALLBACK_TYPE | None = None
-        # Fan to stage 4 while a PTC element heats (the "ptc_fan_boost" switch), done as a boost that this
-        # feature owns: it ends the boost again once no PTC has been active for a moment.
+        # Fan to stage 4 while a PTC element heats (the "ptc_fan_boost" switch). It shares the boost machinery
+        # (restore, retries, persistence) as owner "ptc", but is not shown as a boost ventilation.
         self.ptc_fan_enabled = False
-        self._ptc_boost = False
         self._ptc_idle_polls = 0
         self._ptc_task: asyncio.Task | None = None
         self._scan_interval = scan_interval
@@ -253,8 +252,6 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
         data = data or self.data
         if data is None or BLOCK_PTC in data.failed or self.config_entry is None:
             return
-        if not self.boost.active:
-            self._ptc_boost = False  # ended by the timer, by the user or by the restore
         if self._ptc_task is not None and not self._ptc_task.done():
             return
         if self.ptc_fan_enabled and any(room.ptc_active for room in data.rooms.values()):
@@ -279,20 +276,16 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             )
 
     async def _async_ptc_boost_start(self) -> None:
-        if self.boost.active and not self._ptc_boost:  # a boost started meanwhile belongs to someone else
-            return
         try:
             await self.async_start_boost(PTC_FAN_BOOST_MINUTES, owner="ptc")
         except (ProxonModbusError, HomeAssistantError):
             return  # the write error is recorded; the next poll tries again
-        self._ptc_boost = True
 
     async def _async_ptc_boost_end(self) -> None:
         try:
-            await self.async_end_boost()
+            await self.async_end_boost(owner="ptc")
         except ProxonModbusError:
-            return  # async_end_boost retries on its own; the flag clears once the boost is gone
-        self._ptc_boost = False
+            return  # async_end_boost retries on its own
 
     def _set_issue(
         self,
@@ -393,7 +386,6 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
     async def async_load_stats(self) -> None:
         self.stats.load(await self._store.async_load())
         self.boost.load(await self._boost_store.async_load())
-        self._ptc_boost = self.boost.owner == "ptc"  # a restart must not turn the PTC boost into one that nobody ends
         if self.boost.active:  # HA restarted during a boost: finish it on time (or right away)
             self._schedule_boost_end(max(5.0, self.boost.remaining(time.time()) or 0.0))
 
@@ -402,6 +394,15 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
     @property
     def boost_possible(self) -> bool:
         return boost_kind(self.data.capabilities, self.data.function_block) is not None
+
+    @property
+    def _ptc_boost(self) -> bool:
+        return self.boost.active and self.boost.owner == "ptc"
+
+    @property
+    def user_boost_active(self) -> bool:
+        """A boost ventilation someone started; the fan raised for a PTC element does not count."""
+        return self.boost.active and self.boost.owner != "ptc"
 
     @property
     def boost_minutes(self) -> int:
@@ -420,6 +421,8 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
     async def async_start_boost(self, minutes: float | None = None, owner: str | None = None) -> None:
         """Run the fan at the highest level for a while, then put everything back."""
         async with self._boost_lock:
+            if owner == "ptc" and self.user_boost_active:  # never touch a boost that someone started meanwhile
+                return
             kind = boost_kind(self.data.capabilities, self.data.function_block)
             if kind is None:
                 raise HomeAssistantError(translation_domain=DOMAIN, translation_key="boost_unavailable")
@@ -464,11 +467,11 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             self._finish_boost()
             self._set_issue("boost_end_failed", True)
 
-    async def async_end_boost(self) -> None:
+    async def async_end_boost(self, owner: str | None = None) -> None:
         """Back to the state before the boost. Raises if the unit rejects the write; the boost then stays active
         and the end is retried for a few minutes."""
         async with self._boost_lock:
-            if not self.boost.active:
+            if not self.boost.active or (owner is not None and self.boost.owner != owner):
                 return
             self.async_cancel_boost_timer()
             # A stage boost only makes sense in Eco mode; the intensive boost is tied to a capability flag instead.

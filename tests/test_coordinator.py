@@ -588,6 +588,35 @@ def test_ptc_does_nothing_with_the_switch_off_or_during_another_boost(coord):
     assert c.boost.active
 
 
+def test_the_fan_raised_for_a_ptc_is_not_a_boost_ventilation(coord):
+    c, hub = ptc_setup(coord)
+    ptc_rooms(c, True)
+    c.follow_ptc()
+    run(ptc_tasks(c)[0][1])
+    assert c.boost.active and not c.user_boost_active
+    # the user starts a boost on top: no further write, but it is theirs from now on
+    hub.writes.clear()
+    fan_state(c, mode=1, stage=4, auto=False)
+    run(c.async_start_boost(15))
+    assert hub.writes == [] and c.user_boost_active
+    ptc_rooms(c, False)
+    for _ in range(3):
+        c.follow_ptc()
+    assert not ptc_tasks(c), "the PTC stopping does not end the user's boost"
+    run(c.async_end_boost())
+    assert hub.writes == [(coord.REG_FAN_STAGE_WRITE, 2), (coord.REG_FAN_AUTO_WRITE, 1)]
+
+
+def test_a_pending_ptc_task_leaves_a_user_boost_alone(coord):
+    c, hub = ptc_setup(coord)
+    run(c.async_start_boost(60))
+    until = c.boost.until
+    hub.writes.clear()
+    run(c.async_start_boost(10, owner="ptc"))
+    run(c.async_end_boost(owner="ptc"))
+    assert hub.writes == [] and c.user_boost_active and c.boost.until == until
+
+
 def test_switching_the_feature_off_ends_its_boost(coord):
     c, _ = ptc_setup(coord)
     ptc_rooms(c, True)

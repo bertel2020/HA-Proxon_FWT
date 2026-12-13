@@ -2,6 +2,11 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+**Behoben**
+- **Stoßlüften und PTC:** „Lüfterstufe 4 bei aktivem PTC“ zeigt sich nicht mehr als Stoßlüften. Der Schalter und die Karte bleiben aus; ein selbst gestartetes Stoßlüften läuft wie gewohnt.
+
 ## 2.6.6 – 2026-12-10
 
 **Neu**

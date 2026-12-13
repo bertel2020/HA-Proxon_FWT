@@ -2,6 +2,11 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## Unreleased
+
+**Fixed**
+- **Boost ventilation and PTC:** "Fan stage 4 while PTC heats" no longer shows as a boost ventilation. The boost switch and card stay off; a boost you start yourself works as before.
+
 ## 2.6.6 – 2026-12-10
 
 **New**

@@ -42,8 +42,10 @@ def test_the_owner_of_a_boost_survives_a_restart_and_extending_keeps_it(logic):
     c = logic.Boost()
     c.load(b.as_dict())
     assert c.owner == "ptc"
-    c.start(1100, 10, "stage", 4, False)  # extended by someone else: the original owner stays
+    c.start(1100, 10, "stage", 4, False, "ptc")  # extended by the PTC logic: still its boost
     assert c.owner == "ptc"
+    c.start(1100, 10, "stage", 4, False)  # started by someone: theirs now, the stage to restore stays
+    assert c.owner is None and c.stage == 3
     c.clear()
     assert c.owner is None
     c.load({"until": 2000, "kind": "stage", "stage": 2, "owner": "something else"})
