@@ -20,6 +20,32 @@ PREHEAT_MIN_RISE = 5.0
 # With the preheater on, the sensor after it reads about 3 K warmer than the air that reaches the exchanger on average.
 # 0.8 of the rise keeps the recovery rate near its preheater-off value (about 83 %). Empirical, from one winter day.
 PREHEAT_RISE_FACTOR = 0.8
+# The unit does not report defrosting either. Bypass open while the compressor runs and the fresh air is below this
+# temperature is read as defrost (same rule and value as in the frontend, www/lib/constants.js).
+DEFROST_MAX_FRESH = 10.0
+
+
+def preheat_active(fresh: float | None, post_preheat: float | None, supply_fan_rpm: float | None) -> bool | None:
+    """Whether the heat pump preheater is warming the fresh air (derived from the rise after the preheater).
+
+    Without airflow the sensor after the preheater drifts towards room temperature, so a stopped fan means off.
+    """
+    if fresh is None or post_preheat is None or supply_fan_rpm is None:
+        return None
+    return supply_fan_rpm > 0 and post_preheat - fresh >= PREHEAT_MIN_RISE
+
+
+def defrost_active(
+    bypass: bool | None, cooling: bool | None, compressor_rpm: float | None, fresh: float | None
+) -> bool | None:
+    """Whether the unit is defrosting the evaporator (derived, the defrost valve cannot be read)."""
+    if bypass is None:
+        return None
+    if not bypass or cooling:
+        return False
+    if compressor_rpm is None or fresh is None:
+        return None
+    return compressor_rpm > 0 and fresh < DEFROST_MAX_FRESH
 
 
 def exchanger_inlet(fresh: float, post_preheat: float | None) -> float:

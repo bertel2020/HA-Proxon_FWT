@@ -80,7 +80,7 @@ Es werden zwei Arten von Geräten angelegt: ein **zentrales Gerät** (standardm�
 **Zentrales Gerät (Zentralfunktionen):**
 
 - **`sensor.*`** — Zu-/Ab-/Fort-/Frischlufttemperaturen, Kältemittelkreislauf-Temperaturen, Außentemperatur, Drehzahl Kompressor, Leistungsaufnahme, Rückwärmzahl, Lüfterdrehzahlen, dazu ein diagnostischer "Betriebsart (vollständiger Zustand)"-Sensor sowie alle konfigurierten CO₂-/Feuchtesensoren (sofern nicht einem Raum zugeordnet, siehe unten).
-- **`binary_sensor.*`** — Bypass-Zustand, **Kühlen verfügbar** (siehe unten), System-/Filtermeldungen, Wärmepumpe Heiz-/Kühl-/Dauerbetrieb, sowie (Diagnose) die übrigen "ist X gerade wählbar"-Freischaltungs-Flags aus Register 315.
+- **`binary_sensor.*`** — Bypass-Zustand, Abtauung und Vorwärmung (abgeleitet), **Kühlen verfügbar** (siehe unten), System-/Filtermeldungen, Wärmepumpe Heiz-/Kühl-/Dauerbetrieb, sowie (Diagnose) die übrigen "ist X gerade wählbar"-Freischaltungs-Flags aus Register 315.
 - **`switch.*`** — globale Kühlfreigabe, Lüfter-Automatik, Intensivlüftung, **Stoßlüften** (mit Timer) und die optionale Lüfterstufen-Wiederherstellung.
 - **`select.*`** — Lüfterstufe (Aus/1–4), Betriebsart (Aus/Eco Sommer/Eco Winter/Komfort/Ofenbetrieb) und **Wunschstufe** (1–4, die Stufe, die nach dem Wärmepumpenlauf wiederhergestellt wird; reine Software-Einstellung).
 - **`button.*`** — **Filter getauscht**: setzt Alter und Frist des Gerätefilters zurück (siehe [Filter und Wartung](#filter-und-wartung)).
@@ -159,6 +159,8 @@ Die Tabellen unten gehen vom Standard-Gerätenamen **"Proxon FWT"** (→ `proxon
 | Friendly Name | Entity-ID | Beschreibung |
 |---|---|---|
 | Bypass aktiv | `binary_sensor.proxon_fwt_bypass_aktiv` | Ob die Bypass-Klappe aktuell geöffnet ist (Register 112) |
+| Abtauung | `binary_sensor.proxon_fwt_abtauung` | Abgeleitet, da nicht auslesbar: Bypass offen, Kompressor läuft, Frischluft unter 10 °C, kein Kühlbetrieb |
+| Vorwärmung aktiv | `binary_sensor.proxon_fwt_vorwarmung_aktiv` | Abgeleitet: Zuluftventilator läuft und die Luft nach der Vorwärmung ist mindestens 5 K wärmer als die Frischluft |
 | Kühlen verfügbar | `binary_sensor.proxon_fwt_kuhlen_verfugbar` | Rohes Diagnose-Bit aus Register 315 (Bit 8) — siehe [Kühlen verfügbar](#kühlen-verfügbar--manuelle-einstellung-als-hauptschalter) oben; nur vorhanden, wenn "Kühlen am Gerät verfügbar" = Ja |
 | Systemfehler | `binary_sensor.proxon_fwt_systemfehler` | Sammelfehler-Meldung (Register 380, Bit 0) |
 | Gerätefilter | `binary_sensor.proxon_fwt_geratefilter` | Filterwechsel am Gerät fällig (Register 380, Bit 2) |

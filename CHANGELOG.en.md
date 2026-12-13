@@ -8,10 +8,12 @@
 - **Unit diagram redesigned:** The heat exchanger is a hexagon with plates, with the recovery rate as a ring inside it. Larger temperature tiles, finned coils, new fans and valves, pipes drawn as tubes. The simple "air paths" view uses the same hexagon.
 
 **New**
+- **"Defrost" and "Preheating active" sensors:** Two binary sensors for history and automations. The unit reports neither, so they are derived from bypass, compressor, supply fan and temperatures.
 - **Unit diagram:** A pipe with a valve links the compressor to the preheating coil: flowing while preheating runs, grey dashed otherwise. It is simplified; where the refrigerant circuit branches off is not known.
 
 **Fixed**
 - **Boost ventilation and PTC:** "Fan stage 4 while PTC heats" no longer shows as a boost ventilation. The boost switch and card stay off; a boost you start yourself works as before.
+- **Bypass in the unit diagram:** With the bypass open, the extract air now goes around the heat exchanger instead of the fresh air (as described in approval Z-51.3-342).
 
 ## 2.6.6 – 2026-12-10
 

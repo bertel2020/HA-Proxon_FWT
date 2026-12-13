@@ -31,6 +31,7 @@ from .coordinator import (
     ProxonModbusCoordinator,
 )
 from .entity import ProxonCentralEntity, ProxonRoomEntity
+from .logic import defrost_active, preheat_active
 from .twwp_entity import twwp_binary_sensors
 
 # Surfaced separately (always visible, not a diagnostic-disabled flag) so
@@ -53,6 +54,29 @@ DEVICE_BINARY_SENSORS: tuple[ProxonBinarySensorDescription, ...] = (
         translation_key="bypass_active",
         icon="mdi:valve",
         value_fn=lambda d: d.device.get("bypass_active"),
+    ),
+    # Derived from measurements: the unit reports neither state itself.
+    ProxonBinarySensorDescription(
+        key="defrost_active",
+        translation_key="defrost_active",
+        icon="mdi:snowflake-melt",
+        value_fn=lambda d: defrost_active(
+            d.device.get("bypass_active"),
+            d.messages.get("heat_pump_cooling"),
+            d.device.get("compressor_speed"),
+            d.device.get("temp_fresh_air"),
+        ),
+        blocks=frozenset({BLOCK_DEVICE, BLOCK_MESSAGES}),
+    ),
+    ProxonBinarySensorDescription(
+        key="preheat_active",
+        translation_key="preheat_active",
+        icon="mdi:heating-coil",
+        value_fn=lambda d: preheat_active(
+            d.device.get("temp_fresh_air"),
+            d.device.get("temp_post_preheat"),
+            d.device.get("fan_speed_supply"),
+        ),
     ),
     ProxonBinarySensorDescription(
         key="cooling_available",

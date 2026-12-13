@@ -10,6 +10,7 @@ from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
+from custom_components.proxon_modbus import const
 from custom_components.proxon_modbus.const import CONF_CO2_NAMES, CONF_NUM_CO2_SENSORS, DOMAIN
 
 VERSION = json.loads((Path(__file__).resolve().parents[2] / "custom_components" / "proxon_modbus" / "manifest.json").read_text())["version"]
@@ -161,3 +162,13 @@ async def test_twwp_device_hangs_below_the_central_device(hass, entry, setup_int
     assert len(heaters) == 1
     state = hass.states.get(heaters[0].entity_id)
     assert state is not None and state.state != "unavailable"
+
+
+async def test_derived_defrost_and_preheat_sensors(hass, unit, setup_integration):
+    unit.regs.update({
+        const.REG_BYPASS_STATE: 1, const.REG_COMPRESSOR_SPEED: 4900,
+        const.REG_TEMP_POST_PREHEAT: 190, const.REG_FAN_SPEED_SUPPLY: 1800,  # fresh air is 4.1
+    })
+    await setup_integration()
+    assert hass.states.get("binary_sensor.proxon_fwt_defrost").state == "on"
+    assert hass.states.get("binary_sensor.proxon_fwt_preheating_active").state == "on"

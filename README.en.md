@@ -78,7 +78,7 @@ Two kinds of devices are created: a **central device** ("Proxon FWT" by default)
 **Central device (central functions):**
 
 - **`sensor.*`** — supply/extract/exhaust/fresh air temperatures, refrigerant-circuit temperatures, outside temperature, compressor speed, power consumption, heat recovery rate, fan speeds, plus a diagnostic "operating mode (full state)" sensor and any configured CO₂/humidity sensors not assigned to a room (see below).
-- **`binary_sensor.*`** — bypass state, **cooling available** (see below), system/filter messages, heat-pump heating/cooling/continuous-operation flags, and (diagnostic) the remaining "is X currently selectable" capability flags from register 315.
+- **`binary_sensor.*`** — bypass state, defrost and preheating (derived), **cooling available** (see below), system/filter messages, heat-pump heating/cooling/continuous-operation flags, and (diagnostic) the remaining "is X currently selectable" capability flags from register 315.
 - **`switch.*`** — global cooling enable, fan auto mode, intensive ventilation, **boost ventilation** (with timer) and the optional fan stage restore.
 - **`select.*`** — fan stage (Off/1–4), operating mode (Off/Eco summer/Eco winter/Comfort/Furnace) and **preferred stage** (1–4, the stage restored after the heat pump has run; a software-only setting).
 - **`button.*`** — **Filter changed**: restarts the age and deadline of the device filter (see [Filter and maintenance](#filter-and-maintenance)).
@@ -157,6 +157,8 @@ The tables below assume the default device name **"Proxon FWT"** (→ `proxon_fw
 | Friendly Name | Entity ID | Description |
 |---|---|---|
 | Bypass active | `binary_sensor.proxon_fwt_bypass_active` | Whether the bypass damper is currently open (register 112) |
+| Defrost | `binary_sensor.proxon_fwt_defrost` | Derived, as it cannot be read: bypass open, compressor running, fresh air below 10 °C, not cooling |
+| Preheating active | `binary_sensor.proxon_fwt_preheating_active` | Derived: supply fan running and the air after the preheater is at least 5 K warmer than the fresh air |
 | Cooling available | `binary_sensor.proxon_fwt_cooling_available` | Raw diagnostic bit from register 315 (bit 8) - see [Cooling available](#cooling-available--a-manual-setting-as-the-master-switch) above; only present when "Cooling available on this unit" = Yes |
 | System error | `binary_sensor.proxon_fwt_system_error` | Aggregate error flag (register 380, bit 0) |
 | Device filter | `binary_sensor.proxon_fwt_device_filter` | Device filter change due (register 380, bit 2) |

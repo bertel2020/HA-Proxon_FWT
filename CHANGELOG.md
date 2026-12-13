@@ -8,10 +8,12 @@
 - **Anlagenschema neu gestaltet:** Der Wärmetauscher ist ein Sechseck mit Lamellen, die Rückwärmzahl sitzt darin als Ring. Größere Temperaturkacheln, Register mit Lamellen, neue Ventilatoren und Ventile, Leitungen als Rohre. Die einfache Ansicht „Luftwege“ nutzt dieselbe Sechseckform.
 
 **Neu**
+- **Sensoren „Abtauung“ und „Vorwärmung aktiv“:** Zwei Binärsensoren für Verlauf und Automationen. Die Anlage meldet beides nicht, deshalb werden sie aus Bypass, Kompressor, Zuluftventilator und Temperaturen abgeleitet.
 - **Anlagenschema:** Eine Leitung mit Ventil verbindet den Kompressor mit dem Vorwärmregister: fließend, solange die Vorwärmung läuft, sonst grau gestrichelt. Sie ist vereinfacht; wo im Kältekreis die Wärme abzweigt, ist nicht bekannt.
 
 **Behoben**
 - **Stoßlüften und PTC:** „Lüfterstufe 4 bei aktivem PTC“ zeigt sich nicht mehr als Stoßlüften. Der Schalter und die Karte bleiben aus; ein selbst gestartetes Stoßlüften läuft wie gewohnt.
+- **Bypass im Anlagenschema:** Bei offenem Bypass wird jetzt die Abluft um den Wärmetauscher geführt, nicht mehr die Frischluft (so beschreibt es die Zulassung Z-51.3-342).
 
 ## 2.6.6 – 2026-12-10
 

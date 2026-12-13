@@ -356,6 +356,8 @@
     },
     "binary_sensor": {
       "bypass_active": { "name": "Bypass aktiv" },
+      "defrost_active": { "name": "Abtauung" },
+      "preheat_active": { "name": "Vorwärmung aktiv" },
       "cooling_available": { "name": "Kühlen verfügbar" },
       "ptc_active": { "name": "PTC-Element aktiv" },
       "error_system": { "name": "Systemfehler" },

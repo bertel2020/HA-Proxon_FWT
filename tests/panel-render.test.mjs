@@ -956,6 +956,7 @@ test("the bypass flag is read as defrost, summer bypass or undetermined, and the
     const sm = await render(card, () => {});
     check(sm);
     assert.ok(sm.includes("Bypass offen") && sm.includes('class="dim"') && !sm.includes("Abtauung"), "summer bypass as before");
+    assert.match(sm, /<g class="dim"><path class="duct" d="[^"]*" stroke="url\(#gE\)"/, "the bypassed path is the extract air, not the fresh air");
     set({ rpm: "unavailable", heat: "unavailable" });
     const un = await render(card, () => {});
     check(un);

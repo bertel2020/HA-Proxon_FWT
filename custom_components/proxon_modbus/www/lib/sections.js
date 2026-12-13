@@ -245,8 +245,9 @@ export class SectionsMethods {
          ${phOn && phRise !== null ? `<text class="st" x="${X(158)}" y="54" text-anchor="middle" style="fill:${CORAL}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
     const WARMISH = `color-mix(in srgb, ${CORAL} 55%, ${BLUE})`;
     const freshN = [[92, 75], [292, 75], [388, 145], [588, 145]];
-    const fresh = bypass ? [[92, 75], [250, 75], [250, 48], [430, 48], [430, 145], [588, 145]] : freshN;
-    const exh = [[588, 75], [388, 75], [292, 145], [92, 145]];
+    // The bypass takes the extract air around the exchanger (approval Z-51.3-342); the fresh air always runs through it.
+    const exhN = [[588, 75], [388, 75], [292, 145], [92, 145]];
+    const exh = bypass ? [[588, 75], [418, 75], [418, 48], [262, 48], [262, 145], [92, 145]] : exhN;
     const gF = bypass ? [[0, BLUE], [1, BLUE]] : cool ? [[0, CORAL], [0.4, CORAL], [0.6, BLUE], [1, BLUE]] : hp ? [[0, BLUE], [0.4, BLUE], [0.6, CORAL], [1, CORAL]] : [[0, BLUE], [0.4, BLUE], [0.6, WARMISH], [1, WARMISH]]; // heat pump off: only the exchanger warms the air
     const gE = bypass ? [[0, CORAL], [1, CORAL]] : cool ? [[0, BLUE], [0.4, BLUE], [0.6, CORAL], [1, CORAL]] : [[0, CORAL], [0.4, CORAL], [0.6, BLUE], [1, BLUE]];
     const spdA = run && rpmS ? Math.max(0.6, 2.2 - rpmS / 1100) : 1.2;
@@ -273,7 +274,7 @@ export class SectionsMethods {
         <polygon class="lift" points="${hex(1)}" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="1.5" stroke-linejoin="round"/>
         <polygon points="${hex(1)}" fill="url(#gX)"/><path d="${plates}" stroke="var(--pbd)" opacity=".55"/>
         <polygon points="${hex(0.9)}" fill="none" stroke="var(--pbd)" stroke-opacity=".5" stroke-linejoin="round"/></g>
-      ${air(freshN, "url(#gF)", run && !bypass, bypass)}${air(exh, "url(#gE)", run)}${bypass ? air(fresh, "url(#gF)", run) : ""}
+      ${air(freshN, "url(#gF)", run)}${air(exhN, "url(#gE)", run && !bypass, bypass)}${bypass ? air(exh, "url(#gE)", run) : ""}
       <g opacity="${hp ? 1 : 0.35}">${loop}</g>
       ${phFeed}
       <polygon points="${[[327, 297], [353, 313], [353, 297], [327, 313]].map(([x, y]) => `${X(x)},${y}`).join(" ")}" fill="var(--card-background-color)" stroke="${hp ? ring : IDLE}" stroke-width="1.6" stroke-linejoin="round"/>
@@ -285,7 +286,6 @@ export class SectionsMethods {
       ${effArc ? `<circle cx="${X(340)}" cy="110" r="27" fill="none" stroke="${GREEN}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(effCirc * effArc).toFixed(1)} ${effCirc.toFixed(1)}" transform="rotate(-90 ${X(340)} 110)"/>` : ""}
       <text class="sh" x="${X(340)}" y="${bypass || defrost ? 111 : 112}" text-anchor="middle" style="font-size:${bypass || defrost ? 13 : 16}px;font-weight:600">${bypass ? this._t("bypass_short") : defrost ? this._t("defrost_short") : eff !== null && run ? eff + " %" : "–"}</text>
       <text class="st nh" x="${X(340)}" y="125" text-anchor="middle" style="font-size:10px">${bypass ? this._t(kind === "active" ? "active_s" : "open_s") : defrost ? "" : this._t("wrg_s")}</text>`, "g")}
-      <text class="st" x="${X(340)}" y="198" text-anchor="middle">${this._t("exchanger")}</text>
       <g class="hot" data-act="${this._isPanel ? "tab" : "more"}" data-v="${esc(this._isPanel ? "diag" : c.compressor_speed)}" role="button" tabindex="0" aria-label="${this._t("tip_comp")}"><title>${this._t("tip_comp")}</title>
         ${hp ? `<circle cx="${X(340)}" cy="245" r="48" fill="url(#gK)"/><circle class="ripple" cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="2"/>` : ""}
         <circle class="lift" cx="${X(340)}" cy="245" r="31" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="5"/>
