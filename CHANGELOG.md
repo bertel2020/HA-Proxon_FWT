@@ -4,6 +4,9 @@
 
 ## Unveröffentlicht
 
+**Neu**
+- **Anlagenschema:** Eine Leitung mit Ventil verbindet den Kompressor mit dem Vorwärmregister: fließend, solange die Vorwärmung läuft, sonst grau gestrichelt. Sie ist vereinfacht; wo im Kältekreis die Wärme abzweigt, ist nicht bekannt.
+
 **Behoben**
 - **Stoßlüften und PTC:** „Lüfterstufe 4 bei aktivem PTC“ zeigt sich nicht mehr als Stoßlüften. Der Schalter und die Karte bleiben aus; ein selbst gestartetes Stoßlüften läuft wie gewohnt.
 

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+**New**
+- **Unit diagram:** A pipe with a valve links the compressor to the preheating coil: flowing while preheating runs, grey dashed otherwise. It is simplified; where the refrigerant circuit branches off is not known.
+
 **Fixed**
 - **Boost ventilation and PTC:** "Fan stage 4 while PTC heats" no longer shows as a boost ventilation. The boost switch and card stay off; a boost you start yourself works as before.
 

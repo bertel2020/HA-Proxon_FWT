@@ -226,8 +226,17 @@ export class SectionsMethods {
     const phOn = this._preheatOn() && run;
     const phRise = this._preheatRise();
     const phCol = phOn ? CORAL : "var(--secondary-text-color)";
-    const preheat = c.temp_post_preheat && this._ok(c.temp_post_preheat)
-      ? `<g><title>${phRise === null ? this._t("tip_ph_unk") : this._t(phOn ? "tip_ph_on" : "tip_ph_off", phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 }))}</title>
+    const hasPh = c.temp_post_preheat && this._ok(c.temp_post_preheat);
+    const phTip = phRise === null ? this._t("tip_ph_unk") : this._t(phOn ? "tip_ph_on" : "tip_ph_off", phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 }));
+    // Heat supply of the preheater, drawn from the compressor: where the unit really branches off is not known.
+    const phPath = this._rpath(P([[340, 222], [150, 222], [150, 89]]), 14);
+    const phValve = [[243, 216], [257, 228], [257, 216], [243, 228]].map(([x, y]) => `${X(x)},${y}`).join(" ");
+    const phFeed = hasPh
+      ? `<g class="phf ${phOn ? "on" : ""}"><title>${phTip} ${this._t("tip_ph_line")}</title>
+         ${phOn ? `<path class="duct" d="${phPath}" stroke="${CORAL}"/><path class="refr rgo" d="${phPath}" stroke="${CORAL}"/>` : `<path class="refr" d="${phPath}" stroke="${phCol}" opacity=".45"/>`}
+         <polygon points="${phValve}" fill="var(--card-background-color)" stroke="${phCol}" stroke-width="1.3" stroke-linejoin="round" ${phOn ? "" : 'opacity=".7"'}/></g>` : "";
+    const preheat = hasPh
+      ? `<g><title>${phTip}</title>
          <rect x="${X(150) - 8}" y="61" width="16" height="28" rx="5" fill="color-mix(in srgb, ${phCol} ${phOn ? 25 : 8}%, var(--card-background-color))" stroke="${phCol}" stroke-width="${phOn ? 1.6 : 1.1}" ${phOn ? "" : 'stroke-dasharray="3 3" opacity=".7"'}/>
          <path d="M${X(150) - 4} 66L${X(150) + 4} 71L${X(150) - 4} 76L${X(150) + 4} 81" fill="none" stroke="${phCol}" stroke-width="1.2" ${phOn ? "" : 'opacity=".7"'}/>
          ${phOn && phRise !== null ? `<text class="st" x="${X(158)}" y="54" text-anchor="middle" style="fill:${CORAL}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
@@ -257,6 +266,7 @@ export class SectionsMethods {
         <polygon points="${hx}" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="1.5" stroke-linejoin="round"/><polygon points="${hx}" fill="url(#gX)" stroke-linejoin="round"/></g>
       ${air(freshN, "url(#gF)", run && !bypass, bypass)}${air(exh, "url(#gE)", run)}${bypass ? air(fresh, "url(#gF)", run) : ""}
       <g opacity="${hp ? 1 : 0.35}">${loop}</g>
+      ${phFeed}
       <polygon points="${[[354, 305], [340, 296], [326, 305], [340, 314]].map(([x, y]) => `${X(x)},${y}`).join(" ")}" fill="var(--card-background-color)" stroke="${hp ? ring : IDLE}" stroke-width="1.5" stroke-linejoin="round"/>
       ${cool ? coil(190, CORAL, this._t("cond_s"), c.temp_condenser) + coil(490, BLUE, this._t("evap_s"), c.temp_evaporator)
         : coil(190, hp ? BLUE : MILD, this._t("evap_s"), c.temp_evaporator) + coil(490, hp ? CORAL : MILD, this._t("cond_s"), c.temp_condenser)}

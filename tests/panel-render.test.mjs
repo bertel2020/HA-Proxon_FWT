@@ -914,11 +914,13 @@ test("the schema lights the preheater only while the air after it is clearly war
     check(on);
     assert.ok(on.includes("+14,6 K"), "rise shown while on");
     assert.ok(on.includes("Vorwärmung durch die Wärmepumpe: aktiv"), "tooltip on");
+    assert.ok(on.includes('class="phf on"') && on.includes("Die Leitung ist vereinfacht dargestellt"), "feed pipe flowing, marked as simplified");
     set("-1.7", "-0.7");
     const off = await render(card, () => {});
     check(off);
     assert.ok(!off.includes("+1 K") && off.includes("Vorwärmung durch die Wärmepumpe: aus"), "idle while the rise is about 1 K");
     assert.ok(!/ K<\/text>/.test(off), "no rise label while idle");
+    assert.ok(off.includes('class="phf "'), "feed pipe stays, idle");
     states["sensor.temp_fresh_air"].state = "unavailable";
     const unk = await render(card, () => {});
     check(unk);
