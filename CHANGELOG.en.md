@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+**Changed**
+- **Unit diagram redesigned:** The heat exchanger is a hexagon with plates, with the recovery rate as a ring inside it. Larger temperature tiles, finned coils, new fans and valves, pipes drawn as tubes. The simple "air paths" view uses the same hexagon.
+
 **New**
 - **Unit diagram:** A pipe with a valve links the compressor to the preheating coil: flowing while preheating runs, grey dashed otherwise. It is simplified; where the refrigerant circuit branches off is not known.
 

@@ -159,9 +159,13 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 @media (prefers-reduced-motion: reduce) { .fl, .sp-rot { animation: none; } }
 .sch .st { paint-order: stroke; stroke: var(--secondary-background-color); stroke-width: 3px; stroke-linejoin: round; }
 .sch .nh { stroke: none; }
-.sch .duct { fill: none; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; opacity: .13; }
-.sch .core { fill: none; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .4; }
-.sch .dots { fill: none; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 14; }
+.sch .duct { fill: none; stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; opacity: .14; }
+.sch .pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .16; }
+.sch .lift { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .14)); }
+.sch .lb { font-size: 11.5px; fill: var(--secondary-text-color); }
+.sch .vl { font-size: 18px; font-weight: 600; }
+.sch .core { fill: none; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; opacity: .3; }
+.sch .dots { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 14; }
 .sch .refr { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 5; }
 .sch .dim { opacity: .22; }
 .sch .go { animation: sflow var(--spd, 1.2s) linear infinite; }

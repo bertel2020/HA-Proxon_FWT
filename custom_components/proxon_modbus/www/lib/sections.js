@@ -160,10 +160,10 @@ export class SectionsMethods {
       <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
       <text class="st" x="${out + 65}" y="22" text-anchor="middle">${this._t("outdoor_side")}</text>
       <text class="st" x="${inn + 65}" y="22" text-anchor="middle">${this._t("room_side")}</text>
-      <polygon points="340,40 410,110 340,180 270,110" fill="var(--secondary-background-color)" stroke="var(--divider-color)"/>
-      ${ln(xo, 75, 340, 110, BLUE, 1)}${ln(340, 110, xi, 145, CORAL, 1)}${ln(xi, 75, 340, 110, CORAL, 1)}${ln(340, 110, xo, 145, BLUE, 1)}
-      ${ln(out + (flip ? 0 : 130), 75, xo - sg * 2, 75, BLUE, 0, 1)}${ln(xo - sg * 2, 145, out + (flip ? 0 : 130), 145, BLUE, 0, 1)}
-      ${ln(inn + (flip ? 130 : 0), 75, xi + sg * 2, 75, CORAL, 0, 1)}${ln(xi + sg * 2, 145, inn + (flip ? 130 : 0), 145, CORAL, 0, 1)}
+      <polygon points="340,40 406,70 406,150 340,180 274,150 274,70" fill="var(--secondary-background-color)" stroke="var(--divider-color)" stroke-linejoin="round"/>
+      ${ln(xo - sg * 31, 75, 340, 110, BLUE, 1)}${ln(340, 110, xi + sg * 31, 145, CORAL, 1)}${ln(xi + sg * 31, 75, 340, 110, CORAL, 1)}${ln(340, 110, xo - sg * 31, 145, BLUE, 1)}
+      ${ln(out + (flip ? 0 : 130), 75, xo - sg * 33, 75, BLUE, 0, 1)}${ln(xo - sg * 33, 145, out + (flip ? 0 : 130), 145, BLUE, 0, 1)}
+      ${ln(inn + (flip ? 130 : 0), 75, xi + sg * 33, 75, CORAL, 0, 1)}${ln(xi + sg * 33, 145, inn + (flip ? 130 : 0), 145, CORAL, 0, 1)}
       ${box(out, 52, BLUE, this._t("fresh"), c.temp_fresh_air)}${box(out, 122, BLUE, this._t("exhaust"), c.temp_exhaust_air)}
       ${box(inn, 52, CORAL, this._t("extract"), c.temp_extract_air)}${box(inn, 122, CORAL, this._t("supply"), c.temp_supply_air)}
       <text class="st" x="340" y="205" text-anchor="middle">${this._t("exchanger")}</text></svg>`;
@@ -206,19 +206,22 @@ export class SectionsMethods {
     const air = (pts, stroke, on, dim) => { const p = this._rpath(P(pts));
       return `<g ${dim ? 'class="dim"' : ""}><path class="duct" d="${p}" stroke="${stroke}"/><path class="core" d="${p}" stroke="${stroke}"/><path class="dots ${on ? "go" : ""}" d="${p}" stroke="${stroke}"/></g>`; };
     const refr = (pts, col, on) => { const p = this._rpath(P(pts), 14);
-      return `<path class="duct" d="${p}" stroke="${col}"/><path class="refr ${on ? "rgo" : ""}" d="${p}" stroke="${col}"/>`; };
+      return `<path class="pipe" d="${p}" stroke="${col}"/><path class="refr ${on ? "rgo" : ""}" d="${p}" stroke="${col}"/>`; };
     const stops = (a) => a.map(([o, col]) => `<stop offset="${o}" stop-color="${col}"/>`).join("");
-    const pill = (cx, cy, label, id) => { const col = tone(id);
-      return this._lk(id, `<rect x="${X(cx) - 42}" y="${cy - 22}" width="84" height="44" rx="11" fill="color-mix(in srgb, ${col} 13%, var(--card-background-color))" stroke="color-mix(in srgb, ${col} 55%, transparent)"/>
-        <text class="st nh" x="${X(cx)}" y="${cy - 5}" text-anchor="middle">${label}</text><text class="sh" x="${X(cx)}" y="${cy + 14}" text-anchor="middle">${T(id) || "–"}</text>`, "g"); };
-    const coil = (cx, col, label, id) => this._lk(id, `<rect x="${X(cx) - 8}" y="123" width="16" height="44" rx="5" fill="color-mix(in srgb, ${col} 28%, var(--card-background-color))" stroke="${col}" stroke-width="1.3"/>
+    const pill = (cx, cy, label, id) => { const col = tone(id), x = X(cx) - 44;
+      return this._lk(id, `<rect class="lift" x="${x}" y="${cy - 25}" width="88" height="50" rx="15" fill="var(--card-background-color)"/>
+      <rect x="${x}" y="${cy - 25}" width="88" height="50" rx="15" fill="color-mix(in srgb, ${col} 11%, transparent)" stroke="color-mix(in srgb, ${col} 45%, transparent)"/>
+      <text class="lb" x="${X(cx)}" y="${cy - 7}" text-anchor="middle">${label}</text><text class="vl" x="${X(cx)}" y="${cy + 15}" text-anchor="middle">${T(id) || "–"}</text>`, "g"); };
+    // Coils are drawn as finned registers.
+    const coil = (cx, col, label, id) => this._lk(id, `<rect x="${X(cx) - 10}" y="121" width="20" height="48" rx="7" fill="color-mix(in srgb, ${col} 22%, var(--card-background-color))" stroke="${col}" stroke-width="1.4"/>
+      <path d="${[129, 137, 145, 153, 161].map((y) => `M${X(cx) - 6} ${y}h12`).join("")}" stroke="${col}" stroke-width="1.2" stroke-linecap="round" opacity=".65"/>
       <text class="st" x="${X(cx)}" y="112" text-anchor="middle">${label}${T(id) ? " " + T(id) : ""}</text>`, "g");
     // Both fans sit upstream of the exchanger (fresh-air fan after the preheater, extract fan in the extract stream).
     const fan = (cx, rp, id) => {
       const sp = rp ? Math.max(0.35, 1.5 - rp / 1600) : 1;
-      const blades = [0, 120, 240].map((a) => `<path transform="rotate(${a})" d="M0 0C5 -2 11 -7 8 -13C3 -13 -2 -7 0 0Z" fill="var(--secondary-text-color)"/>`).join("");
-      return this._lk(id, `<circle cx="${X(cx)}" cy="75" r="17" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="1.5"/>
-        <g transform="translate(${X(cx)} 75)"><g class="${run && rp ? "rot" : ""}" style="--fan:${sp.toFixed(2)}s">${blades}</g><circle r="2.6" fill="var(--card-background-color)" stroke="var(--secondary-text-color)"/></g>
+      const blades = [0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 -3C5 -4 9 -9 6 -14C1 -14 -3 -9 0 -3Z" fill="var(--secondary-text-color)"/>`).join("");
+      return this._lk(id, `<circle class="lift" cx="${X(cx)}" cy="75" r="19" fill="var(--card-background-color)" stroke="var(--pbd)"/>
+        <g transform="translate(${X(cx)} 75)"><g class="${run && rp ? "rot" : ""}" style="--fan:${sp.toFixed(2)}s">${blades}</g><circle r="3.4" fill="var(--card-background-color)" stroke="var(--secondary-text-color)" stroke-width="1.4"/></g>
         <text class="st" x="${X(cx)}" y="48" text-anchor="middle">${rp === null ? "" : rp.toLocaleString(this._hass.language) + " rpm"}</text>`, "g"); };
     const probe = (cx, cy, ty, txt, id, col) => T(id) ? this._lk(id, `<circle cx="${X(cx)}" cy="${cy}" r="4" fill="${col}" stroke="var(--card-background-color)" stroke-width="1.8"/>
       <text class="st" x="${X(cx)}" y="${ty}" text-anchor="middle">${txt} ${T(id)}</text>`, "g") : "";
@@ -233,7 +236,7 @@ export class SectionsMethods {
     const phValve = [[243, 216], [257, 228], [257, 216], [243, 228]].map(([x, y]) => `${X(x)},${y}`).join(" ");
     const phFeed = hasPh
       ? `<g class="phf ${phOn ? "on" : ""}"><title>${phTip} ${this._t("tip_ph_line")}</title>
-         ${phOn ? `<path class="duct" d="${phPath}" stroke="${CORAL}"/><path class="refr rgo" d="${phPath}" stroke="${CORAL}"/>` : `<path class="refr" d="${phPath}" stroke="${phCol}" opacity=".45"/>`}
+         ${phOn ? `<path class="pipe" d="${phPath}" stroke="${CORAL}"/><path class="refr rgo" d="${phPath}" stroke="${CORAL}"/>` : `<path class="refr" d="${phPath}" stroke="${phCol}" opacity=".45"/>`}
          <polygon points="${phValve}" fill="var(--card-background-color)" stroke="${phCol}" stroke-width="1.3" stroke-linejoin="round" ${phOn ? "" : 'opacity=".7"'}/></g>` : "";
     const preheat = hasPh
       ? `<g><title>${phTip}</title>
@@ -241,9 +244,9 @@ export class SectionsMethods {
          <path d="M${X(150) - 4} 66L${X(150) + 4} 71L${X(150) - 4} 76L${X(150) + 4} 81" fill="none" stroke="${phCol}" stroke-width="1.2" ${phOn ? "" : 'opacity=".7"'}/>
          ${phOn && phRise !== null ? `<text class="st" x="${X(158)}" y="54" text-anchor="middle" style="fill:${CORAL}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
     const WARMISH = `color-mix(in srgb, ${CORAL} 55%, ${BLUE})`;
-    const freshN = [[92, 75], [303, 75], [340, 110], [377, 145], [588, 145]];
+    const freshN = [[92, 75], [292, 75], [388, 145], [588, 145]];
     const fresh = bypass ? [[92, 75], [250, 75], [250, 48], [430, 48], [430, 145], [588, 145]] : freshN;
-    const exh = [[588, 75], [377, 75], [340, 110], [303, 145], [92, 145]];
+    const exh = [[588, 75], [388, 75], [292, 145], [92, 145]];
     const gF = bypass ? [[0, BLUE], [1, BLUE]] : cool ? [[0, CORAL], [0.4, CORAL], [0.6, BLUE], [1, BLUE]] : hp ? [[0, BLUE], [0.4, BLUE], [0.6, CORAL], [1, CORAL]] : [[0, BLUE], [0.4, BLUE], [0.6, WARMISH], [1, WARMISH]]; // heat pump off: only the exchanger warms the air
     const gE = bypass ? [[0, CORAL], [1, CORAL]] : cool ? [[0, BLUE], [0.4, BLUE], [0.6, CORAL], [1, CORAL]] : [[0, CORAL], [0.4, CORAL], [0.6, BLUE], [1, BLUE]];
     const spdA = run && rpmS ? Math.max(0.6, 2.2 - rpmS / 1100) : 1.2;
@@ -254,32 +257,39 @@ export class SectionsMethods {
       : refr([[366, 245], [500, 245], [500, 169]], hc, hp) + refr([[480, 169], [480, 305], [354, 305]], hc, hp) + refr([[326, 305], [200, 305], [200, 169]], cc, hp) + refr([[180, 169], [180, 245], [314, 245]], cc, hp);
     const ring = hp ? (cool ? BLUE : CORAL) : IDLE, circ = 2 * Math.PI * 31, frac = Math.min(1, (rpm || 0) / (this._config.max_compressor_rpm || 6000));
     const outdoor = T(this._outdoorId());
-    const hx = [[340, 40], [410, 110], [340, 180], [270, 110]].map(([x, y]) => `${X(x)},${y}`).join(" ");
+    // Cross-counterflow core: hexagon with plates, the recovery rate as a ring in its middle.
+    const hex = (k) => [[340, 40], [406, 70], [406, 150], [340, 180], [274, 150], [274, 70]].map(([x, y]) => `${X(340 + (x - 340) * k)},${110 + (y - 110) * k}`).join(" ");
+    const plates = [78, 86, 94, 102, 110, 118, 126, 134, 142].map((y) => `M${X(283)} ${y}L${X(397)} ${y}`).join("");
+    const effArc = eff !== null && run && !bypass && !defrost ? Math.max(0, Math.min(1, eff / 100)) : 0, effCirc = 2 * Math.PI * 27;
     const svg = `<svg width="100%" viewBox="0 0 680 340" role="img" aria-label="${this._t("schema")}" class="sch ${run ? "" : "off"}" style="--spd:${spdA.toFixed(2)}s;--rsp:${spdR.toFixed(2)}s">
       <defs>
         <linearGradient id="gF" gradientUnits="userSpaceOnUse" x1="${X(92)}" y1="0" x2="${X(588)}" y2="0">${stops(gF)}</linearGradient>
         <linearGradient id="gE" gradientUnits="userSpaceOnUse" x1="${X(588)}" y1="0" x2="${X(92)}" y2="0">${stops(gE)}</linearGradient>
-        <linearGradient id="gX" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BLUE}" stop-opacity=".16"/><stop offset=".5" stop-color="${BLUE}" stop-opacity="0"/><stop offset="1" stop-color="${CORAL}" stop-opacity=".16"/></linearGradient>
+        <linearGradient id="gX" gradientUnits="userSpaceOnUse" x1="${X(274)}" y1="0" x2="${X(406)}" y2="0"><stop offset="0" stop-color="${BLUE}" stop-opacity=".22"/><stop offset=".5" stop-color="${BLUE}" stop-opacity=".03"/><stop offset=".5" stop-color="${CORAL}" stop-opacity=".03"/><stop offset="1" stop-color="${CORAL}" stop-opacity=".22"/></linearGradient>
+        <radialGradient id="gK"><stop offset=".55" stop-color="${ring}" stop-opacity=".3"/><stop offset="1" stop-color="${ring}" stop-opacity="0"/></radialGradient>
       </defs>
-      <rect x="100" y="14" width="480" height="312" rx="22" fill="var(--secondary-background-color)" stroke="var(--pbd)" stroke-dasharray="3 5" stroke-linecap="round"/>
+      <rect x="100" y="12" width="480" height="316" rx="28" fill="var(--secondary-background-color)" stroke="var(--pbd)" stroke-opacity=".6"/>
       <g><title>${this._t(defrost ? "tip_defrost" : "tip_hx", eff === null ? "–" : eff + " %", DEFROST_MAX_FRESH)}</title>
-        <polygon points="${hx}" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="1.5" stroke-linejoin="round"/><polygon points="${hx}" fill="url(#gX)" stroke-linejoin="round"/></g>
+        <polygon class="lift" points="${hex(1)}" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="1.5" stroke-linejoin="round"/>
+        <polygon points="${hex(1)}" fill="url(#gX)"/><path d="${plates}" stroke="var(--pbd)" opacity=".55"/>
+        <polygon points="${hex(0.9)}" fill="none" stroke="var(--pbd)" stroke-opacity=".5" stroke-linejoin="round"/></g>
       ${air(freshN, "url(#gF)", run && !bypass, bypass)}${air(exh, "url(#gE)", run)}${bypass ? air(fresh, "url(#gF)", run) : ""}
       <g opacity="${hp ? 1 : 0.35}">${loop}</g>
       ${phFeed}
-      <polygon points="${[[354, 305], [340, 296], [326, 305], [340, 314]].map(([x, y]) => `${X(x)},${y}`).join(" ")}" fill="var(--card-background-color)" stroke="${hp ? ring : IDLE}" stroke-width="1.5" stroke-linejoin="round"/>
+      <polygon points="${[[327, 297], [353, 313], [353, 297], [327, 313]].map(([x, y]) => `${X(x)},${y}`).join(" ")}" fill="var(--card-background-color)" stroke="${hp ? ring : IDLE}" stroke-width="1.6" stroke-linejoin="round"/>
       ${cool ? coil(190, CORAL, this._t("cond_s"), c.temp_condenser) + coil(490, BLUE, this._t("evap_s"), c.temp_evaporator)
         : coil(190, hp ? BLUE : MILD, this._t("evap_s"), c.temp_evaporator) + coil(490, hp ? CORAL : MILD, this._t("cond_s"), c.temp_condenser)}
       ${preheat}${fan(215, rpmS, c.fan_speed_supply)}${fan(500, rpmE, c.fan_speed_extract)}
-      ${probe(190, 75, 32, this._t("post_preheat_s"), c.temp_post_preheat, BLUE)}${probe(cool ? 428 : 252, 145, 166, this._t("pre_evap_s"), c.temp_pre_evaporator, BLUE)}${probe(cool ? 252 : 428, 145, 166, this._t("pre_cond_s"), c.temp_pre_condenser, CORAL)}
-      ${this._lk(c.heat_recovery, `<circle cx="${X(340)}" cy="110" r="23" fill="var(--card-background-color)" stroke="var(--pbd)"/>
-      <text class="sh" x="${X(340)}" y="110" text-anchor="middle" style="font-size:14px">${bypass ? this._t("bypass_short") : defrost ? this._t("defrost_short") : eff !== null && run ? eff + " %" : "–"}</text>
-      <text class="st nh" x="${X(340)}" y="124" text-anchor="middle" style="font-size:10px">${bypass ? this._t(kind === "active" ? "active_s" : "open_s") : defrost ? "" : this._t("wrg_s")}</text>`, "g")}
+      ${probe(190, 75, 32, this._t("post_preheat_s"), c.temp_post_preheat, BLUE)}${probe(cool ? 432 : 248, 145, 172, this._t("pre_evap_s"), c.temp_pre_evaporator, BLUE)}${probe(cool ? 248 : 432, 145, 172, this._t("pre_cond_s"), c.temp_pre_condenser, CORAL)}
+      ${this._lk(c.heat_recovery, `<circle class="lift" cx="${X(340)}" cy="110" r="27" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="3"/>
+      ${effArc ? `<circle cx="${X(340)}" cy="110" r="27" fill="none" stroke="${GREEN}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(effCirc * effArc).toFixed(1)} ${effCirc.toFixed(1)}" transform="rotate(-90 ${X(340)} 110)"/>` : ""}
+      <text class="sh" x="${X(340)}" y="${bypass || defrost ? 111 : 112}" text-anchor="middle" style="font-size:${bypass || defrost ? 13 : 16}px;font-weight:600">${bypass ? this._t("bypass_short") : defrost ? this._t("defrost_short") : eff !== null && run ? eff + " %" : "–"}</text>
+      <text class="st nh" x="${X(340)}" y="125" text-anchor="middle" style="font-size:10px">${bypass ? this._t(kind === "active" ? "active_s" : "open_s") : defrost ? "" : this._t("wrg_s")}</text>`, "g")}
       <text class="st" x="${X(340)}" y="198" text-anchor="middle">${this._t("exchanger")}</text>
       <g class="hot" data-act="${this._isPanel ? "tab" : "more"}" data-v="${esc(this._isPanel ? "diag" : c.compressor_speed)}" role="button" tabindex="0" aria-label="${this._t("tip_comp")}"><title>${this._t("tip_comp")}</title>
-        ${hp ? `<circle class="ripple" cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="2"/>` : ""}
-        <circle cx="${X(340)}" cy="245" r="31" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="3.5"/>
-        ${hp && frac > 0 ? `<circle cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${X(340)} 245)"/>` : ""}
+        ${hp ? `<circle cx="${X(340)}" cy="245" r="48" fill="url(#gK)"/><circle class="ripple" cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="2"/>` : ""}
+        <circle class="lift" cx="${X(340)}" cy="245" r="31" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="5"/>
+        ${hp && frac > 0 ? `<circle cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${X(340)} 245)"/>` : ""}
         <text class="sh" x="${X(340)}" y="243" text-anchor="middle">${!hp ? this._t("off_s") : rpm === null ? "–" : rpm.toLocaleString(this._hass.language)}</text>${hp ? `<text class="st nh" x="${X(340)}" y="258" text-anchor="middle">rpm</text>` : ""}</g>
       ${this._lk(c.temp_compressor, `<text class="st" x="${X(340)}" y="291" text-anchor="middle">${this._t("compressor")}${T(c.temp_compressor) ? " " + T(c.temp_compressor) : ""}</text>`, "g")}
       ${pill(48, 75, this._t("fresh"), c.temp_fresh_air)}${pill(48, 145, this._t("exhaust"), c.temp_exhaust_air)}
