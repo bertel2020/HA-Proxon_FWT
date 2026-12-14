@@ -2,7 +2,7 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
-## Unreleased
+## 2.6.7 – 2026-12-14
 
 **Changed**
 - **Unit diagram redesigned:** The heat exchanger is a hexagon with plates, with the recovery rate as a ring inside it. Larger temperature tiles, finned coils, new fans and valves, pipes drawn as tubes. The simple "air paths" view uses the same hexagon.

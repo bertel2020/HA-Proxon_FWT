@@ -2,7 +2,7 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
-## Unveröffentlicht
+## 2.6.7 – 2026-12-14
 
 **Geändert**
 - **Anlagenschema neu gestaltet:** Der Wärmetauscher ist ein Sechseck mit Lamellen, die Rückwärmzahl sitzt darin als Ring. Größere Temperaturkacheln, Register mit Lamellen, neue Ventilatoren und Ventile, Leitungen als Rohre. Die einfache Ansicht „Luftwege“ nutzt dieselbe Sechseckform.
