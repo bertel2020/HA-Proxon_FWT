@@ -2,6 +2,7 @@
 // beside it. Side panel only. UI state: this._tab === "settings" and this._setPage (null: nothing chosen).
 import { BAD, esc } from "./constants.js";
 import { lineIcon } from "./icons.js";
+import { MODES, SCHEMES, isDark, tokens } from "./theme.js";
 
 const REPO = "https://github.com/bertel2020/HA-Proxon_FWT";
 const INTEGRATION = "/config/integrations/integration/proxon_modbus";
@@ -52,6 +53,7 @@ export class SettingsMethods {
       const pv = d.twwp.some((t) => this._twCfg(t).pv_power);
       out.push(page("warm", "unit", !ctl.length || (!loaded && !dry) ? "–" : this._t(dry ? "set_l_tw_obs" : pv ? "set_l_tw_pv" : "set_l_tw_temp"), dry ? this._t("tw_dry") : ""));
     }
+    out.push(page("look", "panel", `${this._t(`look_${this._look.scheme}`)} · ${this._t(`look_${this._look.mode}`)}`));
     out.push(page("help", "panel", this._t("set_l_version", esc(this._opt("version", "–")))));
     return out;
   }
@@ -73,6 +75,7 @@ export class SettingsMethods {
 
   // A page of options: what is set now, and the way to the integration where it is changed.
   _setContent(d, p) {
+    if (p.id === "look") return this._setAppearance();
     if (p.id === "connection") return this._setConnection(p);
     if (p.id === "rooms") return this._setRooms(d);
     if (p.id === "ventilation") return this._setVentilation(d.central);
@@ -150,6 +153,15 @@ export class SettingsMethods {
       return this._setCard(t.name, [[this._t("tw_reg"), how], ...TWWP_VALUES.map(([k, label]) => [this._t(label), this._setEntity(cfg[k], loaded)])],
         i === d.twwp.length - 1 ? this._setChange() : "");
     }).join("");
+  }
+
+  // Colour scheme and light/dark of the side panel: applied at once, kept for the Home Assistant user.
+  _setAppearance() {
+    const dark = isDark(this._look, this._hass.themes?.darkMode);
+    const choice = (kind, values, dot = () => "") => `<div class="setpick"><span id="look-${kind}">${this._t(`look_${kind}_title`)}</span><div class="picks" role="group" aria-labelledby="look-${kind}">${values
+      .map((v) => `<button type="button" class="pick${this._look[kind] === v ? " a" : ""}" aria-pressed="${this._look[kind] === v}" data-act="look" data-v="${kind}|${v}">${dot(v)}${this._t(`look_${v}`)}</button>`).join("")}</div></div>`;
+    const dot = (scheme) => `<i class="swatch" style="background:${tokens({ ...this._look, scheme }, dark)["--primary-color"]}"></i>`;
+    return `<ha-card class="setcard">${choice("scheme", Object.keys(SCHEMES), dot)}${choice("mode", MODES)}<p class="setnote">${this._t("look_note")}</p></ha-card>`;
   }
 
   _setHelp() {

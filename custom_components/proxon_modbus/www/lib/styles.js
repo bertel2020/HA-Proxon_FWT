@@ -118,6 +118,7 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
   background: var(--secondary-background-color); color: var(--secondary-text-color); display: inline-flex; gap: 4px; align-items: center; }
 .vbtn ha-icon { --mdc-icon-size: 16px; }
 .vbtn.a { background: color-mix(in srgb, var(--primary-color) 72%, #000); color: var(--text-primary-color, #fff); }
+:where(.panel) .vbtn.a { background: var(--primary-color); color: var(--pp-on-accent, #fff); }
 .det { margin-top: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
 .dtop { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .dtop .cur { flex: 1; min-width: 150px; font-size: 32px; font-weight: 500; line-height: 1.1; }
@@ -361,6 +362,8 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .panel .badge { position: absolute; top: 2px; left: 55%; }
 }
 :host([narrow]) .menu { display: inline-flex; }
+/* the panel paints its own ground, in the chosen scheme */
+:host(proxon-fwt-panel) { min-height: 100vh; min-height: 100dvh; background: var(--primary-background-color); }
 /* Panel only (the dashboard card has no .panel wrapper): flat surfaces with quiet section titles instead of framed cards with framed tiles inside. */
 .panel ha-card { border: 0; border-radius: 12px; padding: 14px 18px 16px; }
 .panel .h { font-size: 14px; color: var(--secondary-text-color); padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--divider-color); }
@@ -529,7 +532,16 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .setitem { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--primary-text-color); text-align: left; cursor: pointer; }
 .panel .setitem:hover { background: var(--secondary-background-color); }
 .panel .setitem:focus-visible { outline-offset: -2px; }
-.panel .setitem.a { background: color-mix(in srgb, var(--primary-color) 72%, #000); color: #fff; font-weight: 500; }
+.panel .setitem.a { background: var(--primary-color); color: var(--pp-on-accent, #fff); font-weight: 500; }
+.panel .setitem.a:focus-visible { outline-color: var(--pp-on-accent, #fff); }
+/* Appearance: the choices as buttons, the chosen one filled with the accent. */
+.panel .setpick + .setpick { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider-color); }
+.panel .setpick > span { display: block; margin-bottom: 8px; font-size: 14px; color: var(--secondary-text-color); }
+.panel .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel .pick { font: inherit; font-size: 14px; font-weight: 500; display: inline-flex; flex: 1 1 110px; max-width: 180px; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--pbd); border-radius: 10px; background: none; color: var(--primary-text-color); cursor: pointer; }
+.panel .pick.a { background: var(--primary-color); border-color: var(--primary-color); color: var(--pp-on-accent, #fff); }
+.panel .swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.panel .pick.a .swatch { box-shadow: 0 0 0 2px var(--pp-on-accent, #fff); }
 .panel .sett { flex: 1; min-width: 0; }
 .panel .setname { display: block; overflow-wrap: anywhere; }
 .panel .setitem small, .panel .setitem .setchip, .panel .setitem[data-v] > .li, .panel .setback { display: none; }

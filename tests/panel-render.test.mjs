@@ -1934,7 +1934,7 @@ test("settings: gear, rows, back and the integration link; search finds the page
   delete globalThis.history; delete window.dispatchEvent;
 
   const entries = panel._palEntries(panel._d).filter((e) => e.act === "settings");
-  assert.deepEqual(entries.map((e) => e.v), ["connection", "rooms", "ventilation", "measures", "help"]);
+  assert.deepEqual(entries.map((e) => e.v), ["connection", "rooms", "ventilation", "measures", "look", "help"]);
   assert.ok(entries.every((e) => e.group === "pages" && e.searchOnly && e.id === `set-${e.v}`));
   panel._tab = "overview";
   panel._palRun(entries.at(-1));

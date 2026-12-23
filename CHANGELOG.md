@@ -5,6 +5,9 @@
 ## Unveröffentlicht
 
 **Geändert**
+- **Farbschemas (Panel):** Das Seitenpanel hat eigene Farbschemas statt der Farben des Home-Assistant-Themes.
+  - **Auswahl:** Ozean (Standard), Wald und Graphit, dazu „Wie HA“, Hell oder Dunkel unter „Einstellungen → Darstellung“.
+  - **Gespeichert:** je Home-Assistant-Benutzer. Die Dashboard-Karte folgt weiter dem Theme.
 - **Oberfläche neu:** Das Seitenpanel „Proxon FWT“ hat einen neuen Aufbau und eine neue Bedienung. Die Dashboard-Karte behält ihren Aufbau.
   - **Kopfzeile:** eine Zeile mit Zustand unter dem Namen (z. B. „Heizt · Eco Winter“), Reitern mit Linien-Icons sowie Lupe und Zahnrad am rechten Ende. In schmaleren Fenstern am Desktop stehen die Reiter in einer zweiten Zeile, am Handy bleiben sie als Leiste am unteren Rand.
   - **Übersicht:** Kacheln für Wärmepumpe, Rückwärmzahl, Räume, Warmwasser und Gerätefilter, jede führt zu ihrer Ansicht. „Auffälligkeiten“ zeigt höchstens drei Hinweise und darunter Systemfehler und Filter als Chips. Die Hinweise sind damit aus „Diagnose“ hierher gezogen; die Zahl der Warnungen und Fehler steht jetzt am Reiter, zu dem sie führen. Die Karte „Betrieb“ ist ruhiger.

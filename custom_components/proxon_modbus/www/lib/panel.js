@@ -5,6 +5,7 @@ import { SettingsMethods } from "./settings.js";
 import { lineIcon } from "./icons.js";
 import { TEXT } from "./text.js";
 import { searchPalette, paletteMove, renderPalette } from "./palette.js";
+import { LOOK_KEY, applyLook, cleanLook } from "./theme.js";
 
 export class ProxonFwtPanel extends ProxonFwtBase {
   get _isPanel() {
@@ -17,9 +18,56 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000 };
     this._setPage = null; // the chosen settings page
     this._pal = null; // the open search: { q, sel, id (of the chosen entry), back (where the focus was) }
+    let cached;
+    try { cached = JSON.parse(localStorage.getItem(LOOK_KEY)); } catch (e) { /* ignore */ }
+    this._look = cleanLook(cached); // colour scheme and light/dark
     this.shadowRoot.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "pal-q") this._palSearch(ev.target.value); });
     // a mouse press on the results must not take the focus out of the search field
     this.shadowRoot.addEventListener("mousedown", (ev) => this._palMouseDown(ev));
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    super.hass = hass;
+    this._paintLook();
+    if (first) this._loadLook();
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  // ---- colour scheme ----------------------------------------------------
+
+  _paintLook() {
+    const dark = this._hass?.themes?.darkMode;
+    const key = `${this._look.scheme}|${this._look.mode}|${dark}`;
+    if (key === this._lookKey) return;
+    this._lookKey = key;
+    applyLook(this, this._look, dark);
+  }
+
+  // The choice of the Home Assistant user, so that it holds on every device; the browser's copy shows until it is read.
+  async _loadLook() {
+    let value;
+    try { value = (await this._hass.callWS({ type: "frontend/get_user_data", key: LOOK_KEY }))?.value; } catch (e) { return; }
+    if (!value || this._lookChosen) return; // chosen here in the meantime
+    this._setLookValue(cleanLook(value));
+  }
+
+  _setLookValue(look) {
+    this._look = look;
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch (e) { /* ignore */ }
+    this._paintLook();
+    this._sig = ""; this._update();
+  }
+
+  // "scheme|forest" or "mode|dark" from the settings page.
+  _chooseLook(choice) {
+    const [kind, value] = String(choice).split("|");
+    this._lookChosen = true;
+    this._setLookValue(cleanLook({ ...this._look, [kind]: value }));
+    this._hass.callWS({ type: "frontend/set_user_data", key: LOOK_KEY, value: this._look }).catch(() => {});
   }
 
   connectedCallback() {
@@ -175,6 +223,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       case "palrun": this._palPick(Number(el.dataset.pal)); break;
       case "settings": this._openSettings(el.dataset.v); break;
       case "setback": this._closeSettingsPage(); break;
+      case "look": this._chooseLook(el.dataset.v); break;
       case "integration": this._openIntegration(); break;
       default: super._click(ev);
     }

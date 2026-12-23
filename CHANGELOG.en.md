@@ -5,6 +5,9 @@
 ## Unreleased
 
 **Changed**
+- **Colour schemes (panel):** The side panel has colour schemes of its own instead of the colours of the Home Assistant theme.
+  - **Choice:** Ocean (default), Forest and Graphite, plus “Like HA”, light or dark under “Settings → Appearance”.
+  - **Stored:** per Home Assistant user. The dashboard card still follows the theme.
 - **New interface:** The "Proxon FWT" side panel has a new layout and new controls. The dashboard card keeps its layout.
   - **Header:** one row with the state below the name (e.g. "Heating · Eco Winter"), tabs with line icons, and a magnifier and gear at the right end. In narrower desktop windows the tabs move to a second row; on phones they stay as a bar at the bottom.
   - **Overview:** tiles for heat pump, heat recovery, rooms, hot water and device filter, each leading to its view. "Needs attention" shows at most three hints, with system error and filters as chips below. The hints moved here from "Diagnostics"; the number of warnings and errors now sits on the tab they lead to. The "Operation" card is calmer.

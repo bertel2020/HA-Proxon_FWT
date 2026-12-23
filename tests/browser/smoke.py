@@ -57,7 +57,11 @@ def main() -> int:
 
         # settings: the gear opens the default page beside the sidebar, a row opens its page
         js("root.querySelector('.hbtn[data-act=settings]').click(); await new Promise(r => setTimeout(r, 200));")
-        check(js("return root.querySelectorAll('.setnav .setitem').length") == 7, "the sidebar has six pages and the integration link")
+        check(js("return root.querySelectorAll('.setnav .setitem').length") == 8, "the sidebar has seven pages and the integration link")
+        # appearance: a scheme and light/dark colour the panel at once
+        js("root.querySelector('.setitem[data-v=look]').click(); await new Promise(r => setTimeout(r, 200));")
+        js("root.querySelector('.pick[data-v=\\'scheme|forest\\']').click(); root.querySelector('.pick[data-v=\\'mode|dark\\']').click(); await new Promise(r => setTimeout(r, 200));")
+        check(js("return el.style.getPropertyValue('--primary-color') === '#5fd0be' && el.style.colorScheme === 'dark'"), "the chosen scheme and dark mode colour the panel")
         js("root.querySelector('.setitem[data-v=help]').click(); await new Promise(r => setTimeout(r, 200));")
         check(js("return !!root.querySelector('.helphead') && root.querySelectorAll('.helpbtns a').length === 4"), "help and info has the head card and the support buttons")
 

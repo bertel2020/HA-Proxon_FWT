@@ -284,3 +284,13 @@ test("palette: markup in labels, values and the query is masked; the chosen opti
   const none = renderPalette([], { t, query: "zz", sel: 0 });
   assert.ok(!none.includes("aria-activedescendant") && none.includes("pal_none zz"));
 });
+
+test("colour schemes: unknown choices fall back, the mode follows Home Assistant unless chosen", async () => {
+  const { cleanLook, isDark, tokens, SCHEMES } = await import(new URL("lib/theme.js", WWW).href);
+  assert.deepEqual(cleanLook({ scheme: "pink", mode: "neon" }), { scheme: "ocean", mode: "auto" });
+  assert.equal(isDark({ mode: "auto" }, true), true);
+  assert.equal(isDark({ mode: "light" }, true), false);
+  for (const scheme of Object.keys(SCHEMES)) {
+    for (const dark of [false, true]) assert.ok(Object.values(tokens({ scheme }, dark)).every(Boolean));
+  }
+});
