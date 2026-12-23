@@ -67,10 +67,10 @@ export class SettingsMethods {
     const group = (id, rows) => `<section class="setgrp"><h3>${this._t(`set_group_${id}`)}</h3>${rows}</section>`;
     const of = (id) => pages.filter((p) => p.group === id).map(item).join("");
     const integration = `<a class="setitem" href="${INTEGRATION}" target="_blank" rel="noopener"><span class="sett"><span class="setname">${this._t("set_integration")}</span></span>${lineIcon("external")}</a>`;
-    return `<div class="settings" data-open="${chosen ? 1 : 0}"><h2 class="sethead">${this._t("settings")}</h2>
+    return `<div class="settings" data-open="${chosen ? 1 : 0}">
       <nav class="setnav" aria-label="${this._t("settings")}">${group("unit", of("unit"))}${this._noAdmin() ? "" : group("ha", integration)}${group("panel", of("panel"))}</nav>
       <div class="setbody"><button class="setback" data-act="setback">${lineIcon("back")}${this._t("settings")}</button>
-        <h2 class="settitle">${shown.label}</h2>${shown.id === "help" ? this._setHelp() : this._setContent(d, shown)}</div></div>`;
+        ${shown.id === "help" ? "" : `<h2 class="settitle">${shown.label}</h2>`}${shown.id === "help" ? this._setHelp() : this._setContent(d, shown)}</div></div>`;
   }
 
   // A page of options: what is set now, and the way to the integration where it is changed.

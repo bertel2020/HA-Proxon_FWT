@@ -5,6 +5,8 @@
 ## Unreleased
 
 **Changed**
+- **Settings (panel):** The “Settings” heading above the sidebar and “Help and info” above the head card are gone.
+- **System diagram (panel and card):** The device filter sits at the start of the fresh and extract air, with the days left and warning colours when it is due. The preheater now sits behind the supply fan.
 - **Colour schemes (panel):** The side panel has colour schemes of its own instead of the colours of the Home Assistant theme.
   - **Choice:** Ocean (default), Forest and Graphite, plus “Like HA”, light or dark under “Settings → Appearance”.
   - **Stored:** per Home Assistant user. The dashboard card still follows the theme.

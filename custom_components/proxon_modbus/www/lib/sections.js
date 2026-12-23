@@ -166,15 +166,15 @@ export class SectionsMethods {
     const coil = (cx, col, label, id) => this._lk(id, `<rect x="${X(cx) - 10}" y="121" width="20" height="48" rx="7" fill="color-mix(in srgb, ${col} 22%, var(--card-background-color))" stroke="${col}" stroke-width="1.4"/>
       <path d="${[129, 137, 145, 153, 161].map((y) => `M${X(cx) - 6} ${y}h12`).join("")}" stroke="${col}" stroke-width="1.2" stroke-linecap="round" opacity=".65"/>
       <text class="st" x="${X(cx)}" y="112" text-anchor="middle">${label}${T(id) ? " " + T(id) : ""}</text>`, "g");
-    // Both fans sit upstream of the exchanger (fresh-air fan after the preheater, extract fan in the extract stream).
+    // Both fans sit upstream of the exchanger: behind their filter, and on the fresh-air side ahead of the preheater.
     const fan = (cx, rp, id) => {
       const sp = rp ? Math.max(0.35, 1.5 - rp / 1600) : 1;
       const blades = [0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 -3C5 -4 9 -9 6 -14C1 -14 -3 -9 0 -3Z" fill="var(--secondary-text-color)"/>`).join("");
       return this._lk(id, `<circle class="lift" cx="${X(cx)}" cy="75" r="19" fill="var(--card-background-color)" stroke="var(--pbd)"/>
         <g transform="translate(${X(cx)} 75)"><g class="${run && rp ? "rot" : ""}" style="--fan:${sp.toFixed(2)}s">${blades}</g><circle r="3.4" fill="var(--card-background-color)" stroke="var(--secondary-text-color)" stroke-width="1.4"/></g>
         <text class="st" x="${X(cx)}" y="48" text-anchor="middle">${rp === null ? "" : rp.toLocaleString(this._hass.language) + " rpm"}</text>`, "g"); };
-    const probe = (cx, cy, ty, txt, id, col) => T(id) ? this._lk(id, `<circle cx="${X(cx)}" cy="${cy}" r="4" fill="${col}" stroke="var(--card-background-color)" stroke-width="1.8"/>
-      <text class="st" x="${X(cx)}" y="${ty}" text-anchor="middle">${txt} ${T(id)}</text>`, "g") : "";
+    const probe = (cx, cy, ty, txt, id, col, tx = cx) => T(id) ? this._lk(id, `<circle cx="${X(cx)}" cy="${cy}" r="4" fill="${col}" stroke="var(--card-background-color)" stroke-width="1.8"/>
+      <text class="st" x="${X(tx)}" y="${ty}" text-anchor="middle">${txt} ${T(id)}</text>`, "g") : "";
     // Preheater (heat pump, valve not readable): lit while the air after it is clearly warmer than the fresh air, otherwise idle.
     const phOn = this._preheatOn() && run;
     const phRise = this._preheatRise();
@@ -182,17 +182,37 @@ export class SectionsMethods {
     const hasPh = c.temp_post_preheat && this._ok(c.temp_post_preheat);
     const phTip = phRise === null ? this._t("tip_ph_unk") : this._t(phOn ? "tip_ph_on" : "tip_ph_off", phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 }));
     // Heat supply of the preheater, drawn from the compressor: where the unit really branches off is not known.
-    const phPath = this._rpath(P([[340, 222], [150, 222], [150, 89]]), 14);
-    const phValve = [[243, 216], [257, 228], [257, 216], [243, 228]].map(([x, y]) => `${X(x)},${y}`).join(" ");
+    const phPath = this._rpath(P([[340, 222], [226, 222], [226, 89]]), 14);
+    const phValve = [[261, 216], [275, 228], [275, 216], [261, 228]].map(([x, y]) => `${X(x)},${y}`).join(" ");
     const phFeed = hasPh
       ? `<g class="phf ${phOn ? "on" : ""}"><title>${phTip} ${this._t("tip_ph_line")}</title>
          ${phOn ? `<path class="pipe" d="${phPath}" stroke="${CORAL}"/><path class="refr rgo" d="${phPath}" stroke="${CORAL}"/>` : `<path class="refr" d="${phPath}" stroke="${phCol}" opacity=".45"/>`}
          <polygon points="${phValve}" fill="var(--card-background-color)" stroke="${phCol}" stroke-width="1.3" stroke-linejoin="round" ${phOn ? "" : 'opacity=".7"'}/></g>` : "";
     const preheat = hasPh
       ? `<g><title>${phTip}</title>
-         <rect x="${X(150) - 8}" y="61" width="16" height="28" rx="5" fill="color-mix(in srgb, ${phCol} ${phOn ? 25 : 8}%, var(--card-background-color))" stroke="${phCol}" stroke-width="${phOn ? 1.6 : 1.1}" ${phOn ? "" : 'stroke-dasharray="3 3" opacity=".7"'}/>
-         <path d="M${X(150) - 4} 66L${X(150) + 4} 71L${X(150) - 4} 76L${X(150) + 4} 81" fill="none" stroke="${phCol}" stroke-width="1.2" ${phOn ? "" : 'opacity=".7"'}/>
-         ${phOn && phRise !== null ? `<text class="st" x="${X(158)}" y="54" text-anchor="middle" style="fill:${ink(CORAL)}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
+         <rect x="${X(226) - 8}" y="61" width="16" height="28" rx="5" fill="color-mix(in srgb, ${phCol} ${phOn ? 25 : 8}%, var(--card-background-color))" stroke="${phCol}" stroke-width="${phOn ? 1.6 : 1.1}" ${phOn ? "" : 'stroke-dasharray="3 3" opacity=".7"'}/>
+         <path d="M${X(226) - 4} 66L${X(226) + 4} 71L${X(226) - 4} 76L${X(226) + 4} 81" fill="none" stroke="${phCol}" stroke-width="1.2" ${phOn ? "" : 'opacity=".7"'}/>
+         ${phOn && phRise !== null ? `<text class="st" x="${X(228)}" y="54" text-anchor="middle" style="fill:${ink(CORAL)}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
+    // Device filter at the start of both intakes; colour and short text follow the maintenance tile of the diagnostics.
+    const fi = this._filterInfo(c);
+    let filter = () => "";
+    if (this._ok(c.filter_device) || fi.known) {
+      const pct = fi.known ? (fi.age / fi.iv) * 100 : 0;
+      const shut = fi.due && fi.left !== null && fi.left <= 7, over = !fi.due && pct >= 100;
+      const change = fi.due || over, soon = !change && pct >= 90;
+      const col = shut || over ? "#db4437" : fi.due || soon ? "#f2a516" : GREEN;
+      const label = shut ? this._t("sch_f_left", String(fi.left)) : change ? this._t("sch_f_change") : fi.known ? this._t("sch_f_days", String(Math.max(0, Math.round(fi.iv - fi.age)))) : "";
+      const sub = fi.due && fi.left !== null ? this._t("f_shutdown", this._days(fi.left))
+        : change ? this._t("change_due") : fi.known ? this._t("f_age_text", String(Math.round(fi.age)), String(fi.iv), String(Math.max(0, Math.round(fi.iv - fi.age)))) : this._t("ok");
+      const tip = `${this._t("filter_device")}: ${sub}`;
+      const act = this._isPanel ? ["tab", "diag"] : ["more", this._ok(c.filter_device) ? c.filter_device : c.filter_age_days];
+      filter = (cx) => `<g class="hot" data-act="${act[0]}" data-v="${esc(act[1])}" role="button" tabindex="0" aria-label="${tip}"><title>${tip}</title>
+        <rect x="${X(cx) - 9}" y="56" width="18" height="38" rx="4" fill="var(--card-background-color)" stroke="${col}" stroke-width="${change ? 2.2 : 1.5}"/>
+        <rect ${change ? 'class="pulse"' : ""} x="${X(cx) - 9}" y="56" width="18" height="38" rx="4" fill="${col}" opacity=".18"/>
+        <path d="M${X(cx) - 4} 60l8 5l-8 5l8 5l-8 5l8 5l-8 5" fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/>
+        ${change ? `<circle cx="${X(cx) + 9}" cy="56" r="8" fill="${col}"/><text class="nh" x="${X(cx) + 9}" y="60" text-anchor="middle" style="fill:#fff;font-weight:700">!</text>` : ""}
+        <text class="st" x="${X(cx)}" y="108" text-anchor="middle" ${change || soon ? `style="font-weight:600;fill:${ink(col)}"` : ""}>${label}</text></g>`;
+    }
     const WARMISH = `color-mix(in srgb, ${CORAL} 55%, ${BLUE})`;
     const freshN = [[92, 75], [292, 75], [388, 145], [588, 145]];
     // The bypass takes the extract air around the exchanger (approval Z-51.3-342); the fresh air always runs through it.
@@ -230,8 +250,10 @@ export class SectionsMethods {
       <polygon points="${[[327, 297], [353, 313], [353, 297], [327, 313]].map(([x, y]) => `${X(x)},${y}`).join(" ")}" fill="var(--card-background-color)" stroke="${hp ? ring : IDLE}" stroke-width="1.6" stroke-linejoin="round"/>
       ${cool ? coil(190, CORAL, this._t("cond_s"), c.temp_condenser) + coil(490, BLUE, this._t("evap_s"), c.temp_evaporator)
         : coil(190, hp ? BLUE : MILD, this._t("evap_s"), c.temp_evaporator) + coil(490, hp ? CORAL : MILD, this._t("cond_s"), c.temp_condenser)}
-      ${preheat}${fan(215, rpmS, c.fan_speed_supply)}${fan(500, rpmE, c.fan_speed_extract)}
-      ${probe(190, 75, 32, this._t("post_preheat_s"), c.temp_post_preheat, BLUE)}${probe(cool ? 432 : 248, 145, 172, this._t("pre_evap_s"), c.temp_pre_evaporator, BLUE)}${probe(cool ? 248 : 432, 145, 172, this._t("pre_cond_s"), c.temp_pre_condenser, CORAL)}
+      ${filter(120)}${filter(559)}${fan(170, rpmS, c.fan_speed_supply)}${preheat}${fan(500, rpmE, c.fan_speed_extract)}
+      ${probe(256, 75, 32, this._t("post_preheat_s"), c.temp_post_preheat, BLUE)}${cool
+        ? probe(432, 145, 172, this._t("pre_evap_s"), c.temp_pre_evaporator, BLUE) + probe(260, 145, 174, this._t("pre_cond_s"), c.temp_pre_condenser, CORAL, 267)
+        : probe(260, 145, 174, this._t("pre_evap_s"), c.temp_pre_evaporator, BLUE, 267) + probe(432, 145, 172, this._t("pre_cond_s"), c.temp_pre_condenser, CORAL)}
       ${this._lk(c.heat_recovery, `<circle class="lift" cx="${X(340)}" cy="110" r="27" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="3"/>
       ${effArc ? `<circle cx="${X(340)}" cy="110" r="27" fill="none" stroke="${GREEN}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(effCirc * effArc).toFixed(1)} ${effCirc.toFixed(1)}" transform="rotate(-90 ${X(340)} 110)"/>` : ""}
       <text class="sh" x="${X(340)}" y="${bypass || defrost ? 111 : 112}" text-anchor="middle" style="font-size:${bypass || defrost ? 13 : 16}px;font-weight:600">${bypass ? this._t("bypass_short") : defrost ? this._t("defrost_short") : eff !== null && run ? eff + " %" : "–"}</text>

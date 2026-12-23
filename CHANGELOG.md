@@ -5,6 +5,8 @@
 ## Unveröffentlicht
 
 **Geändert**
+- **Einstellungen (Panel):** Die Überschrift „Einstellungen“ über der Seitenleiste und „Hilfe und Info“ über der Kopfkarte entfallen.
+- **Anlagenschema (Panel und Karte):** Der Gerätefilter steht am Anfang von Frisch- und Abluft, mit Resttagen und Warnfarben, wenn er fällig wird. Die Vorwärmung sitzt jetzt hinter dem Zuluft-Lüfter.
 - **Farbschemas (Panel):** Das Seitenpanel hat eigene Farbschemas statt der Farben des Home-Assistant-Themes.
   - **Auswahl:** Ozean (Standard), Wald und Graphit, dazu „Wie HA“, Hell oder Dunkel unter „Einstellungen → Darstellung“.
   - **Gespeichert:** je Home-Assistant-Benutzer. Die Dashboard-Karte folgt weiter dem Theme.

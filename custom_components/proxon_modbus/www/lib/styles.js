@@ -147,6 +147,8 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .sch .go { animation: sflow var(--spd, 1.2s) linear infinite; }
 .sch .rgo { animation: smarsh var(--rsp, 1s) linear infinite; }
 .sch .rot { animation: sspin var(--fan, .7s) linear infinite; }
+.sch .pulse { animation: spulse 1.6s ease-in-out infinite; }
+@keyframes spulse { 50% { opacity: .05; } }
 .sch .ripple { transform-box: fill-box; transform-origin: center; animation: srip 2.4s ease-out infinite; }
 /* Offsets equal one full dash period (.1 + 14 and 7 + 5), so the loop restarts without a jump. */
 @keyframes sflow { to { stroke-dashoffset: -14.1; } }
@@ -155,7 +157,7 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 @keyframes srip { 0% { transform: scale(1); opacity: .45; } 100% { transform: scale(1.7); opacity: 0; } }
 .sch.off .go, .sch.off .rgo, .sch.off .rot, .sch.off .ripple { animation-play-state: paused; }
 .sch.off .ripple { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .sch .go, .sch .rgo, .sch .rot, .sch .ripple { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sch .go, .sch .rgo, .sch .rot, .sch .ripple, .sch .pulse { animation: none; } }
 svg text { fill: var(--primary-text-color); font-family: inherit; }
 svg .st { font-size: 13px; fill: var(--secondary-text-color); }
 svg .sh { font-size: 14px; font-weight: 500; }
@@ -526,7 +528,6 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 /* Settings behind the gear: a grouped sidebar beside the page; on phones the sidebar is the list of pages. */
 .panel .hbtn.a { color: var(--tp); background: color-mix(in srgb, var(--primary-color) 12%, transparent); }
 .panel .settings { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 24px; align-items: start; max-width: 1240px; margin: 0 auto; }
-.panel .sethead { grid-column: 1 / -1; margin: 0 0 16px; font-size: 24px; font-weight: 500; }
 .panel .setgrp + .setgrp { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider-color); }
 .panel .setgrp h3 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--primary-text-color); }
 .panel .setitem { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--primary-text-color); text-align: left; text-decoration: none; box-sizing: border-box; cursor: pointer; }
@@ -600,7 +601,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .setmark { margin: 0; font-size: 12px; color: var(--secondary-text-color); }
 @media (max-width: 640px) {
   .panel .settings { display: block; }
-  .panel .settings[data-open="0"] .setbody, .panel .settings[data-open="1"] .setnav, .panel .settings[data-open="1"] .sethead { display: none; }
+  .panel .settings[data-open="0"] .setbody, .panel .settings[data-open="1"] .setnav { display: none; }
   .panel .setgrp { overflow: hidden; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid var(--ha-card-border-color, var(--pbd)); border-radius: var(--ha-card-border-radius, 18px); }
   .panel .setgrp + .setgrp { padding-top: 0; border-top: 1px solid var(--ha-card-border-color, var(--pbd)); }
   .panel .setgrp h3 { padding: 14px 16px 10px; }

@@ -2319,3 +2319,28 @@ test("another filter, view or tab sorts at once; the hold ends with the panel", 
   clearTimeout(panel._pend["climate.room1"].timer);
   panel.disconnectedCallback();
 });
+
+test("the schema draws the device filter in both intakes, ahead of the fans and the preheater", async () => {
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: ["schema"] });
+  card.hass = hass;
+  const ids = ["sensor.filter_age_days", "sensor.filter_shutdown_days", "binary_sensor.filter_device"];
+  const keep = ids.map((i) => [i, states[i]?.state]);
+  const draw = async (age, left, due) => {
+    [age, left, due].forEach((v, n) => { states[ids[n]].state = v; });
+    const html = await render(card, () => {});
+    check(html);
+    return html;
+  };
+  try {
+    const ok = await draw("45", "30", "off");
+    assert.equal(ok.split("Gerätefilter: Tag 45").length - 1, 4, "two filters, each with tooltip and label for screen readers");
+    assert.ok(ok.includes(">135 T</text>") && !ok.includes('class="pulse"'));
+    const due = await draw("181", "20", "on");
+    assert.ok(due.includes(">wechseln</text>") && due.includes('class="pulse"'));
+    const shut = await draw("200", "5", "on");
+    assert.ok(shut.includes(">noch 5 T</text>") && shut.includes("#db4437"));
+    // air direction: filter (120), fan (170), preheater (226)
+    assert.ok(ok.includes('x="111" y="56"') && ok.includes('cx="170" cy="75"') && ok.includes('x="218" y="61"'));
+  } finally { for (const [i, v] of keep) states[i].state = v; }
+});
