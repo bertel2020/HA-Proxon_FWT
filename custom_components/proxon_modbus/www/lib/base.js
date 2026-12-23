@@ -51,7 +51,8 @@ export class ProxonFwtBase extends HTMLElement {
       sd.el.style.transition = "transform .18s ease-out";
       if (t === "pointerup" && (sd.dy > 100 || (fast && sd.dy > 30))) {
         sd.el.style.transform = "translateY(100%)";
-        setTimeout(() => this._click({ composedPath: () => [{ dataset: { act: "rclose" } }] }), 160);
+        const act = sd.el.closest && sd.el.closest(".sdlg") ? "schemaclose" : "rclose";
+        setTimeout(() => this._click({ composedPath: () => [{ dataset: { act } }] }), 160);
       } else sd.el.style.transform = "";
     });
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
@@ -115,7 +116,10 @@ export class ProxonFwtBase extends HTMLElement {
     });
     this._ro.observe(this);
     if (typeof document !== "undefined") {
-      this._esc = (ev) => { if (ev.key === "Escape" && this._ropen && this._ropen.size) this._click({ composedPath: () => [{ dataset: { act: "rclose" } }] }); };
+      this._esc = (ev) => {
+        const act = ev.key !== "Escape" ? null : this._schemaFull ? "schemaclose" : this._ropen && this._ropen.size ? "rclose" : null;
+        if (act) this._click({ composedPath: () => [{ dataset: { act } }] });
+      };
       document.addEventListener("keydown", this._esc);
     }
   }
@@ -259,6 +263,7 @@ export class ProxonFwtBase extends HTMLElement {
     if (sheet) sheet.scrollTop = k.top;
     let el = null;
     if (want === "open" && sheet) el = sheet.querySelector(".x");
+    else if (want === "schema") el = root.querySelector(`[data-act="schema"]`);
     else if (want && want.startsWith("close:")) el = root.querySelector(`.rh[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"], .crow[data-v="${cssEscape(want.slice(6))}"], .tile[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"], .rw[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"]`);
     else if (k.act && k.act !== "rclose" && k.act !== "noop") {
       const sel = `[data-act="${k.act}"]${k.v != null ? `[data-v="${cssEscape(String(k.v))}"]` : ""}`;

@@ -390,6 +390,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .ovx > * { min-width: 0; }
 .panel .ov-schema, .panel .ov-op, .panel .ov-att { display: grid; grid-template-columns: minmax(0, 1fr); }
 .panel .ktiles, .panel .ov-att { grid-column: 1 / -1; }
+.panel .ov-air { display: none; }
 .panel .ktiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .panel .ktile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px; border-radius: 12px; cursor: pointer;
   background: color-mix(in srgb, var(--kc) 5%, var(--ha-card-background, var(--card-background-color))); box-shadow: var(--ha-card-box-shadow, none); border: 1px solid color-mix(in srgb, var(--kc) 22%, var(--divider-color)); }
@@ -433,7 +434,9 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .panel .ov-op { order: 1; } .panel .ov-schema { order: 2; } .panel .ov-att { order: 3; }
 }
 @media (max-width: 640px) {
-  .panel .ov-att { order: 1; } .panel .ov-op { order: 2; } .panel .ktiles { order: 3; } .panel .ov-schema { order: 4; }
+  .panel .ov-att { order: 1; } .panel .ov-op { order: 2; } .panel .ktiles { order: 3; } .panel .ov-air { order: 4; }
+  .panel .ov-schema { display: none; }
+  .panel .ov-air { display: grid; grid-template-columns: minmax(0, 1fr); }
   .panel .ktiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .panel .ktile { padding: 12px 10px; }
   .panel .kh { gap: 4px; } .panel .kl { letter-spacing: 0; font-size: 11px; }
@@ -449,6 +452,28 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .panel .lr .lk, .panel .oinline .rp .lk { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
   .panel .seg.cmp button, .panel .fchip { min-height: 44px; }
 }
+/* Air paths on phones and the dialog with the full diagram. */
+.panel .apg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.panel .apg > span { font-size: 13px; color: var(--secondary-text-color); align-self: center; }
+.panel .apg > span .lk { display: inline-flex; align-items: center; min-height: 44px; }
+.panel .apb { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c) 13%, transparent); }
+.panel .apb small { font-size: 13px; color: var(--secondary-text-color); }
+.panel .apb b { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.panel .apar { width: 100%; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.panel .apm { grid-column: 1 / -1; justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
+.panel .apm b { font-size: 18px; font-weight: 600; white-space: nowrap; }
+.panel .apm small { font-size: 13px; color: var(--secondary-text-color); }
+.panel .apc { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: var(--secondary-background-color); color: var(--primary-text-color); }
+.panel .apfull { font: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--divider-color); border-radius: 12px; background: none; color: var(--primary-text-color); cursor: pointer; }
+.panel .apfull:first-child { margin-top: 0; }
+.panel .apfull .li { width: 18px; height: 18px; }
+.panel .sdlg .rsheet { width: min(760px, 100%); }
+.panel .sdlg .dh { align-items: center; }
+.panel .sdlg .dh .ds { margin: 0; color: var(--secondary-text-color); }
+.panel .sdlg .rsheet .x { width: 44px; height: 44px; }
+.panel .sdlg ha-card { background: none; box-shadow: none; border: 0; padding: 8px 0 0; }
+.panel .sdlg .svgs { overscroll-behavior-x: contain; }
+.panel .sdlg .svgs > svg { min-width: 680px; }
 /* History tab: the sections share one surface, separated by lines. */
 .panel .hsurf { background: var(--ha-card-background, var(--card-background-color)); border-radius: 12px; padding: 0 18px; box-shadow: var(--ha-card-box-shadow, none); }
 .panel .hsurf ha-card { background: none; box-shadow: none; border-radius: 0; padding: 16px 0; }

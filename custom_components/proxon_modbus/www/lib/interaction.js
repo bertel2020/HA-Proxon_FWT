@@ -87,9 +87,9 @@ export class InteractionMethods {
       case "twmetric": this._twMetric = v; this._update(); break;
       case "dismiss": this._dismissed = this._dismissed || {}; this._dismissed[v] = Date.now(); this._saveDismissed(); this._sig = ""; this._update(); break;
       case "undismiss": this._dismissed = {}; this._saveDismissed(); this._sig = ""; this._update(); break;
-      case "kpi": this._metric = v; this._tab = "history"; this._sig = ""; this._update(); if (this.scrollIntoView) this.scrollIntoView({ block: "start" }); break;
+      case "kpi": this._schemaFull = false; this._metric = v; this._tab = "history"; this._sig = ""; this._update(); if (this.scrollIntoView) this.scrollIntoView({ block: "start" }); break;
       case "ctab": this._ctab = v; this._sig = ""; this._update(); break;
-      case "tab": this._tab = v; this._sig = ""; this._update(); if (this.scrollIntoView) this.scrollIntoView({ block: "start" }); break;
+      case "tab": this._schemaFull = false; this._tab = v; this._sig = ""; this._update(); if (this.scrollIntoView) this.scrollIntoView({ block: "start" }); break;
       case "rview": this._rview = v; this._sig = ""; this._update(); break;
       case "rfilter": this._rfilter = v === this._rfilter ? "all" : v; this._sig = ""; this._update(); break;
       case "rtoggle": {
@@ -101,6 +101,10 @@ export class InteractionMethods {
         if (!was) { this._ropen.add(id); this._focusReq = "open"; this._lastRoom = v; } else this._focusReq = `close:${v}`;
         this._sig = ""; this._update(); break;
       }
+      case "schema": this._schemaFull = true; this._focusReq = "open"; this._sig = ""; this._update(); break;
+      case "schemaclose":
+        if (el.classList && el.classList.contains("sdlg") && this._pd !== el) break; // a drag that ended on the backdrop is not a close
+        this._schemaFull = false; this._focusReq = "schema"; this._sig = ""; this._update(); break;
       case "rclose":
         if (el.classList && el.classList.contains("rdlg") && this._pd !== el) break; // a drag that ended on the backdrop is not a close
         if (this._ropen) this._ropen.clear();

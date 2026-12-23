@@ -1465,3 +1465,24 @@ test("the dashboard card keeps its switches", async () => {
   card.hass = hass;
   assert.ok((await render(card, () => {})).includes('data-act="restoresw"'));
 });
+
+test("overview offers the air paths for phones and the full diagram on demand", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  let html = await render(panel, () => { panel._tab = "overview"; });
+  assert.ok(html.includes('class="ov-air"') && html.includes('data-act="schema"') && !html.includes('class="rdlg sdlg"'));
+  for (const id of ["sensor.temp_fresh_air", "sensor.temp_supply_air", "sensor.temp_extract_air", "sensor.temp_exhaust_air"]) {
+    assert.ok(html.split('class="ov-air"')[1].includes(`data-act="more" data-v="${id}"`), `air paths link ${id}`);
+  }
+  panel._click({ composedPath: () => [{ dataset: { act: "schema" } }] });
+  html = panel.shadowRoot.innerHTML;
+  assert.ok(html.includes('class="rdlg sdlg"') && html.includes('data-act="schemaclose"'));
+  assert.equal(html.split('id="gF"').length, 2, "one diagram only: its gradient ids must stay unique");
+  check(html);
+  panel._click({ composedPath: () => [{ dataset: { act: "schemaclose" } }] });
+  assert.ok(!panel.shadowRoot.innerHTML.includes('class="rdlg sdlg"'), "closed");
+  panel._click({ composedPath: () => [{ dataset: { act: "schema" } }] });
+  panel._click({ composedPath: () => [{ dataset: { act: "tab", v: "diag" } }] }); // the compressor in the diagram leads there
+  panel._click({ composedPath: () => [{ dataset: { act: "tab", v: "overview" } }] });
+  assert.ok(!panel.shadowRoot.innerHTML.includes('class="rdlg sdlg"'), "leaving the tab closes the diagram");
+});

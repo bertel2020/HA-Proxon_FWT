@@ -14,6 +14,10 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000 };
   }
 
+  _uiSig() {
+    return this._schemaFull ? "schema" : "";
+  }
+
   set narrow(v) {
     this.toggleAttribute("narrow", !!v);
   }
@@ -213,7 +217,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       // one grid, so that phones can put hints and controls first (CSS order)
       const area = (cls, html) => (html ? `<div class="${cls}">${html}</div>` : "");
       body = `<div class="stack">${this._sec_alerts(d)}
-        <div class="ovx">${this._sec_tiles(d)}${area("ov-schema", this._sec_schema(d))}${area("ov-op", this._sec_operation(d))}${area("ov-att", this._sec_attention(d))}</div></div>`;
+        <div class="ovx">${this._sec_tiles(d)}${area("ov-schema", this._schemaFull ? "" : this._sec_schema(d))}${area("ov-air", this._sec_airphone(d))}${area("ov-op", this._sec_operation(d))}${area("ov-att", this._sec_attention(d))}</div></div>${this._schemaFull ? this._schemaDialog(d) : ""}`;
     } else if (tab === "rooms") {
       body = `<div class="stack">${this._sec_rooms(d)}</div>`;
     } else if (tab === "warm") {

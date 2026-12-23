@@ -1,4 +1,4 @@
-import { BLUE, CORAL, AMBER, esc } from "./constants.js";
+import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
 import { lineIcon } from "./icons.js";
 
 // The overview tab of the side panel: tiles, the hints with the status chips, and the summary row of the controls.
@@ -58,6 +58,44 @@ export class PanelOverviewMethods {
     }
 
     return out.length ? `<div class="ktiles">${out.join("")}</div>` : "";
+  }
+
+  // Phones: the four air temperatures as two paths instead of the wide diagram, which opens in a dialog.
+  // (Plain HTML, not _sec_air: its 680 wide drawing would scroll sideways or shrink to unreadable text.)
+  _sec_airphone(d) {
+    const c = d.central, flip = this._flip();
+    let air = "";
+    if (["temp_fresh_air", "temp_exhaust_air", "temp_extract_air", "temp_supply_air"].some((k) => c[k])) {
+      const box = (key, label, color) => {
+        const id = c[key], v = this._temp(id);
+        return `<div class="apb${id ? " lk" : ""}" style="--c:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${v === null ? "–" : v}</b></div>`;
+      };
+      const arrow = (color, left) => `<svg class="apar" viewBox="0 0 80 16" style="color:${color}" aria-hidden="true"><path d="${left ? "M79 8H2M9 2L2 8l7 6" : "M1 8h77M71 2l7 6-7 6"}"/></svg>`;
+      // one row per path: [outdoor box, arrow, indoor box], mirrored when the unit has its outdoor side on the right
+      const row = (outer, col, inward, inner) => {
+        const cells = [outer, arrow(col, inward === flip), inner];
+        return (flip ? cells.reverse() : cells).join("");
+      };
+      const kind = this._bypassKind(), eff = this._efficiency();
+      const mid = kind ? this._t(kind === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? "–" : `${eff} %`;
+      const out = this._temp(this._outdoorId());
+      const sides = [`<span>${out === null ? this._t("outdoor_side") : this._lk(this._outdoorId(), `${this._t("outside")} ${out}`)}</span>`, `<span></span>`, `<span>${this._t("room_side")}</span>`];
+      const bypass = c.bypass_active && this._ok(c.bypass_active) ? `<span class="apc">${this._t(this._bpKey())}</span>` : "";
+      air = `<div class="h">${this._t("air")}<span class="r">${bypass}</span></div>
+        <div class="apg">${(flip ? sides.reverse() : sides).join("")}
+        ${row(box("temp_fresh_air", this._t("fresh"), BLUE), BLUE, true, box("temp_supply_air", this._t("supply"), CORAL))}
+        <div class="apm"${c.heat_recovery ? ` role="button" tabindex="0" data-act="more" data-v="${esc(c.heat_recovery)}"` : ""}><b style="color:${ink(GREEN)}">${mid}</b><small>${this._t("wrg_s")}</small></div>
+        ${row(box("temp_exhaust_air", this._t("exhaust"), BLUE), CORAL, false, box("temp_extract_air", this._t("extract"), CORAL))}</div>`;
+    }
+    return `<ha-card class="apcard">${air}<button class="apfull" data-act="schema" aria-haspopup="dialog">${lineIcon("expand")}${this._t("schema_full")}</button></ha-card>`;
+  }
+
+  // The full diagram in a dialog (bottom sheet on phones); it scrolls sideways there.
+  _schemaDialog(d) {
+    return `<div class="rdlg sdlg" data-act="schemaclose"><div class="rsheet" role="dialog" aria-modal="true" aria-label="${this._t("schema")}" data-act="noop">
+      <div class="grab"></div>
+      <div class="dh"><div class="ds">↔ ${this._t("swipe_side")}</div><button class="x" data-act="schemaclose" aria-label="${this._t("close")}">${this._icon("mdi:close")}</button></div>
+      ${this._sec_schema(d)}</div></div>`;
   }
 
   // Hints (at most three, each with its way there and a dismiss button), below them the quiet state of the unit.
