@@ -130,7 +130,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
 
   _palDraw() {
     this._sig = ""; this._update();
-    const el = this.shadowRoot.querySelector && this.shadowRoot.querySelector(`#pal-o-${this._pal.sel}`);
+    const el = this.shadowRoot.querySelector && this.shadowRoot.querySelector(`#pal-o-${this._pal?.sel}`);
     if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
   }
 
@@ -191,7 +191,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     d.rooms.forEach((r, n) => {
       const name = rawName(h.entities[r.climate]?.device_id, r.name), i = this._roomInfo(r);
       const deg = (v, dg) => (v === null || v === undefined ? "–" : `${this._fmt(v, dg)}°`);
-      found(r.climate, name, `${deg(i.cur, 1)} · ${this._t("target")} ${deg(i.tgt, i.tgt % 1 ? 1 : 0)} · ${i.down ? "–" : i.st[0]}`, "rooms", words("rooms"), "rtoggle", String(n));
+      found(r.climate, name, `${deg(i.cur, 1)} · ${this._t("target")} ${deg(i.tgt, i.tgt % 1 ? 1 : 0)} · ${i.st[0]}`, "rooms", words("rooms"), "rtoggle", String(n));
       if (r.co2) found(r.co2, `${name} CO₂`, i.co2 === null ? "–" : `${Math.round(i.co2)} ppm`, "diag", words("co2"));
       if (r.rf) found(r.rf, `${name} ${this._t("humidity")}`, i.rf === null ? "–" : `${Math.round(i.rf)} %`, "warm", words("humidity"));
     });
@@ -230,7 +230,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       if (this._on(c.boost)) action("boost-stop", this._t("pal_boost_stop"), "", words("boost", "pal_boost_stop"), "wind", "boost");
       else for (const m of [15, 30, 60]) action(`boost-${m}`, this._t("pal_boost", String(m)), this._t("boost_after"), boostWords, "wind", "boostmin", String(m));
     } else if (boost === "stage" && usable(c.fan_stage)) {
-      const on = !!this._boost && this._state(c.fan_stage).state === "stage_4";
+      const on = this._stageBoostOn(c);
       action(`boost-stage-${on ? "off" : "on"}`, this._t(on ? "pal_boost_stop" : "pal_boost_start"), this._t("boost_d_s"), boostWords, "wind", "boost");
     }
     if (this._ok(c.fan_intensive)) action(`intensive-${this._on(c.fan_intensive) ? "off" : "on"}`, this._t(this._on(c.fan_intensive) ? "pal_int_off" : "pal_int_on"), "", words("intensive"), "wind", "intensive");
@@ -251,12 +251,13 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   _roomInfo(r) {
     const s = this._state(r.climate) || { attributes: {}, state: "unavailable" };
     const a = s.attributes, cur = a.current_temperature, tgt = this._tgt(r.climate, a);
-    const dev = cur != null && tgt != null ? cur - tgt : 0;
+    const down = s.state === "unavailable", none = down || cur == null || tgt == null; // nothing to compare: neither fine nor off
+    const dev = none ? 0 : cur - tgt, grey = "var(--secondary-text-color)";
     const heats = this._on(r.ents.ptc_active); // rooms are not heated or cooled individually, only by the PTC element
-    const col = Math.abs(dev) <= 0.3 ? GREEN : dev < 0 ? BLUE : CORAL;
-    const st = heats ? [this._t("st_heat"), "mdi:fire", CORAL] : Math.abs(dev) <= 0.3 ? [this._t("st_ok"), "mdi:check", GREEN]
+    const col = none ? grey : Math.abs(dev) <= 0.3 ? GREEN : dev < 0 ? BLUE : CORAL;
+    const st = none ? [this._t("st_none"), "mdi:minus-circle-outline", grey] : heats ? [this._t("st_heat"), "mdi:fire", CORAL] : Math.abs(dev) <= 0.3 ? [this._t("st_ok"), "mdi:check", GREEN]
       : dev < 0 ? [this._t("st_cool"), "mdi:arrow-down", BLUE] : [this._t("st_warm"), "mdi:arrow-up", CORAL];
-    return { r, s, a, cur, tgt, dev, heats, col, st, down: s.state === "unavailable", co2: this._num(r.co2), rf: this._num(r.rf),
+    return { r, s, a, cur, tgt, dev, heats, col, st, down, none, co2: this._num(r.co2), rf: this._num(r.rf),
       ptcA: this._on(r.ents.ptc_active), ptcE: r.ents.ptc_enable };
   }
 
@@ -371,7 +372,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
         const pct = Math.max(-1, Math.min(1, i.dev / 2)) * 50;
         return `<div class="crow ${k === 0 ? "first" : ""}" style="--c:${i.col}" role="button" tabindex="0" aria-haspopup="dialog" data-act="rtoggle" data-v="${n}">
           <div class="n">${this._icon(this._roomIcon(i.r.name))}<span>${i.r.name}</span></div>
-          <div class="axis"><div class="zero"></div><div class="bar" style="left:${pct < 0 ? 50 + pct : 50}%;width:${Math.abs(pct)}%"></div><div class="dot" style="left:${50 + pct}%"></div></div>
+          ${i.none ? `<div class="nod">${i.st[0]}</div>` : `<div class="axis"><div class="zero"></div><div class="bar" style="left:${pct < 0 ? 50 + pct : 50}%;width:${Math.abs(pct)}%"></div><div class="dot" style="left:${50 + pct}%"></div></div>`}
           <div class="v"><b>${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><small>→ ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</small></div></div>
 `;
       }).join("")}</div>`;
@@ -380,7 +381,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   _roomList(rows) {
     return rows.map(([n, i]) => {
       return `<div class="lcard"><div class="rh lrow" role="button" tabindex="0" aria-haspopup="dialog" data-act="rtoggle" data-v="${n}"><span class="ri">${this._icon(this._roomIcon(i.r.name))}</span><b>${i.r.name}</b>
-        <span class="t2">${this._roomChips(i, false)}<b style="color:${ink(i.col)}">${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><span class="lb">→ ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</span></span></div></div>`;
+        <span class="t2">${this._roomChips(i, false)}${i.none ? `<span class="lb">${i.st[0]}</span>` : ""}<b style="color:${ink(i.col)}">${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><span class="lb">→ ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</span></span></div></div>`;
     }).join("");
   }
 

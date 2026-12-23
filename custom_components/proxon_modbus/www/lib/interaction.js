@@ -3,6 +3,23 @@ import { UI_ACTS } from "./constants.js";
 export class InteractionMethods {
   // ---- interaction ------------------------------------------------------
 
+  // Nodes are patched in place: between press and release a redraw can turn the pressed button into another one
+  // (a list that re-sorts, a search entry that vanishes). What the element stood for is kept on the press ...
+  _pressed(ev) {
+    const el = ev.composedPath().find((n) => n.dataset && n.dataset.act);
+    this._press = el ? { el, was: JSON.stringify({ ...el.dataset }) } : null;
+  }
+
+  // ... and a click on it is dropped if it stands for something else now. Keys and click() have no press before them (detail 0).
+  _swapped(ev) {
+    const p = this._press;
+    if (!(ev.detail > 0) || !p) return false;
+    const el = ev.composedPath().find((n) => n.dataset && n.dataset.act);
+    if (el !== p.el || JSON.stringify({ ...el.dataset }) === p.was) return false;
+    this._sig = ""; this._update(); // a switch flips itself on click: show the real state again
+    return true;
+  }
+
   // Target temperature: a not yet written step wins over the value the unit last reported.
   _tgt(id, a) {
     const p = this._pend && this._pend[id];
@@ -36,6 +53,8 @@ export class InteractionMethods {
   _dragRing(ev) {
     const d = this._drag;
     if (!d) return;
+    // the dialog closed (Esc) or shows another room, or the button was released outside the window: a detached ring has no size to compute with
+    if (!d.el.isConnected || ev.buttons === 0 || Number(d.el.dataset.ring) !== d.n) { this._drag = null; return; }
     const ring = d.el.parentElement, r = ring.getBoundingClientRect();
     const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height * 75 / 128);
     let a = (Math.atan2(dy, dx) * 180 / Math.PI - 135 + 360) % 360;
@@ -153,6 +172,7 @@ export class InteractionMethods {
         this._schemaFull = false; this._focusReq = "schema"; this._sig = ""; this._update(); break;
       case "rclose":
         if (el.classList && el.classList.contains("rdlg") && this._pd !== el) break; // a drag that ended on the backdrop is not a close
+        this._drag = null;
         if (this._ropen) this._ropen.clear();
         if (this._lastRoom != null) this._focusReq = `close:${this._lastRoom}`;
         this._sig = ""; this._update(); break;
@@ -184,6 +204,11 @@ export class InteractionMethods {
     }
   }
 
+  // Stage boost: running only while the unit is still on stage 4; the remembered return stage alone may be left over from an earlier boost.
+  _stageBoostOn(c) {
+    return !!this._boost && this._state(c.fan_stage)?.state === "stage_4";
+  }
+
   _toggleBoost() {
     const c = this._d.central, h = this._hass;
     const mode = this._boostMode(c);
@@ -197,7 +222,7 @@ export class InteractionMethods {
       try { boost ? localStorage.setItem("proxon_fwt_boost", JSON.stringify(boost)) : localStorage.removeItem("proxon_fwt_boost"); } catch (e) { /* ignore */ }
       this._sig = ""; this._update();
     };
-    if (this._boost) {
+    if (this._stageBoostOn(c)) {
       const b = this._boost;
       this._write(async () => {
         await h.callService("select", "select_option", { entity_id: c.fan_stage, option: b.stage });
@@ -205,6 +230,7 @@ export class InteractionMethods {
         done(null);
       });
     } else {
+      if (this._boost) done(null); // left over: the stage was changed by other means
       const stage = this._state(c.fan_stage).state;
       if (!this.constructor._validBoost({ stage })) return; // unavailable or unknown: there is no stage to return to
       const auto = this._on(c.fan_auto);

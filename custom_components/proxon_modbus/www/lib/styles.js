@@ -1,6 +1,9 @@
+import { UI_ACTS } from "./constants.js";
+
 // Panel/card stylesheet; one constructable sheet is shared by all instances.
+// While a write runs only the controls that write are blocked: a block on a container (room card, dialog) would also reach the steps and sliders in it.
 export const CSS = `
-  :host([busy]) [data-act]:not([data-act="tab"]):not([data-act="view"]):not([data-act="room"]):not([data-act="rclose"]):not([data-act="noop"]):not([data-act="rstep"]):not([data-act="twstep"]):not([data-act="up"]):not([data-act="down"]):not([data-act="palrun"]):not([data-act="palclose"]):not([data-act="palscrim"]):not([data-act="settings"]):not([data-act="setback"]):not([data-act="integration"]) { opacity: .6; pointer-events: none; }
+  :host([busy]) [data-act]${[...UI_ACTS].map((a) => `:not([data-act=${a}])`).join("")} { opacity: .6; pointer-events: none; }
 :host { display: block; color: var(--primary-text-color); --pbd: color-mix(in srgb, var(--primary-text-color) 24%, transparent); --tp: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color)); }
 * { box-sizing: border-box; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -311,6 +314,7 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .crow .n { display: flex; gap: 8px; align-items: center; font-weight: 500; min-width: 0; --mdc-icon-size: 18px; }
 .crow .n ha-icon { color: var(--secondary-text-color); flex: none; }
 .crow .n span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crow .nod { text-align: center; font-size: 13px; line-height: 26px; color: var(--secondary-text-color); }
 .crow .v { text-align: right; } .crow .v b { font-weight: 500; font-size: 16px; } .crow .v small { color: var(--secondary-text-color); margin-left: 4px; }
 .axis { position: relative; height: 26px; }
 .axis:before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: var(--divider-color); }

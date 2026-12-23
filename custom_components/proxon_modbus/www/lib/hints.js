@@ -86,7 +86,7 @@ export class HintsMethods {
         body = [15, 30, 60].map((m) => `<button class="fchip ${m === dflt && !this._isPanel ? "dflt" : ""}" data-act="boostmin" data-v="${m}"${m === dflt ? ` title="${this._t("boost_std")}"` : ""}>${this._t("boost_min", String(m))}</button>`).join("");
       }
     } else {
-      const active = mode === "intensive" ? this._on(c.fan_intensive) : !!this._boost && this._state(c.fan_stage).state === "stage_4";
+      const active = mode === "intensive" ? this._on(c.fan_intensive) : this._stageBoostOn(c);
       note = this._t(mode === "intensive" ? "boost_d_i" : "boost_d_s");
       body = `<button class="fchip ${active ? "a" : ""}" data-act="boost">${this._icon(active ? "mdi:stop" : "mdi:play")}${this._t(active ? "boost_stop" : "boost_go")}</button>`;
     }

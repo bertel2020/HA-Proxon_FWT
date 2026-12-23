@@ -22,9 +22,10 @@ export class ProxonFwtBase extends HTMLElement {
     this._boost = ProxonFwtBase._loadBoost(); // stage boost: the card and the panel share it
     this.shadowRoot.addEventListener("pointerdown", (ev) => {
       this._pd = ev.composedPath()[0];
-      if (this._isSlider(this._pd)) { if (!this._pd.disabled) this._slideStart(this._pd); return; }
+      this._pressed(ev);
+      if (this._isSlider(this._pd)) { if (!this._pd.disabled && ev.button === 0) this._slideStart(this._pd); return; }
       const knob = this._pd.closest && this._pd.closest(".knob");
-      if (knob && this._d) {
+      if (knob && this._d && ev.button === 0) {
         this._drag = { el: knob, n: Number(knob.dataset.ring) };
         if (knob.setPointerCapture) knob.setPointerCapture(ev.pointerId);
         ev.preventDefault();
@@ -61,7 +62,7 @@ export class ProxonFwtBase extends HTMLElement {
         setTimeout(() => this._click({ composedPath: () => [{ dataset: { act } }] }), 160);
       } else sd.el.style.transform = "";
     });
-    this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
+    this.shadowRoot.addEventListener("click", (ev) => { if (!this._swapped(ev)) this._click(ev); });
     // Target slider of the room cards.
     this.shadowRoot.addEventListener("input", (ev) => { if (this._isSlider(ev.target)) this._slideInput(ev.target); });
     this.shadowRoot.addEventListener("change", (ev) => { if (this._isSlider(ev.target)) this._slideChange(ev.target); });
@@ -136,7 +137,7 @@ export class ProxonFwtBase extends HTMLElement {
   disconnectedCallback() {
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (this._drawTimer) { clearTimeout(this._drawTimer); this._drawTimer = null; }
-    this._slide = null;
+    this._slide = this._drag = null;
     clearTimeout(this._slideTimer);
     if (this._esc && typeof document !== "undefined") { document.removeEventListener("keydown", this._esc); this._esc = null; }
   }

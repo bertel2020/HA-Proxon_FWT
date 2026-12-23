@@ -94,7 +94,7 @@ export function renderPalette(groups, { t, query, sel }) {
   let n = 0;
   const list = groups.map((g) => `<div role="group" aria-labelledby="pal-g-${g.id}"><div class="palgrp" id="pal-g-${g.id}" role="presentation">${esc(t(`pal_${g.id}`))}</div>${g.items.map((item) => {
     const at = n++;
-    return `<div class="palopt" role="option" id="pal-o-${at}" data-act="palrun" data-pal="${at}" aria-selected="${at === sel}"><span class="palic">${lineIcon(item.icon)}</span><b>${esc(item.label)}</b>${item.sub ? `<small>${esc(item.sub)}</small>` : ""}</div>`;
+    return `<div class="palopt" role="option" id="pal-o-${at}" data-act="palrun" data-pal="${at}" data-id="${esc(item.id)}" aria-selected="${at === sel}"><span class="palic">${lineIcon(item.icon)}</span><b>${esc(item.label)}</b>${item.sub ? `<small>${esc(item.sub)}</small>` : ""}</div>`;
   }).join("")}</div>`).join("");
   const none = n ? "" : t("pal_none", query.trim());
   const title = esc(t("search"));

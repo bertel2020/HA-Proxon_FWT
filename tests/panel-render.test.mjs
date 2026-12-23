@@ -6,10 +6,16 @@ import fs from "node:fs";
 
 const WWW = new URL("../custom_components/proxon_modbus/www/", import.meta.url);
 const { paletteMove } = await import(new URL("lib/palette.js", WWW).href);
+const { CSS: css } = await import(new URL("lib/styles.js", WWW).href);
+const { UI_ACTS } = await import(new URL("lib/constants.js", WWW).href);
 
 class El {
   constructor() { this.attrs = new Set(); this.style = {}; this.clientWidth = 1000; }
-  attachShadow() { this.shadowRoot = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [], addEventListener() {} }; return this.shadowRoot; }
+  attachShadow() {
+    const on = (this.on = {}); // the listeners of the page, for tests that go through them (see fire)
+    this.shadowRoot = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [], addEventListener(type, fn) { (on[type] = on[type] || []).push(fn); } };
+    return this.shadowRoot;
+  }
   addEventListener() {} removeEventListener() {}
   toggleAttribute(n, on) { on ? this.attrs.add(n) : this.attrs.delete(n); }
   dispatchEvent() { return true; }
@@ -169,6 +175,7 @@ test("the stage boost is remembered only after the unit took the change", async 
   panel._hass.callService = ok;
   panel._toggleBoost(); await tick(); await tick();
   assert.equal(panel._boost && panel._boost.stage, "stage_2", "after a successful start the return stage is kept");
+  states["select.fan_stage"].state = "stage_4"; // the unit reports the boost
   panel._hass.callService = bad;
   panel._toggleBoost(); await tick(); await tick();
   assert.equal(panel._boost && panel._boost.stage, "stage_2", "a failed stop keeps the return stage");
@@ -1964,9 +1971,8 @@ test("settings: the hot water line claims no way of control before the options a
 });
 
 test("settings: navigation stays usable while a write runs, the focus ring stays inside the rows", () => {
-  const css = fs.readFileSync(new URL("lib/styles.js", WWW), "utf8");
   const busy = css.split("\n").find((l) => l.includes(":host([busy])"));
-  for (const act of ["settings", "setback", "integration"]) assert.ok(busy.includes(`:not([data-act="${act}"])`), act);
+  for (const act of ["settings", "setback", "integration"]) assert.ok(busy.includes(`:not([data-act=${act}])`), act);
   assert.match(css, /\.panel \.setitem:focus-visible \{ outline-offset: -2px; \}/);
 });
 
@@ -2051,4 +2057,159 @@ test("settings pages: the switches stay for every user, are locked when unavaila
   click(panel, "restoresw");
   await tick();
   assert.deepEqual(written, [["switch", "toggle", { entity_id: "switch.fan_stage_restore" }]]);
+});
+
+// ---- safety of clicks and drags -------------------------------------------------
+
+const fire = (panel, type, ev) => { for (const f of panel.on[type] || []) f(ev); };
+const node = (dataset, extra = {}) => ({ dataset, isConnected: true, closest: () => null, ...extra });
+const down = (panel, el, extra = {}) => fire(panel, "pointerdown", { composedPath: () => [el], button: 0, buttons: 1, pointerId: 1, preventDefault() {}, ...extra });
+const clicked = (panel, el, detail) => fire(panel, "click", { composedPath: () => [el], detail });
+
+test("a click whose button became another one since the press is dropped: palette", async () => {
+  const panel = await openOn("betriebsart");
+  const rows = () => [...panel.shadowRoot.innerHTML.matchAll(/data-act="palrun" data-pal="\d+" data-id="([^"]*)"/g)].map((m) => m[1]);
+  const at = rows().indexOf("mode-eco_summer"), row = () => rows()[at];
+  assert.ok(at >= 0);
+  const el = node({ act: "palrun", pal: String(at), id: row() });
+  down(panel, el);
+  panel.hass = withStates({ "select.operating_mode": "eco_summer" }); // the rows change, the node is patched in place
+  el.dataset.id = row();
+  assert.notEqual(el.dataset.id, "mode-eco_summer");
+  clicked(panel, el, 1);
+  await tick();
+  assert.deepEqual(calls, []);
+  assert.ok(panel._pal, "the search stays open");
+  down(panel, el);
+  clicked(panel, el, 1);
+  await tick();
+  assert.equal(calls.length, 1, "a new press on the row works");
+});
+
+test("a click whose button became another one since the press is dropped: steps of a room; keys are exempt", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => { panel._tab = "rooms"; });
+  const el = node({ act: "rstep", v: "0|1" });
+  down(panel, el);
+  el.dataset.v = "1|1"; // the list was sorted anew
+  clicked(panel, el, 1);
+  assert.deepEqual(Object.keys(panel._pend || {}), []);
+  clicked(panel, el, 0); // Enter on the button, or click() by a script
+  assert.deepEqual(Object.keys(panel._pend), ["climate.room1"]);
+  el.dataset.v = "0|1";
+  down(panel, el);
+  clicked(panel, el, 1);
+  assert.deepEqual(Object.keys(panel._pend).sort(), ["climate.room0", "climate.room1"]);
+  for (const p of Object.values(panel._pend)) clearTimeout(p.timer);
+});
+
+test("dragging the ring ends with the dialog, a released button or a removed panel", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => { panel._tab = "rooms"; panel._ropen = new Set(["climate.room0"]); });
+  const ring = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 150, height: 128 }) };
+  const start = () => {
+    const knob = node({ act: "noop", ring: "0" }, { parentElement: ring });
+    knob.closest = (q) => (q === ".knob" ? knob : null);
+    down(panel, knob);
+    assert.ok(panel._drag);
+    return knob;
+  };
+  const move = (buttons) => fire(panel, "pointermove", { clientX: 140, clientY: 75, buttons, pointerId: 1 });
+  const idle = (why) => { move(1); assert.equal(panel._drag, null, why); assert.deepEqual(Object.keys(panel._pend || {}), [], why); };
+
+  start().isConnected = false;
+  idle("the ring is gone");
+  start();
+  move(0);
+  idle("no button is held");
+  start();
+  click(panel, "rclose");
+  idle("the dialog was closed");
+  start();
+  panel.disconnectedCallback();
+  idle("the panel was removed");
+  start().dataset.ring = "1";
+  idle("the ring belongs to another room now");
+  start();
+  move(1);
+  assert.deepEqual(Object.keys(panel._pend), ["climate.room0"], "a normal drag still sets the target");
+  clearTimeout(panel._pend["climate.room0"].timer);
+});
+
+test("stage boost: the button does what it says, a stale marker is discarded", async () => {
+  const c = { fan_stage: "select.fan_stage", fan_auto: "switch.fan_auto" };
+  const at = async (stage, service) => {
+    const panel = new X.ProxonFwtPanel(), written = [];
+    panel.hass = { ...withStates({ "select.fan_stage": stage, "switch.boost": "unavailable", "switch.fan_auto": "off" }), callService: async (...a) => { written.push(a[2].option); if (service) throw new Error("offline"); } };
+    panel._boost = { stage: "stage_1", auto: false };
+    const html = await render(panel, () => { panel._tab = "overview"; });
+    const label = /data-act="boost">[\s\S]*?<\/ha-icon>([^<]*)</.exec(html)[1];
+    const entry = flat(panel).find((e) => e.id.startsWith("boost-stage-")).id;
+    panel._toggleBoost(); await tick(); await tick();
+    return { panel, written, label, entry };
+  };
+  let r = await at("stage_2");
+  assert.equal(r.entry, "boost-stage-on");
+  assert.deepEqual(r.written, ["stage_4"], "start goes to stage 4");
+  assert.equal(r.panel._boost.stage, "stage_2", "the return stage is the current one");
+  const startLabel = r.label;
+  r = await at("stage_4");
+  assert.equal(r.entry, "boost-stage-off");
+  assert.notEqual(r.label, startLabel);
+  assert.deepEqual(r.written, ["stage_1"]);
+  assert.equal(r.panel._boost, null);
+  r = await at("stage_2", "fails");
+  assert.equal(r.panel._boost, null, "the stale marker is gone also when the write fails");
+});
+
+test("while a write runs only the writing controls are blocked", () => {
+  const busy = css.split("\n").find((l) => l.includes(":host([busy])"));
+  for (const act of UI_ACTS) assert.ok(busy.includes(`:not([data-act=${act}])`), act);
+  for (const act of ["mode", "fan", "fanauto", "boost", "boostmin", "intensive", "rptc", "ptc", "twctl", "filterchg", "restoresw", "prefstage", "ptcfansw", "coolsw"]) assert.ok(!busy.includes(`[data-act=${act}]`), act);
+});
+
+test("a room without data is neutral in cards, list, comparison and dialog", async () => {
+  for (const [language, text, ok] of [["de", "Keine Daten", "Im Soll"], ["en", "No data", "On target"]]) {
+    for (const [why, state] of [["unavailable", { state: "unavailable", attributes: {} }], ["no target", { state: "heat", attributes: { current_temperature: 20 } }], ["no temperature", { state: "heat", attributes: { temperature: 20 } }]]) {
+      const panel = new X.ProxonFwtPanel();
+      panel.hass = { ...hass, language, states: { ...states, "climate.room0": state } };
+      const i = () => panel._roomInfo(panel._d.rooms[0]);
+      for (const view of ["cards", "list", "cmp"]) {
+        const html = await render(panel, () => { panel._tab = "rooms"; panel._rview = view; panel._ropen = new Set(); });
+        const from = html.indexOf('data-act="rtoggle" data-v="0"'), room = html.slice(from, html.indexOf('data-act="rtoggle" data-v="1"'));
+        assert.ok(room.includes(text) && !room.includes(ok), `${language} ${why} ${view}`);
+        assert.ok(!room.includes("#3fa660") && !room.includes('class="dot"'), `${language} ${why} ${view}: no colour`);
+        check(html);
+      }
+      const html = await render(panel, () => { panel._ropen = new Set(["climate.room0"]); });
+      const dialog = html.slice(html.indexOf('class="rsheet"'));
+      assert.ok(dialog.includes(text) && !dialog.includes(ok) && !dialog.includes('stroke="#3fa660"'), `${language} ${why} dialog`);
+      assert.equal(i().st[2], "var(--secondary-text-color)");
+    }
+  }
+});
+
+test("only the main button starts a slider or ring drag", () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const slider = node({ act: "noop", room: "0" }, { classList: { contains: (c) => c === "soll" } });
+  down(panel, slider, { button: 2, buttons: 2 });
+  assert.ok(!panel._slide);
+  down(panel, slider);
+  assert.equal(panel._slide, slider);
+  panel._slide = null;
+  const knob = node({ act: "noop", ring: "0" });
+  knob.closest = (q) => (q === ".knob" ? knob : null);
+  down(panel, knob, { button: 2, buttons: 2 });
+  assert.ok(!panel._drag);
+});
+
+test("palette: a redraw that closes the search does not throw", async () => {
+  const panel = await openOn("");
+  panel._hass = { ...palHass, entities: {}, devices: {} };
+  panel.shadowRoot.querySelector = () => null;
+  assert.doesNotThrow(() => panel._palDraw());
+  assert.equal(panel._pal, null);
 });
