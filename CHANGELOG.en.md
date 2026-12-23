@@ -5,23 +5,16 @@
 ## Unreleased
 
 **Changed**
-- **Appearance (panel):** The choices sit in a card with rows and segmented controls, now with text size Small, Normal or Large.
-- **Settings (panel):** The “Settings” heading above the sidebar and “Help and info” above the head card are gone.
-- **System diagram (panel and card):** The device filter sits at the start of the fresh and extract air, with the days left and warning colours when it is due. The preheater now sits behind the supply fan.
-- **Colour schemes (panel):** The side panel has colour schemes of its own instead of the colours of the Home Assistant theme.
-  - **Choice:** Ocean (default), Forest and Graphite, plus “Like HA”, light or dark under “Settings → Appearance”.
-  - **Stored:** per Home Assistant user. The dashboard card still follows the theme.
-- **Own sensors per room (panel):** The settings show them as a table with one column each for CO₂ and humidity, on phones as one block per room.
-- **Hot water (panel):** The tank is drawn taller and reworked: soft shading, a top part with air ducts, fan grille and display, water pipes at the tank, the reading directly on the water with a probe at the measuring point, quiet target marks (strong once reached), sun or moon in the top part.
-- **Settings (panel):** Values sit right next to their label instead of at the right edge.
 - **New interface:** The "Proxon FWT" side panel has a new layout and new controls. The dashboard card keeps its layout.
   - **Header:** one row with the state below the name (e.g. "Heating · Eco Winter"), tabs with line icons, and a magnifier and gear at the right end. In narrower desktop windows the tabs move to a second row; on phones they stay as a bar at the bottom.
   - **Overview:** tiles for heat pump, supply air (with curve and heat recovery), rooms, hot water and device filter, each leading to its view. "Needs attention" shows at most three hints, with system error and filters as chips below. The hints moved here from "Diagnostics"; the number of warnings and errors now sits on the tab they lead to. The "Operation" card is calmer.
   - **Rooms:** cards with a large actual temperature, a bar and a target slider instead of the ring; the ring stays in the room dialog. Above them the summary and filters with room counts.
-  - **Hot water:** a head card with state, reason, releases, PV status and the programs of the last 24 hours. The values at the tank are rows, the targets with "−" and "+" are stacked. The tabs History and Diagnostics use the same card form.
+  - **Hot water:** a head card with state, reason, releases, PV status and the programs of the last 24 hours. The values at the tank are rows, the targets with "−" and "+" are stacked. The tabs History and Diagnostics use the same card form. The tank is drawn taller and reworked: soft shading, a top part with air ducts, fan grille and display, water pipes, the reading directly on the water with a probe at the measuring point, quiet target marks (strong once reached), sun or moon in the top part.
   - **Search:** Ctrl/⌘ K or the magnifier finds rooms, readings, pages and actions (boost ventilation, intensive ventilation, operating mode, "Filter changed"), operated with ↑↓, Enter, Tab and Esc.
-  - **Settings:** a page of its own behind the gear with a sidebar (a list on phones): Connection, Rooms and sensors, Ventilation and filters, Own measurements, Hot water and "Help and info". "Restore stage after heat pump" with the preferred stage and "Stage 4 while PTC heats" moved here from "Operation". The integration's options are shown and changed there; without administrator rights there are no links to the integration. Links to the integration always open in their own tab. "Help and info" downloads the diagnostics file directly for administrators.
+  - **Settings:** a page of its own behind the gear with a sidebar (a list on phones): Connection, Rooms and sensors, Ventilation and filters, Own measurements, Hot water, Appearance and "Help and info". "Restore stage after heat pump" with the preferred stage and "Stage 4 while PTC heats" moved here from "Operation". Own CO₂ and humidity sensors are shown as a table per room, on phones as one block per room. The integration's options are shown and changed there; without administrator rights there are no links to the integration. Links to the integration always open in their own tab. "Help and info" downloads the diagnostics file directly for administrators.
+  - **Appearance:** colour schemes Ocean (default), Forest and Graphite instead of the colours of the Home Assistant theme, plus “Like Home Assistant”, light or dark and the text size Small, Normal or Large. The choice under “Settings → Appearance” applies per Home Assistant user; the dashboard card still follows the theme.
   - **Phones:** instead of the wide unit diagram two air paths with four temperatures; the full diagram opens in a dialog. Views no longer scroll sideways, and touch targets are larger.
+- **System diagram (panel and card):** The device filter sits at the start of the fresh and extract air, with the days left, in a warning colour when it is due. The preheater now sits behind the supply fan.
 
 **Fixed**
 - **Contrast (panel and card):** Coloured text is easier to read in light and dark (partly 2.25:1 before). Rings, icons and tinted areas keep their colours.

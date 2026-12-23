@@ -41,8 +41,10 @@ python -m pytest -q tests
 
 `custom_components/proxon_modbus/www/proxon-fwt-card.js` only registers the
 elements; the code lives in ES modules under `www/lib/` (`text.js`, `styles.js`,
-`constants.js`, `base.js` plus method groups assembled in `compose.js`, `card.js`,
-`panel.js`, `editor.js`). There is no build step. The integration serves the whole
+`constants.js`, `icons.js`, `base.js` plus method groups assembled in `compose.js`,
+`card.js`, `panel.js`, `editor.js`; the panel's own parts are `panel-overview.js`,
+`settings.js`, `palette.js` (search), `theme.js` (colour schemes) and `morph.js`).
+There is no build step. The integration serves the whole
 `www` folder below a path that contains its version, so the modules can import each
 other by relative path and browsers fetch them anew after an update. Variable text
 that ends up in a template has to go through `esc()`.
