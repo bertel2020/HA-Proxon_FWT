@@ -5,6 +5,7 @@
 ## Unveröffentlicht
 
 **Geändert**
+- **Darstellung (Panel):** Die Auswahl steht in einer Karte mit Zeilen und Segment-Schaltern, neu mit Schriftgröße Klein, Normal oder Groß.
 - **Einstellungen (Panel):** Die Überschrift „Einstellungen“ über der Seitenleiste und „Hilfe und Info“ über der Kopfkarte entfallen.
 - **Anlagenschema (Panel und Karte):** Der Gerätefilter steht am Anfang von Frisch- und Abluft, mit Resttagen und Warnfarben, wenn er fällig wird. Die Vorwärmung sitzt jetzt hinter dem Zuluft-Lüfter.
 - **Farbschemas (Panel):** Das Seitenpanel hat eigene Farbschemas statt der Farben des Home-Assistant-Themes.

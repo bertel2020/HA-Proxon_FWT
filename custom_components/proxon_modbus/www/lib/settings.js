@@ -2,7 +2,7 @@
 // beside it. Side panel only. UI state: this._tab === "settings" and this._setPage (null: nothing chosen).
 import { BAD, esc } from "./constants.js";
 import { lineIcon } from "./icons.js";
-import { MODES, SCHEMES, isDark, tokens } from "./theme.js";
+import { MODES, SCHEMES, SIZES, isDark, tokens } from "./theme.js";
 
 const REPO = "https://github.com/bertel2020/HA-Proxon_FWT";
 const INTEGRATION = "/config/integrations/integration/proxon_modbus";
@@ -53,7 +53,7 @@ export class SettingsMethods {
       const pv = d.twwp.some((t) => this._twCfg(t).pv_power);
       out.push(page("warm", "unit", !ctl.length || (!loaded && !dry) ? "–" : this._t(dry ? "set_l_tw_obs" : pv ? "set_l_tw_pv" : "set_l_tw_temp"), dry ? this._t("tw_dry") : ""));
     }
-    out.push(page("look", "panel", `${this._t(`look_${this._look.scheme}`)} · ${this._t(`look_${this._look.mode}`)}`));
+    out.push(page("look", "panel", `${this._t(`look_${this._look.scheme}`)} · ${this._t(`look_${this._look.mode}`)} · ${this._t(`look_${this._look.size}`)}`));
     out.push(page("help", "panel", this._t("set_l_version", esc(this._opt("version", "–")))));
     return out;
   }
@@ -70,7 +70,7 @@ export class SettingsMethods {
     return `<div class="settings" data-open="${chosen ? 1 : 0}">
       <nav class="setnav" aria-label="${this._t("settings")}">${group("unit", of("unit"))}${this._noAdmin() ? "" : group("ha", integration)}${group("panel", of("panel"))}</nav>
       <div class="setbody"><button class="setback" data-act="setback">${lineIcon("back")}${this._t("settings")}</button>
-        ${shown.id === "help" ? "" : `<h2 class="settitle">${shown.label}</h2>`}${shown.id === "help" ? this._setHelp() : this._setContent(d, shown)}</div></div>`;
+        ${shown.id === "help" || shown.id === "look" ? "" : `<h2 class="settitle">${shown.label}</h2>`}${shown.id === "help" ? this._setHelp() : this._setContent(d, shown)}</div></div>`;
   }
 
   // A page of options: what is set now, and the way to the integration where it is changed.
@@ -174,7 +174,8 @@ export class SettingsMethods {
     const choice = (kind, values, dot = () => "") => `<div class="setpick"><span id="look-${kind}">${this._t(`look_${kind}_title`)}</span><div class="picks" role="group" aria-labelledby="look-${kind}">${values
       .map((v) => `<button type="button" class="pick${this._look[kind] === v ? " a" : ""}" aria-pressed="${this._look[kind] === v}" data-act="look" data-v="${kind}|${v}">${dot(v)}${this._t(`look_${v}`)}</button>`).join("")}</div></div>`;
     const dot = (scheme) => `<i class="swatch" style="background:${tokens({ ...this._look, scheme }, dark)["--primary-color"]}"></i>`;
-    return `<ha-card class="setcard">${choice("scheme", Object.keys(SCHEMES), dot)}${choice("mode", MODES)}<p class="setnote">${this._t("look_note")}</p></ha-card>`;
+    return `<ha-card class="setcard"><div class="looktop"><span class="looksign">${lineIcon("palette")}</span><h3>${this._t("set_look")}</h3></div>
+      ${choice("scheme", Object.keys(SCHEMES), dot)}${choice("mode", MODES)}${choice("size", Object.keys(SIZES))}<p class="setnote">${this._t("look_note")}</p></ha-card>`;
   }
 
   _setHelp() {

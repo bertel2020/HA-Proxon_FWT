@@ -41,7 +41,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
 
   _paintLook() {
     const dark = this._hass?.themes?.darkMode;
-    const key = `${this._look.scheme}|${this._look.mode}|${dark}`;
+    const key = `${this._look.scheme}|${this._look.mode}|${this._look.size}|${dark}`;
     if (key === this._lookKey) return;
     this._lookKey = key;
     applyLook(this, this._look, dark);

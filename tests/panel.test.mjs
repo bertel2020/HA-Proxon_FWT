@@ -287,7 +287,8 @@ test("palette: markup in labels, values and the query is masked; the chosen opti
 
 test("colour schemes: unknown choices fall back, the mode follows Home Assistant unless chosen", async () => {
   const { cleanLook, isDark, tokens, SCHEMES } = await import(new URL("lib/theme.js", WWW).href);
-  assert.deepEqual(cleanLook({ scheme: "pink", mode: "neon" }), { scheme: "ocean", mode: "auto" });
+  assert.deepEqual(cleanLook({ scheme: "pink", mode: "neon", size: "huge" }), { scheme: "ocean", mode: "auto", size: "normal" });
+  assert.equal(tokens({ scheme: "ocean", size: "small" }, false)["--pp-fs"], "0.857");
   assert.equal(isDark({ mode: "auto" }, true), true);
   assert.equal(isDark({ mode: "light" }, true), false);
   for (const scheme of Object.keys(SCHEMES)) {

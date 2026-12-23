@@ -23,7 +23,8 @@ export const SCHEMES = {
 };
 
 export const MODES = ["auto", "light", "dark"];
-export const DEFAULTS = { scheme: "ocean", mode: "auto" };
+export const SIZES = { small: 12, normal: 14, large: 16 }; // base text size in px
+export const DEFAULTS = { scheme: "ocean", mode: "auto", size: "normal" };
 export const LOOK_KEY = "proxon_fwt_look"; // per Home Assistant user, cached per browser
 
 /** A stored choice made valid: unknown values fall back to the defaults. */
@@ -32,6 +33,7 @@ export function cleanLook(raw) {
   return {
     scheme: typeof p.scheme === "string" && Object.hasOwn(SCHEMES, p.scheme) ? p.scheme : DEFAULTS.scheme,
     mode: MODES.includes(p.mode) ? p.mode : DEFAULTS.mode,
+    size: typeof p.size === "string" && Object.hasOwn(SIZES, p.size) ? p.size : DEFAULTS.size,
   };
 }
 
@@ -59,6 +61,7 @@ export function tokens(look, dark) {
     "--switch-checked-color": c.accent,
     "--switch-checked-button-color": c.accent,
     "--switch-checked-track-color": c.accent,
+    "--pp-fs": String(+((SIZES[look.size] ?? SIZES.normal) / SIZES.normal).toFixed(3)), // factor of every text size
     "--pp-on-accent": c.onAccent, // not --text-primary-color: that one stays white on the darkened mode colours
   };
 }

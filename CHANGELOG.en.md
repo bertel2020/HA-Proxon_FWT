@@ -5,6 +5,7 @@
 ## Unreleased
 
 **Changed**
+- **Appearance (panel):** The choices sit in a card with rows and segmented controls, now with text size Small, Normal or Large.
 - **Settings (panel):** The “Settings” heading above the sidebar and “Help and info” above the head card are gone.
 - **System diagram (panel and card):** The device filter sits at the start of the fresh and extract air, with the days left and warning colours when it is due. The preheater now sits behind the supply fan.
 - **Colour schemes (panel):** The side panel has colour schemes of its own instead of the colours of the Home Assistant theme.
