@@ -53,8 +53,8 @@ that ends up in a template has to go through `esc()`.
 
 The full register map lives in
 [`custom_components/proxon_modbus/const.py`](custom_components/proxon_modbus/const.py),
-with the reasoning and known assumptions in the README's "Register map"
-section. If you find a register that behaves differently than documented
+with the reasoning and known assumptions in the "Register map" section of
+[`docs/en/technical.md`](docs/en/technical.md#register-map). If you find a register that behaves differently than documented
 there (scale, sign, or bit layout), please open an issue with the exact
 raw value you observed and what it should decode to — the original vendor
 parameter sheet this was reverse-engineered from is not part of this

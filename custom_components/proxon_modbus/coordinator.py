@@ -159,7 +159,7 @@ class ProxonModbusCoordinator(DataUpdateCoordinator[ProxonData]):
             config_entry=entry,
             name=DOMAIN,
             update_interval=timedelta(seconds=scan_interval),
-            # Writes request a refresh to read the "Ist" register back (see README, "Soll und Ist"). The default
+            # Writes request a refresh to read the "Ist" register back (see docs/de/technik.md, "Soll und Ist"). The default
             # cooldown of 10 s would keep the entity on the old value after a second command shortly after the first.
             request_refresh_debouncer=Debouncer(hass, _LOGGER, cooldown=REFRESH_COOLDOWN, immediate=True),
         )
