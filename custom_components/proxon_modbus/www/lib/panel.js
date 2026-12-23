@@ -1,6 +1,7 @@
 import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
 import { ProxonFwtBase, mixin } from "./compose.js";
 import { PanelOverviewMethods } from "./panel-overview.js";
+import { SettingsMethods } from "./settings.js";
 import { lineIcon } from "./icons.js";
 import { TEXT } from "./text.js";
 import { searchPalette, paletteMove, renderPalette } from "./palette.js";
@@ -14,6 +15,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     super();
     this._drawerMode = true;
     this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000 };
+    this._setPage = null; // the chosen settings page
     this._pal = null; // the open search: { q, sel, id (of the chosen entry), back (where the focus was) }
     this.shadowRoot.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "pal-q") this._palSearch(ev.target.value); });
     // a mouse press on the results must not take the focus out of the search field
@@ -42,7 +44,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   }
 
   _uiSig() {
-    return `${this._schemaFull ? "schema" : ""}|${this._pal ? `${this._pal.sel}|${this._pal.q}` : "-"}`;
+    return `${this._schemaFull ? "schema" : ""}|${this._pal ? `${this._pal.sel}|${this._pal.q}` : "-"}|${this._setPage || ""}`;
   }
 
   // ---- search (Ctrl/Cmd+K) ----------------------------------------------
@@ -170,6 +172,9 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       case "palclose": this._palClose(); break;
       case "palscrim": if (this._pd === el) this._palClose(); break; // beside the dialog; a drag ending there is no close
       case "palrun": this._palPick(Number(el.dataset.pal)); break;
+      case "settings": this._openSettings(el.dataset.v); break;
+      case "setback": this._closeSettingsPage(); break;
+      case "integration": this._openIntegration(); break;
       default: super._click(ev);
     }
   }
@@ -213,6 +218,10 @@ export class ProxonFwtPanel extends ProxonFwtBase {
 
     for (const k of ["overview", "rooms"].concat(d.twwp.length ? ["warm"] : [], ["history", "diag"])) {
       out.push({ group: "pages", id: `page-${k}`, label: this._t(`tab_${k}`), sub: "", keywords: words(`tab_${k}`), icon: k, act: "tab", v: k });
+    }
+
+    for (const p of this._setPages(d)) {
+      out.push({ group: "pages", id: `set-${p.id}`, label: p.label, sub: this._t("settings"), keywords: words("settings", p.id === "warm" ? "tab_warm" : `set_${p.id}`), icon: "settings", act: "settings", v: p.id, searchOnly: true });
     }
 
     const action = (id, label, sub, keywords, icon, act, v) => out.push({ group: "actions", id, label, sub, keywords, icon, act, v });
@@ -421,9 +430,10 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   _head(d, tab, hasTw) {
     const bad = d ? this._insights(d).filter((i) => i.lvl === "r" || i.lvl === "w") : [];
     const warn = (k) => Math.min(bad.filter((i) => this._badgeTab(i) === k).length, 3);
+    const settings = tab === "settings"; // no tab is selected then: the first one keeps the tab list reachable
     const tabs = ["overview", "rooms"].concat(hasTw ? ["warm"] : [], ["history", "diag"])
-      .map((k) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-act="tab" data-v="${k}">${lineIcon(k)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
-    const act = (name, icon, label, title) => `<button class="hbtn" data-act="${name}"${name === "palopen" ? ' aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"' : ""} aria-label="${label}" title="${title}">${lineIcon(icon)}</button>`;
+      .map((k) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab || (settings && k === "overview") ? 0 : -1}" data-act="tab" data-v="${k}">${lineIcon(k)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
+    const act = (name, icon, label, title) => `<button class="hbtn${name === "settings" && settings ? " a" : ""}"${name === "settings" && settings ? ' aria-current="page"' : ""} data-act="${name}"${name === "palopen" ? ' aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"' : ""} aria-label="${label}" title="${title}">${lineIcon(icon)}</button>`;
     // five labelled tabs need about 940 px next to the name; below that they get a row of their own
     const two = this.clientWidth > 0 && this.clientWidth < 940;
     return `<header class="bar-top${two ? " two" : ""}">
@@ -437,11 +447,13 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   _render() {
     const d = this._d;
     const hasTw = !!(d && d.twwp && d.twwp.length);
-    const tab = ["overview", "rooms", "history", "diag"].concat(hasTw ? ["warm"] : []).includes(this._tab) ? this._tab : "overview";
+    const tab = ["overview", "rooms", "history", "diag", "settings"].concat(hasTw ? ["warm"] : []).includes(this._tab) ? this._tab : "overview";
     const head = this._head(d, tab, hasTw);
     let body;
     if (!d) {
       body = `<ha-card><div class="empty">${this._t("none")}</div></ha-card>`;
+    } else if (tab === "settings") {
+      body = this._settingsView(d);
     } else if (tab === "overview") {
       // one grid, so that phones can put hints and controls first (CSS order)
       const area = (cls, html) => (html ? `<div class="${cls}">${html}</div>` : "");
@@ -461,3 +473,4 @@ export class ProxonFwtPanel extends ProxonFwtBase {
 }
 
 mixin(ProxonFwtPanel, PanelOverviewMethods);
+mixin(ProxonFwtPanel, SettingsMethods);

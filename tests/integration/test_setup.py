@@ -66,6 +66,7 @@ async def test_websocket_settings(hass, hass_ws_client, setup_integration):
     central = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
     assert result[0]["device_id"] == central.id
     assert result[0]["outdoor_side"] == "left"
+    assert result[0]["version"] == VERSION
 
 
 async def test_reload_keeps_the_panel_and_saves_the_statistics(hass, setup_integration, hass_storage):

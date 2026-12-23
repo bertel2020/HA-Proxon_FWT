@@ -18,7 +18,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.loader import async_get_integration
+from homeassistant.loader import async_get_integration, async_get_loaded_integration
 
 from .const import (
     CONF_NUM_CO2_SENSORS,
@@ -99,6 +99,7 @@ def _ws_settings(
     central device, which is how the frontend matches settings to a unit.
     """
     registry = dr.async_get(hass)
+    version = str(async_get_loaded_integration(hass, DOMAIN).version)
     result = []
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         device = registry.async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
@@ -142,6 +143,7 @@ def _ws_settings(
         result.append(
             {
                 "device_id": device.id if device else None,
+                "version": version,
                 "twwp": twwp,
                 "room_sensors": rooms,
                 "outdoor_side": entry.options.get(CONF_OUTDOOR_SIDE, "left"),

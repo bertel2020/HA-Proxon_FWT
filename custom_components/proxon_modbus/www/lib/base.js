@@ -274,6 +274,7 @@ export class ProxonFwtBase extends HTMLElement {
     if (sheet) sheet.scrollTop = k.top;
     let el = null;
     if (want === "open" && sheet) el = sheet.querySelector(".x");
+    else if (want && want.startsWith("sel:")) el = root.querySelector(want.slice(4));
     else if (want === "schema") el = root.querySelector(`[data-act="schema"]`);
     else if (want && want.startsWith("close:")) el = root.querySelector(`.rh[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"], .crow[data-v="${cssEscape(want.slice(6))}"], .tile[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"], .rw[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"]`);
     else if (k.room != null) {

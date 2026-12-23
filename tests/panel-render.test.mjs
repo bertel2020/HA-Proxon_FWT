@@ -903,7 +903,7 @@ test("values of one entity open its more-info dialog", async () => {
   assert.ok(html.includes('data-act="more" data-v="climate.room0"'), "ring value is a link");
   const seen = [];
   panel.dispatchEvent = (ev) => { seen.push(ev); return true; };
-  globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init.detail; } };
+  globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
   panel._click({ composedPath: () => [{ dataset: { act: "more", v: "sensor.room0_co2" } }] });
   assert.equal(seen.length, 1);
   assert.equal(seen[0].type, "hass-more-info");
@@ -1662,7 +1662,7 @@ test("palette entries: rooms, values, tabs and only the actions whose entity is 
   const es = flat(panel), ids = es.map((e) => e.id);
   assert.ok(es.some((e) => e.label === "Bad & <WC>" && e.act === "rtoggle" && e.v === "2"), "a room, raw name");
   assert.ok(es.some((e) => e.act === "more" && e.v === "sensor.temp_supply_air" && e.sub.includes("19,4 °C")));
-  assert.deepEqual(es.filter((e) => e.group === "pages").map((e) => e.v), ["overview", "rooms", "history", "diag"]);
+  assert.deepEqual(es.filter((e) => e.group === "pages" && e.act === "tab").map((e) => e.v), ["overview", "rooms", "history", "diag"]);
   for (const id of ["boost-15", "boost-30", "boost-60", "intensive-on", "mode-comfort", "filter"]) assert.ok(ids.includes(id), id);
   assert.ok(!ids.includes("mode-eco_winter"), "the current mode is not offered");
   const off = (id) => ({ ...states[id], state: "unavailable" });
@@ -1839,4 +1839,97 @@ test("palette: a press inside the dialog keeps the focus in the field", () => {
   const press = (target) => { let kept = false; panel._palMouseDown({ target, preventDefault: () => { kept = true; } }); return kept; };
   const inside = (id) => ({ id, closest: (s) => (s === ".pal" ? {} : null) });
   assert.ok(press(inside("")) && !press(inside("pal-q")) && !press({ id: "", closest: () => null }));
+});
+
+// ---- settings page ------------------------------------------------------------
+
+const click = (panel, act, v) => panel._click({ composedPath: () => [{ dataset: { act, v } }] });
+const settingsNav = (html) => html.slice(html.indexOf('class="setnav"'), html.indexOf('class="setbody"'));
+
+test("settings: grouped sidebar, integration link, help last with four support buttons", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const html = await render(panel, () => { panel._tab = "settings"; panel._setPage = "help"; });
+  const nav = settingsNav(html);
+  assert.ok(nav.indexOf("Integration") < nav.lastIndexOf("Hilfe und Info"));
+  for (const url of ["https://buymeacoffee.com/bertel2020", "https://ko-fi.com/bertel2020", "https://paypal.me/RobertoMartins", "https://github.com/bertel2020/HA-Proxon_FWT"]) assert.ok(html.includes(url));
+  assert.ok(!nav.includes("Warmwasser"));
+  for (const group of ["Anlage", "Home Assistant", "Bedienfeld"]) assert.ok(nav.includes(`>${group}</h3>`), group);
+  const links = [...html.matchAll(/<a [^>]*href="https:[^>]*>/g)].map((m) => m[0]);
+  assert.equal(links.length, 8);
+  for (const a of links) assert.ok(a.includes('target="_blank"') && a.includes('rel="noopener noreferrer"'), a);
+  check(html);
+});
+
+test("settings: without a page the desktop shows ventilation, phones the list with what is set", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const html = await render(panel, () => { panel._tab = "settings"; panel._setPage = null; });
+  assert.ok(html.includes('class="settings" data-open="0"'));
+  assert.match(html, /<h2 class="settitle"[^>]*>Lüftung und Filter</);
+  const nav = settingsNav(html);
+  assert.match(nav, /class="setitem a"[^>]*data-v="ventilation" aria-current="page"/);
+  assert.ok(nav.includes("Verbunden") && nav.includes("3 Räume"));
+  assert.match(html, /class="hbtn a"[^>]*data-act="settings"/, "the gear is marked");
+  assert.match(html, /class="tabbtn " role="tab" aria-selected="false" tabindex="0"/, "the tabs stay reachable by keyboard");
+  check(html);
+  const lines = Object.fromEntries(panel._setPages(panel._d).map((p) => [p.id, p.line]));
+  assert.equal(lines.measures, "–", "options not loaded: nothing is claimed");
+  assert.equal(lines.help, "Version –");
+});
+
+test("settings: the lines follow the options, the version shows in the help page", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...hass, callWS: async (m) => (m.type === "proxon_modbus/settings" ? [{ device_id: "central", filter_interval: 90, version: "9.8.7", power_entity: "sensor.power_consumption" }] : {}) };
+  const html = await render(panel, () => { panel._tab = "settings"; panel._setPage = "help"; });
+  assert.ok(html.includes("Version 9.8.7"));
+  const lines = Object.fromEntries(panel._setPages(panel._d).map((p) => [p.id, p.line]));
+  assert.equal(lines.measures, "1 eigener Messwert");
+  assert.ok(lines.ventilation.includes("Filter 90 Tage"));
+  assert.equal(lines.help, "Version 9.8.7");
+  check(html);
+});
+
+test("settings: hot water has a page only with a heat pump, with a chip while it only observes", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = twHass;
+  const html = await render(panel, () => { panel._tab = "settings"; panel._setPage = "warm"; });
+  assert.ok(settingsNav(html).includes("Warmwasser"));
+  assert.match(html, /<h2 class="settitle"[^>]*>Warmwasser</);
+  assert.equal(panel._setPages(panel._d).find((p) => p.id === "warm").chip, "Probelauf");
+  const none = new X.ProxonFwtPanel();
+  none.hass = hass;
+  const other = await render(none, () => { none._tab = "settings"; none._setPage = "warm"; });
+  assert.ok(other.includes('data-open="0"') && !settingsNav(other).includes("Warmwasser"), "a page that is gone falls back to the list");
+  check(other);
+});
+
+test("settings: gear, rows, back and the integration link; search finds the pages", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  await render(panel, () => {});
+  click(panel, "settings");
+  assert.deepEqual([panel._tab, panel._setPage], ["settings", null]);
+  click(panel, "settings", "connection");
+  assert.ok(panel.shadowRoot.innerHTML.includes('class="settings" data-open="1"'), "redrawn");
+  assert.match(panel.shadowRoot.innerHTML, /data-act="setback"[^]*?Einstellungen/);
+  click(panel, "setback");
+  assert.ok(panel.shadowRoot.innerHTML.includes('class="settings" data-open="0"'));
+
+  const pushed = [], fired = [];
+  globalThis.history = { pushState: (a, b, url) => pushed.push(url) };
+  window.dispatchEvent = (ev) => fired.push(ev);
+  panel._wbusy = true; // navigating writes nothing: it works while a write is running
+  click(panel, "integration");
+  panel._wbusy = false;
+  assert.deepEqual(pushed, ["/config/integrations/integration/proxon_modbus"]);
+  assert.equal(fired.length, 1);
+  delete globalThis.history; delete window.dispatchEvent;
+
+  const entries = panel._palEntries(panel._d).filter((e) => e.act === "settings");
+  assert.deepEqual(entries.map((e) => e.v), ["connection", "rooms", "ventilation", "measures", "help"]);
+  assert.ok(entries.every((e) => e.group === "pages" && e.searchOnly && e.id === `set-${e.v}`));
+  panel._tab = "overview";
+  panel._palRun(entries.at(-1));
+  assert.deepEqual([panel._tab, panel._setPage], ["settings", "help"]);
 });

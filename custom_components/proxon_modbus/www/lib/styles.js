@@ -516,6 +516,57 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .sdlg ha-card { background: none; box-shadow: none; border: 0; padding: 8px 0 0; }
 .panel .sdlg .svgs { overscroll-behavior-x: contain; }
 .panel .sdlg .svgs > svg { min-width: 680px; }
+/* Settings behind the gear: a grouped sidebar beside the page; on phones the sidebar is the list of pages. */
+.panel .hbtn.a { color: var(--tp); background: color-mix(in srgb, var(--primary-color) 12%, transparent); }
+.panel .settings { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 24px; align-items: start; max-width: 1240px; margin: 0 auto; }
+.panel .sethead { grid-column: 1 / -1; margin: 0 0 16px; font-size: 24px; font-weight: 500; }
+.panel .setgrp + .setgrp { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider-color); }
+.panel .setgrp h3 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--primary-text-color); }
+.panel .setitem { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--primary-text-color); text-align: left; cursor: pointer; }
+.panel .setitem:hover { background: var(--secondary-background-color); }
+.panel .setitem.a { background: color-mix(in srgb, var(--primary-color) 72%, #000); color: #fff; font-weight: 500; }
+.panel .sett { flex: 1; min-width: 0; }
+.panel .setname { display: block; overflow-wrap: anywhere; }
+.panel .setitem small, .panel .setitem .setchip, .panel .setitem[data-v] > .li, .panel .setback { display: none; }
+.panel .setchip { flex: none; padding: 3px 12px; border-radius: 99px; font-size: 13px; font-weight: 500; white-space: nowrap; color: color-mix(in srgb, #f2a516 40%, var(--primary-text-color)); background: color-mix(in srgb, #f2a516 16%, transparent); }
+.panel .setbody { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.panel .settitle { margin: 0; font-size: 20px; font-weight: 500; }
+.panel .setcard { display: block; min-width: 0; padding: 20px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid var(--divider-color); border-radius: 12px; box-shadow: var(--ha-card-box-shadow, none); }
+.panel .setcard h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
+.panel .setnow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 16px; }
+.panel .setnote { margin: 8px 0 0; font-size: 14px; color: var(--secondary-text-color); }
+.panel .setbtn { font: inherit; font-size: 14px; font-weight: 500; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--pbd); border-radius: 10px; background: none; color: var(--primary-text-color); text-decoration: none; cursor: pointer; }
+.panel .setbtn:hover, .panel .helprow:hover { background: var(--secondary-background-color); }
+.panel .setcard > .setbtn { margin-top: 12px; }
+.panel .helphead { display: flex; align-items: center; gap: 16px; }
+.panel .helphead .logo { width: 56px; height: 56px; }
+.panel .helphead .logo img { width: 44px; height: 44px; }
+.panel .helphead > div { min-width: 0; }
+.panel .helphead b { font-size: 16px; font-weight: 500; }
+.panel .helphead .setnote { margin: 4px 0 0; }
+.panel .helplink { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; color: var(--tp); }
+.panel .helpcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.panel .helprow { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; color: var(--primary-text-color); text-decoration: none; }
+.panel .helprow + .helprow { border-top: 1px solid var(--divider-color); }
+.panel .helpbtns { display: flex; flex-direction: column; gap: 10px; max-width: 240px; margin-top: 12px; }
+.panel .helpbtns .setbtn { justify-content: flex-start; }
+.panel .setmark { margin: 0; font-size: 12px; color: var(--secondary-text-color); }
+@media (max-width: 640px) {
+  .panel .settings { display: block; }
+  .panel .settings[data-open="0"] .setbody, .panel .settings[data-open="1"] .setnav, .panel .settings[data-open="1"] .sethead { display: none; }
+  .panel .setgrp { overflow: hidden; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid var(--ha-card-border-color, var(--pbd)); border-radius: var(--ha-card-border-radius, 18px); }
+  .panel .setgrp + .setgrp { padding-top: 0; border-top: 1px solid var(--ha-card-border-color, var(--pbd)); }
+  .panel .setgrp h3 { padding: 14px 16px 10px; }
+  .panel .setitem, .panel .setitem.a { min-height: 56px; padding: 10px 16px; border-top: 1px solid var(--divider-color); border-radius: 0; background: none; color: var(--primary-text-color); font-size: 16px; font-weight: 400; }
+  .panel .setitem:hover { background: var(--secondary-background-color); }
+  .panel .setitem small { display: block; margin-top: 2px; font-size: 14px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+  .panel .setitem .setchip { display: inline-block; }
+  .panel .setitem[data-v] > .li { display: block; color: var(--secondary-text-color); }
+  .panel .setback { font: inherit; font-size: 16px; display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--tp); cursor: pointer; }
+  .panel .helplink { min-height: 44px; }
+  .panel .helpbtns { max-width: none; }
+  .panel .helpbtns .setbtn { justify-content: center; }
+}
 /* Global search: a dialog over the page, the whole screen on phones. */
 .panel .palscrim { position: fixed; inset: 0; z-index: 20; padding: 10vh 16px 16px; background: rgba(0, 0, 0, .45); }
 .panel .pal { display: flex; flex-direction: column; max-width: 560px; max-height: 80vh; margin: 0 auto; overflow: hidden; background: var(--card-background-color); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }

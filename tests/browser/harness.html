@@ -81,7 +81,7 @@ for (const [id, state, a] of [["sensor.tw_water", "54.2", { unit_of_measurement:
   ["sensor.tw_power", "389", { unit_of_measurement: "W" }], ["sensor.tw_energy", "5604.6", { unit_of_measurement: "kWh" }], ["switch.freigabe", "on", {}], ["switch.freigabe_pv", "on", {}]]) {
   states[id] = { state, attributes: a, last_updated: "2026-11-07T11:00:00Z" };
 }
-const twSettings = [{ device_id: "central", twwp: [{ device_id: "tw1", water_temp: "sensor.tw_water", outer_temp: "sensor.tw_outer", pv_power: "sensor.tw_pv",
+const twSettings = [{ device_id: "central", version: "2.6.7", filter_interval: 180, twwp: [{ device_id: "tw1", water_temp: "sensor.tw_water", outer_temp: "sensor.tw_outer", pv_power: "sensor.tw_pv",
   power_entity: "sensor.tw_power", energy_entity: "sensor.tw_energy", enable_switch: "switch.freigabe", enable_pv_switch: "switch.freigabe_pv" }] }];
 const twHistory = (ids) => {
   const now = Date.now() / 1000, t = (h) => now - h * 3600;
