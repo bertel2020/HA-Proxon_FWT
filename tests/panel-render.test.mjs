@@ -1933,3 +1933,39 @@ test("settings: gear, rows, back and the integration link; search finds the page
   panel._palRun(entries.at(-1));
   assert.deepEqual([panel._tab, panel._setPage], ["settings", "help"]);
 });
+
+test("settings: a user without admin rights gets no way to the integration, but is told who changes the options", async () => {
+  for (const [language, group, note, diag] of [["de", "Home Assistant", "Ein Administrator ändert diese Optionen in der Integration.", "lädt ein Administrator"],
+    ["en", "Home Assistant", "An administrator changes these options in the integration.", "An administrator downloads"]]) {
+    const panel = new X.ProxonFwtPanel();
+    panel.hass = { ...hass, language, user: { is_admin: false } };
+    for (const page of ["connection", "rooms", "ventilation", "measures"]) {
+      const html = await render(panel, () => { panel._tab = "settings"; panel._setPage = page; });
+      assert.ok(!/<button[^>]*data-act="integration"/.test(html), `${language} ${page}`);
+      assert.ok(!settingsNav(html).includes(`>${group}</h3>`));
+      assert.ok(html.includes(note), `${language} ${page}: who changes it`);
+      check(html);
+    }
+    const help = await render(panel, () => { panel._tab = "settings"; panel._setPage = "help"; });
+    assert.ok(help.includes(diag) && !/<button[^>]*data-act="integration"/.test(help));
+  }
+});
+
+test("settings: the hot water line claims no way of control before the options are read", async () => {
+  const panel = new X.ProxonFwtPanel();
+  const auto = { ...twStates, "switch.tw_control": { ...twStates["switch.tw_control"], state: "on" } };
+  panel.hass = { ...twHass, states: auto, callWS: async () => ({}) };
+  await render(panel, () => { panel._tab = "settings"; });
+  panel._settings = undefined;
+  const warm = () => panel._setPages(panel._d).find((p) => p.id === "warm");
+  assert.deepEqual([warm().line, warm().chip], ["–", ""]);
+  panel._settings = twSettings[0];
+  assert.equal(warm().line, "Regelt nach PV und Temperatur");
+});
+
+test("settings: navigation stays usable while a write runs, the focus ring stays inside the rows", () => {
+  const css = fs.readFileSync(new URL("lib/styles.js", WWW), "utf8");
+  const busy = css.split("\n").find((l) => l.includes(":host([busy])"));
+  for (const act of ["settings", "setback", "integration"]) assert.ok(busy.includes(`:not([data-act="${act}"])`), act);
+  assert.match(css, /\.panel \.setitem:focus-visible \{ outline-offset: -2px; \}/);
+});

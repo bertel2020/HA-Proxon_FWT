@@ -1,6 +1,6 @@
 // Panel/card stylesheet; one constructable sheet is shared by all instances.
 export const CSS = `
-  :host([busy]) [data-act]:not([data-act="tab"]):not([data-act="view"]):not([data-act="room"]):not([data-act="rclose"]):not([data-act="noop"]):not([data-act="rstep"]):not([data-act="twstep"]):not([data-act="up"]):not([data-act="down"]):not([data-act="palrun"]):not([data-act="palclose"]):not([data-act="palscrim"]) { opacity: .6; pointer-events: none; }
+  :host([busy]) [data-act]:not([data-act="tab"]):not([data-act="view"]):not([data-act="room"]):not([data-act="rclose"]):not([data-act="noop"]):not([data-act="rstep"]):not([data-act="twstep"]):not([data-act="up"]):not([data-act="down"]):not([data-act="palrun"]):not([data-act="palclose"]):not([data-act="palscrim"]):not([data-act="settings"]):not([data-act="setback"]):not([data-act="integration"]) { opacity: .6; pointer-events: none; }
 :host { display: block; color: var(--primary-text-color); --pbd: color-mix(in srgb, var(--primary-text-color) 24%, transparent); --tp: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color)); }
 * { box-sizing: border-box; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -524,6 +524,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .setgrp h3 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--primary-text-color); }
 .panel .setitem { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--primary-text-color); text-align: left; cursor: pointer; }
 .panel .setitem:hover { background: var(--secondary-background-color); }
+.panel .setitem:focus-visible { outline-offset: -2px; }
 .panel .setitem.a { background: color-mix(in srgb, var(--primary-color) 72%, #000); color: #fff; font-weight: 500; }
 .panel .sett { flex: 1; min-width: 0; }
 .panel .setname { display: block; overflow-wrap: anywhere; }

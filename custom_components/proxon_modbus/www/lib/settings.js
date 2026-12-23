@@ -16,6 +16,11 @@ export class SettingsMethods {
     return !!(window.matchMedia && window.matchMedia("(max-width: 640px)").matches);
   }
 
+  // Only an administrator can open the integration page; without the flag nothing is taken away.
+  _noAdmin() {
+    return this._hass.user?.is_admin === false;
+  }
+
   // The pages of the settings: what the sidebar, the list on phones and the search show.
   _setPages(d) {
     const c = d.central, page = (id, group, line, chip = "") => ({ id, group, label: this._t(id === "warm" ? "tab_warm" : `set_${id}`), line, chip });
@@ -42,7 +47,7 @@ export class SettingsMethods {
       const ctl = d.twwp.map((t) => this._state(t.ents.twwp_control)).filter((s) => s && !BAD.includes(s.state));
       const dry = ctl.some((s) => s.state !== "on");
       const pv = d.twwp.some((t) => this._twCfg(t).pv_power);
-      out.push(page("warm", "unit", !ctl.length ? "–" : this._t(dry ? "set_l_tw_obs" : pv ? "set_l_tw_pv" : "set_l_tw_temp"), dry ? this._t("tw_dry") : ""));
+      out.push(page("warm", "unit", !ctl.length || (!loaded && !dry) ? "–" : this._t(dry ? "set_l_tw_obs" : pv ? "set_l_tw_pv" : "set_l_tw_temp"), dry ? this._t("tw_dry") : ""));
     }
     out.push(page("help", "panel", this._t("set_l_version", esc(this._opt("version", "–")))));
     return out;
@@ -58,7 +63,7 @@ export class SettingsMethods {
     const of = (id) => pages.filter((p) => p.group === id).map(item).join("");
     const integration = `<button class="setitem" data-act="integration"><span class="sett"><span class="setname">${this._t("set_integration")}</span></span>${lineIcon("external")}</button>`;
     return `<div class="settings" data-open="${chosen ? 1 : 0}"><h2 class="sethead">${this._t("settings")}</h2>
-      <nav class="setnav" aria-label="${this._t("settings")}">${group("unit", of("unit"))}${group("ha", integration)}${group("panel", of("panel"))}</nav>
+      <nav class="setnav" aria-label="${this._t("settings")}">${group("unit", of("unit"))}${this._noAdmin() ? "" : group("ha", integration)}${group("panel", of("panel"))}</nav>
       <div class="setbody"><button class="setback" data-act="setback">${lineIcon("back")}${this._t("settings")}</button>
         <h2 class="settitle">${shown.label}</h2>${shown.id === "help" ? this._setHelp() : this._setSummary(shown)}</div></div>`;
   }
@@ -66,8 +71,8 @@ export class SettingsMethods {
   // A page of options: what is set now, and the way to the integration where it is changed.
   _setSummary(p) {
     return `<ha-card class="setcard"><div class="setnow"><span>${p.line}</span>${p.chip ? `<span class="setchip">${p.chip}</span>` : ""}</div>
-      <p class="setnote">${this._t("set_in_integration")}</p>
-      <button class="setbtn" data-act="integration">${lineIcon("external")}<span>${this._t("set_change")}</span></button></ha-card>`;
+      ${this._noAdmin() ? `<p class="setnote">${this._t("set_by_admin")}</p>` : `<p class="setnote">${this._t("set_in_integration")}</p>
+      <button class="setbtn" data-act="integration">${lineIcon("external")}<span>${this._t("set_change")}</span></button>`}</ha-card>`;
   }
 
   _setHelp() {
@@ -77,7 +82,7 @@ export class SettingsMethods {
     return `<ha-card class="setcard helphead"><span class="logo"><img src="/proxon_modbus/icon.png" alt="" width="44" height="44"></span>
         <div><b>Proxon FWT</b><p class="setnote">${this._t("set_l_version", esc(this._opt("version", "–")))} · ${this._t("help_for")} · ${this._t("help_license")}</p>${link(REPO, "", this._t("help_source"), "helplink")}</div></ha-card>
       <div class="helpcols">
-        <ha-card class="setcard"><h3>${this._t("help_title")}</h3>${row(manual, "book", "help_manual")}${row(`${REPO}/releases`, "list", "help_news")}${row(`${REPO}/issues/new`, "bug", "help_report")}<p class="setnote">${this._t("help_diag")}</p></ha-card>
+        <ha-card class="setcard"><h3>${this._t("help_title")}</h3>${row(manual, "book", "help_manual")}${row(`${REPO}/releases`, "list", "help_news")}${row(`${REPO}/issues/new`, "bug", "help_report")}<p class="setnote">${this._t(this._noAdmin() ? "help_diag_admin" : "help_diag")}</p></ha-card>
         <ha-card class="setcard"><h3>${this._t("help_support")}</h3><p class="setnote">${this._t("help_hobby")}</p>
           <div class="helpbtns">${btn(REPO, "star", this._t("help_star"))}${btn("https://buymeacoffee.com/bertel2020", "coffee", "Buy Me a Coffee")}${btn("https://ko-fi.com/bertel2020", "heart", "Ko-fi")}${btn("https://paypal.me/RobertoMartins", "card", "PayPal")}</div></ha-card>
       </div>
