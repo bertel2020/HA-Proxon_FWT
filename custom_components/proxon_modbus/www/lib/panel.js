@@ -1,4 +1,4 @@
-import { BLUE, CORAL, AMBER, GREEN, esc } from "./constants.js";
+import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
 import { ProxonFwtBase } from "./compose.js";
 
 export class ProxonFwtPanel extends ProxonFwtBase {
@@ -140,7 +140,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   _roomList(rows) {
     return rows.map(([n, i]) => {
       return `<div class="lcard"><div class="rh lrow" role="button" tabindex="0" aria-haspopup="dialog" data-act="rtoggle" data-v="${n}"><span class="ri">${this._icon(this._roomIcon(i.r.name))}</span><b>${i.r.name}</b>
-        <span class="t2">${this._roomChips(i, false)}<b style="color:${i.col}">${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><span class="lb">→ ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</span></span></div></div>`;
+        <span class="t2">${this._roomChips(i, false)}<b style="color:${ink(i.col)}">${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><span class="lb">→ ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</span></span></div></div>`;
     }).join("");
   }
 
@@ -174,7 +174,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       : view === "cmp" ? this._roomCmp(rows) : this._roomList(rows);
     return `<ha-card><div class="rtop"><div class="h" style="margin:0">${this._icon("mdi:home-outline")}${this._t("rooms")}</div><span class="grow"></span><div class="rseg" role="group">${seg}</div></div>
       ${summary}<div class="rfil">${chips}</div>
-      ${body}<div class="rlegend"><span style="color:${BLUE}">${this._icon("mdi:arrow-down")}${this._t("legend_cool")}</span><span style="color:${GREEN}">${this._icon("mdi:check")}${this._t("legend_ok")}</span><span style="color:${CORAL}">${this._icon("mdi:arrow-up")}${this._t("legend_warm")}</span><span>${this._icon("mdi:gesture-tap")}${this._t("r_tapnote")}</span></div>${this._roomDialog(all)}</ha-card>`;
+      ${body}<div class="rlegend"><span style="color:${ink(BLUE)}">${this._icon("mdi:arrow-down")}${this._t("legend_cool")}</span><span style="color:${ink(GREEN)}">${this._icon("mdi:check")}${this._t("legend_ok")}</span><span style="color:${ink(CORAL)}">${this._icon("mdi:arrow-up")}${this._t("legend_warm")}</span><span>${this._icon("mdi:gesture-tap")}${this._t("r_tapnote")}</span></div>${this._roomDialog(all)}</ha-card>`;
   }
 
   _render() {

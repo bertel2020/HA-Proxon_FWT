@@ -1,4 +1,4 @@
-import { BLUE, CORAL, GREEN, DISMISS_GRACE_MS, BAD, esc } from "./constants.js";
+import { BLUE, CORAL, GREEN, DISMISS_GRACE_MS, BAD, esc, ink } from "./constants.js";
 
 export class HintsMethods {
   // ---- dismissing hints --------------------------------------------------
@@ -159,7 +159,7 @@ export class HintsMethods {
         : f.known ? this._t("f_age_text", String(Math.round(f.age)), String(f.iv), String(Math.max(0, Math.round(f.iv - f.age)))) : this._t("f_unknown");
       const btn = c.filter_changed ? `<button class="vbtn" data-act="filterchg">${this._icon("mdi:check")}${this._t("f_btn")}</button>` : "";
       const rc = this._recirc() && this._ok(c.filter_recirculation)
-        ? `<div class="s">${this._t("filter_recirc")}: <b style="color:${this._on(c.filter_recirculation) ? "#c98400" : GREEN}">${this._on(c.filter_recirculation) ? this._t("change_due") : this._t("ok")}</b></div>` : "";
+        ? `<div class="s">${this._t("filter_recirc")}: <b style="color:${ink(this._on(c.filter_recirculation) ? "#c98400" : GREEN)}">${this._on(c.filter_recirculation) ? this._t("change_due") : this._t("ok")}</b></div>` : "";
       tiles.push(tile("mdi:air-filter", col, this._t("filter_device"), f.due ? this._t("change_due") : this._t("ok"), this._lk(c.filter_age_days, sub),
         `<div class="pbar" style="margin:8px 0 6px"><i style="width:${pct}%;background:${col}"></i></div>${rc}${btn}`, c.filter_device));
     }

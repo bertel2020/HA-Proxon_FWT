@@ -1,4 +1,4 @@
-import { MODE_META, FAN_STAGES, BLUE, CORAL, AMBER, GREEN, WRITE_ERROR_SHOWN_MS, BAD, DEFROST_MAX_FRESH, shows, esc } from "./constants.js";
+import { MODE_META, FAN_STAGES, BLUE, CORAL, AMBER, GREEN, WRITE_ERROR_SHOWN_MS, BAD, DEFROST_MAX_FRESH, shows, esc, ink } from "./constants.js";
 
 export class SectionsMethods {
   // ---- sections ---------------------------------------------------------
@@ -242,7 +242,7 @@ export class SectionsMethods {
       ? `<g><title>${phTip}</title>
          <rect x="${X(150) - 8}" y="61" width="16" height="28" rx="5" fill="color-mix(in srgb, ${phCol} ${phOn ? 25 : 8}%, var(--card-background-color))" stroke="${phCol}" stroke-width="${phOn ? 1.6 : 1.1}" ${phOn ? "" : 'stroke-dasharray="3 3" opacity=".7"'}/>
          <path d="M${X(150) - 4} 66L${X(150) + 4} 71L${X(150) - 4} 76L${X(150) + 4} 81" fill="none" stroke="${phCol}" stroke-width="1.2" ${phOn ? "" : 'opacity=".7"'}/>
-         ${phOn && phRise !== null ? `<text class="st" x="${X(158)}" y="54" text-anchor="middle" style="fill:${CORAL}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
+         ${phOn && phRise !== null ? `<text class="st" x="${X(158)}" y="54" text-anchor="middle" style="fill:${ink(CORAL)}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
     const WARMISH = `color-mix(in srgb, ${CORAL} 55%, ${BLUE})`;
     const freshN = [[92, 75], [292, 75], [388, 145], [588, 145]];
     // The bypass takes the extract air around the exchanger (approval Z-51.3-342); the fresh air always runs through it.
@@ -430,7 +430,7 @@ export class SectionsMethods {
   _sec_status(d) {
     const c = d.central;
     const prob = (id, label, okText, badText, icon) => this._ok(id)
-      ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${esc(id)}">${this._icon(icon)}${label}<b style="color:${this._on(id) ? "#c98400" : GREEN}">${this._on(id) ? badText : okText}</b></div>` : "";
+      ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${esc(id)}">${this._icon(icon)}${label}<b style="color:${ink(this._on(id) ? "#c98400" : GREEN)}">${this._on(id) ? badText : okText}</b></div>` : "";
     const change = c.mode_change_possible && this._ok(c.mode_change_possible)
       ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${esc(c.mode_change_possible)}">${this._icon("mdi:shuffle-variant")}${this._t("mode_change")}<b>${this._on(c.mode_change_possible) ? this._t("possible") : this._t("not_possible")}</b></div>` : "";
     const html = prob(c.error_system, this._t("error"), this._t("no_error"), this._t("has_error"), "mdi:check-circle-outline") +

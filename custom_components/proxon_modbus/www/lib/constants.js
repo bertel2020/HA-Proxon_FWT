@@ -84,6 +84,8 @@ export const SETTINGS_TTL = 60000;
 export const UI_ACTS = new Set(["more", "ctab", "hcmp", "ser", "hsts", "hrange", "metric", "twmetric", "twcmp", "twhyst", "twrefs", "dismiss", "undismiss", "kpi", "tab", "rview", "rfilter", "rtoggle", "rclose", "noop", "rstep", "twstep", "up", "down", "view", "room", "menu"]);
 export const WRITE_ERROR_SHOWN_MS = 3600000;
 export const DISMISS_GRACE_MS = 1800000;
+// A status colour as text colour: enough contrast on light and dark backgrounds.
+export const ink = (c) => `color-mix(in srgb, ${c} 55%, var(--primary-text-color))`;
 export const BAD = ["unavailable", "unknown", undefined, null, ""];
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 

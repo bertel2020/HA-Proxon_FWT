@@ -1,7 +1,7 @@
 // Panel/card stylesheet; one constructable sheet is shared by all instances.
 export const CSS = `
   :host([busy]) [data-act]:not([data-act="tab"]):not([data-act="view"]):not([data-act="room"]):not([data-act="rclose"]):not([data-act="noop"]):not([data-act="rstep"]):not([data-act="twstep"]):not([data-act="up"]):not([data-act="down"]) { opacity: .6; pointer-events: none; }
-:host { display: block; color: var(--primary-text-color); --pbd: color-mix(in srgb, var(--primary-text-color) 24%, transparent); }
+:host { display: block; color: var(--primary-text-color); --pbd: color-mix(in srgb, var(--primary-text-color) 24%, transparent); --tp: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color)); }
 * { box-sizing: border-box; }
 .ov { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 @media (max-width: 1180px) { .ov { grid-template-columns: minmax(0, 1fr); } .ov > .col:last-child { order: -1; } }
@@ -19,10 +19,10 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 3px 10px; border-radius: 99px;
   background: var(--secondary-background-color); color: var(--secondary-text-color); white-space: nowrap; }
 .chip ha-icon { --mdc-icon-size: 14px; }
-.chip.g { background: color-mix(in srgb, #3fa660 20%, transparent); color: color-mix(in srgb, #3fa660 60%, var(--primary-text-color)); }
-.chip.w { background: color-mix(in srgb, #f2a516 22%, transparent); color: color-mix(in srgb, #c98400 62%, var(--primary-text-color)); }
-.chip.r { background: color-mix(in srgb, #db4437 20%, transparent); color: color-mix(in srgb, #db4437 70%, var(--primary-text-color)); }
-.chip.a { background: color-mix(in srgb, var(--primary-color) 20%, transparent); color: var(--primary-color); }
+.chip.g { background: color-mix(in srgb, #3fa660 20%, transparent); color: color-mix(in srgb, #3fa660 50%, var(--primary-text-color)); }
+.chip.w { background: color-mix(in srgb, #f2a516 22%, transparent); color: color-mix(in srgb, #c98400 50%, var(--primary-text-color)); }
+.chip.r { background: color-mix(in srgb, #db4437 20%, transparent); color: color-mix(in srgb, #db4437 55%, var(--primary-text-color)); }
+.chip.a { background: color-mix(in srgb, var(--primary-color) 20%, transparent); color: var(--tp); }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 500; }
 .banner ha-icon { --mdc-icon-size: 20px; }
 .banner.w { background: color-mix(in srgb, #f2a516 18%, transparent); color: color-mix(in srgb, #b87900 62%, var(--primary-text-color)); }
@@ -37,8 +37,8 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .seg.cmp button ha-icon { display: inline-block; margin: 0; --mdc-icon-size: 22px; }
 .seg.cmp button:hover:not(:disabled):not(.a) { background: color-mix(in srgb, var(--mc, var(--primary-color)) 10%, transparent); border-color: transparent; }
 /* the chosen button is filled in the colour of its mode, so the state reads at a glance */
-.seg.cmp button.a { background: color-mix(in srgb, var(--mc, var(--primary-color)) 16%, var(--card-background-color)); box-shadow: inset 0 0 0 2px var(--mc, var(--primary-color)); border-color: transparent; color: var(--mc, var(--primary-color)); font-weight: 600; }
-.seg.cmp.fs button.a { background: var(--mc, var(--primary-color)); box-shadow: 0 2px 6px color-mix(in srgb, var(--mc, var(--primary-color)) 40%, transparent); color: var(--text-primary-color, #fff); }
+.seg.cmp button.a { background: color-mix(in srgb, var(--mc, var(--primary-color)) 16%, var(--card-background-color)); box-shadow: inset 0 0 0 2px var(--mc, var(--primary-color)); border-color: transparent; color: color-mix(in srgb, var(--mc, var(--primary-color)) 55%, var(--primary-text-color)); font-weight: 600; }
+.seg.cmp.fs button.a { background: color-mix(in srgb, var(--mc, var(--primary-color)) 72%, #000); box-shadow: 0 2px 6px color-mix(in srgb, var(--mc, var(--primary-color)) 40%, transparent); color: var(--text-primary-color, #fff); }
 .seg.cmp .ls { display: none; }
 @container (max-width: 560px) { .seg.cmp.mo button { flex-direction: column; gap: 2px; font-size: 13px; padding: 6px 2px; } .seg.cmp .lf { display: none; } .seg.cmp .ls { display: inline; } }
 .oinline { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 12px; font-size: 14px; color: var(--secondary-text-color); }
@@ -103,7 +103,7 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 @container (max-width: 460px) { .ovt { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ovt > .mini:last-child:nth-child(odd) { grid-column: 1 / -1; } } /* an odd last figure fills its row */
 .mini { background: var(--secondary-background-color); border-radius: 12px; padding: 8px 10px; text-align: center; min-width: 0; }
 .mini small { display: block; font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mini b { display: block; font-size: 18px; font-weight: 500; }
-.spill { font-size: 13px; padding: 3px 10px; border-radius: 99px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); white-space: nowrap; }
+.spill { font-size: 13px; padding: 3px 10px; border-radius: 99px; color: color-mix(in srgb, var(--c) 55%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 16%, transparent); white-space: nowrap; }
 .tabcard { container-type: inline-size; }
 .ctabs { display: flex; gap: 2px; border-bottom: 1px solid var(--divider-color); margin: 12px -16px 14px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
 .ctab { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 12px; font: inherit; font-size: 14px; color: var(--secondary-text-color); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
@@ -142,7 +142,7 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .vbtn { font: inherit; font-size: 14px; padding: 5px 12px; border: 0; border-radius: 8px; cursor: pointer;
   background: var(--secondary-background-color); color: var(--secondary-text-color); display: inline-flex; gap: 4px; align-items: center; }
 .vbtn ha-icon { --mdc-icon-size: 16px; }
-.vbtn.a { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+.vbtn.a { background: color-mix(in srgb, var(--primary-color) 72%, #000); color: var(--text-primary-color, #fff); }
 .det { margin-top: 12px; border-top: 1px solid var(--divider-color); padding-top: 12px; }
 .dtop { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .dtop .cur { flex: 1; min-width: 150px; font-size: 32px; font-weight: 500; line-height: 1.1; }
@@ -196,8 +196,8 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .tabbtn { font: inherit; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent;
   background: none; color: var(--secondary-text-color); cursor: pointer; white-space: nowrap; }
 .tabbtn ha-icon { --mdc-icon-size: 20px; }
-.tabbtn.a { color: var(--primary-color); border-bottom-color: var(--primary-color); font-weight: 500; }
-.badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #f2a516; color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
+.tabbtn.a { color: var(--tp); border-bottom-color: var(--primary-color); font-weight: 500; }
+.badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #f2a516; color: #1c1c1c; font-size: 12px; display: inline-grid; place-items: center; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .logo { width: 38px; height: 38px; border-radius: 11px; background: #fff; display: grid; place-items: center; flex: none; border: 1px solid var(--divider-color); overflow: hidden; }
 .logo img { width: 30px; height: 30px; display: block; }
@@ -296,7 +296,7 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .fchip { font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; padding: 5px 12px; border-radius: 99px;
   border: 1px solid var(--pbd); background: var(--card-background-color); color: var(--primary-text-color); }
 .fchip.dflt { border-color: color-mix(in srgb, var(--primary-color) 55%, var(--pbd)); }
-.fchip.a { background: color-mix(in srgb, var(--primary-color) 14%, var(--card-background-color)); border-color: var(--primary-color); color: var(--primary-color); }
+.fchip.a { background: color-mix(in srgb, var(--primary-color) 14%, var(--card-background-color)); border-color: var(--primary-color); color: var(--tp); }
 .rsum { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .rs { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--secondary-background-color); border: 1px solid var(--pbd); }
 .rs .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none;
@@ -313,7 +313,7 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .rh .ri { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--card-background-color); color: var(--secondary-text-color); --mdc-icon-size: 18px; }
 .rh b { font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rh .st { margin-left: auto; font-size: 13px; display: inline-flex; gap: 3px; align-items: center; padding: 2px 9px; border-radius: 99px; flex: none;
-  background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); --mdc-icon-size: 14px; }
+  background: color-mix(in srgb, var(--c) 16%, transparent); color: color-mix(in srgb, var(--c) 55%, var(--primary-text-color)); --mdc-icon-size: 14px; }
 .rh .chev { color: var(--secondary-text-color); --mdc-icon-size: 18px; transition: transform .2s; flex: none; }
 .rdlg { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .45); display: grid; place-items: center; padding: 16px; }
 .rsheet { width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overscroll-behavior: contain; overflow: auto; background: var(--card-background-color); border-radius: 22px; padding: 12px 20px 20px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); cursor: default; }
@@ -429,7 +429,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 @media (max-width: 640px) { .rsheet .grab, .rsheet .dh { touch-action: none; } }
 .rsheet .dh { display: flex; align-items: flex-start; gap: 10px; }
 .rsheet .dh h3 { margin: 0; font-size: 18px; font-weight: 500; }
-.rsheet .ds { display: inline-flex; gap: 5px; align-items: center; font-size: 14px; margin-top: 2px; color: var(--c); --mdc-icon-size: 16px; }
+.rsheet .ds { display: inline-flex; gap: 5px; align-items: center; font-size: 14px; margin-top: 2px; color: color-mix(in srgb, var(--c) 55%, var(--primary-text-color)); --mdc-icon-size: 16px; }
 .rsheet .dh .x { margin-left: auto; }
 .rsheet .dring { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
 .rsheet .dring .ring { width: 210px; }
@@ -469,7 +469,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .twctl.first { border-top: none; padding-top: 0; }
 .twctl small { display: block; font-size: 13px; color: var(--secondary-text-color); margin-top: 2px; }
 .twname { margin: 4px 0 0; font-size: 15px; font-weight: 500; }
-.banner.i { background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); }
+.banner.i { background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--tp); }
 .banner.go { cursor: pointer; }
 .banner .bgo { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 400; opacity: .8; white-space: nowrap; }
 .banner .bgo ha-icon { --mdc-icon-size: 16px; }
