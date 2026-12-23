@@ -33,7 +33,7 @@ is installed:
 ```bash
 python3.14 -m venv .venv-ha && . .venv-ha/bin/activate
 pip install pytest-homeassistant-custom-component
-pip install $(python tests/ha_requirements.py)   # Modbus library and frontend of that Home Assistant version
+pip install $(python tests/ha_requirements.py)   # Modbus, frontend and Bluetooth packages of that Home Assistant version
 python -m pytest -q tests
 ```
 
