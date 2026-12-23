@@ -6,16 +6,22 @@
 
 **Geändert**
 - **Oberfläche neu:** Das Seitenpanel „Proxon FWT“ hat einen neuen Aufbau und eine neue Bedienung. Die Dashboard-Karte behält ihren Aufbau.
-  - **Kopfzeile:** eine Zeile mit Zustand unter dem Namen (z. B. „Heizt · Eco Winter“), Reitern mit Linien-Icons sowie Lupe und Zahnrad am rechten Ende. In schmaleren Fenstern stehen die Reiter in einer zweiten Zeile.
-  - **Übersicht:** Kacheln für Wärmepumpe, Rückwärmzahl, Räume, Warmwasser und Gerätefilter, jede führt zu ihrer Ansicht. „Auffälligkeiten“ zeigt höchstens drei Hinweise und darunter Systemfehler und Filter als Chips. Die Karte „Betrieb“ ist ruhiger.
+  - **Kopfzeile:** eine Zeile mit Zustand unter dem Namen (z. B. „Heizt · Eco Winter“), Reitern mit Linien-Icons sowie Lupe und Zahnrad am rechten Ende. In schmaleren Fenstern am Desktop stehen die Reiter in einer zweiten Zeile, am Handy bleiben sie als Leiste am unteren Rand.
+  - **Übersicht:** Kacheln für Wärmepumpe, Rückwärmzahl, Räume, Warmwasser und Gerätefilter, jede führt zu ihrer Ansicht. „Auffälligkeiten“ zeigt höchstens drei Hinweise und darunter Systemfehler und Filter als Chips. Die Hinweise sind damit aus „Diagnose“ hierher gezogen; die Zahl der Warnungen und Fehler steht jetzt am Reiter, zu dem sie führen. Die Karte „Betrieb“ ist ruhiger.
   - **Räume:** Karten mit großer Ist-Temperatur, Balken und Soll-Regler statt Ring; der Ring bleibt im Raum-Dialog. Darüber die Zusammenfassung und Filter mit Anzahl der Räume.
-  - **Warmwasser:** Kopfkarte mit Zustand, Begründung, Freigaben, PV-Status und den Programmen der letzten 24 Stunden. Die Messwerte am Speicher stehen als Zeilen, die Sollwerte mit „−“ und „+“ untereinander. Verlauf und Diagnose nutzen dieselben Karten.
+  - **Warmwasser:** Kopfkarte mit Zustand, Begründung, Freigaben, PV-Status und den Programmen der letzten 24 Stunden. Die Messwerte am Speicher stehen als Zeilen, die Sollwerte mit „−“ und „+“ untereinander. Die Reiter Verlauf und Diagnose haben dieselbe Kartenform.
   - **Suche:** Strg/⌘ K oder die Lupe findet Räume, Messwerte, Seiten und Aktionen (Stoßlüften, Intensivlüftung, Betriebsart, „Filter getauscht“), bedienbar mit ↑↓, Enter, Tab und Esc.
   - **Einstellungen:** eigene Seite hinter dem Zahnrad mit Seitenleiste (am Handy als Liste): Verbindung, Räume und Sensoren, Lüftung und Filter, Eigene Messwerte, Warmwasser sowie „Hilfe und Info“. „Stufe nach Wärmepumpe wiederherstellen“ mit Wunschstufe und „Stufe 4 bei aktivem PTC“ sind aus „Betrieb“ hierher gezogen. Die Optionen der Integration werden angezeigt und dort geändert; ohne Administratorrechte gibt es keine Links zur Integration.
-  - **Handy:** Statt des breiten Anlagenschemas zwei Luftwege mit vier Temperaturen, das ganze Schema öffnet in einem Dialog. Kein Querscrollen, größere Bedienziele.
+  - **Handy:** Statt des breiten Anlagenschemas zwei Luftwege mit vier Temperaturen, das ganze Schema öffnet in einem Dialog. Die Ansichten scrollen nicht mehr seitwärts, die Bedienziele sind größer.
 
 **Behoben**
 - **Kontrast (Panel und Karte):** Farbige Schrift ist in Hell und Dunkel besser lesbar (vorher teils 2,25:1). Ringe, Icons und getönte Flächen behalten ihre Farben.
+- **Sichere Bedienung (Panel und Karte):** Klicks und Ziehen treffen nicht mehr das falsche Ziel, wenn sich die Ansicht dabei ändert.
+  - **Klick während einer Aktualisierung:** Ändert sich eine Schaltfläche zwischen Drücken und Loslassen (z. B. weil sich die Raumliste neu sortiert), wird der Klick verworfen. Bisher konnte er den Sollwert eines anderen Raums ändern.
+  - **Ring im Raum-Dialog:** Wird der Dialog beim Ziehen mit Esc geschlossen, endet das Ziehen. Bisher konnte die nächste Mausbewegung den höchsten Sollwert schreiben.
+  - **Stoßlüften ohne Timer:** „Starten“ startet auch dann, wenn die Lüfterstufe nach einem früheren Stoßlüften anders geändert wurde. Bisher stellte es stattdessen die damalige Stufe ein.
+  - **Während eines Schreibvorgangs:** Raumkarten und andere Elemente, die nichts schreiben, bleiben bedienbar; weitere Sollwerte werden danach geschrieben.
+- **Räume ohne Daten:** Ein nicht erreichbarer Raum oder einer ohne Ist- oder Sollwert zeigt im Panel grau „Keine Daten“ statt grün „Im Soll“.
 - **Wunschstufe:** Eine von Hand gewählte Wunschstufe bleibt stehen. Bisher wurde sie bei stehender Wärmepumpe nach wenigen Sekunden durch die aktuelle Lüfterstufe überschrieben. Gelernt wird jetzt nur noch, wenn sich die Lüfterstufe ändert.
 
 ## 2.6.7 – 2026-12-14
