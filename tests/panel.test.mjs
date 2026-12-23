@@ -256,3 +256,31 @@ test("an energy meter gives the consumption per bucket and replaces the estimate
   assert.deepEqual(rows.map((r) => Math.round(r.kwh)), [24, 48]);
   assert.equal(rows.meter, false);
 });
+
+// ---- global search ------------------------------------------------------------
+const { searchPalette, paletteMove, renderPalette } = await import(new URL("lib/palette.js", WWW).href);
+const E = [{ group: "devices", id: "r", label: "Küche", keywords: [], searchOnly: true },
+  { group: "pages", id: "p", label: "Übersicht", keywords: [] }, { group: "actions", id: "a", label: "Stoßlüften 30 Min.", keywords: ["boost"] }];
+
+test("palette: finds without accents, groups in order, empty search hides devices", () => {
+  assert.equal(searchPalette("kuche", E)[0].items[0].id, "r");
+  assert.equal(searchPalette("boost", E)[0].id, "actions");
+  assert.deepEqual(searchPalette("", E).map((g) => g.id), ["pages", "actions"]);
+  assert.equal(paletteMove(searchPalette("", E), 0, "Tab"), 1);
+  assert.equal(paletteMove(searchPalette("", E), 0, "ArrowUp"), 1);
+});
+
+test("palette: ß and subscript digits are found as typed on a plain keyboard", () => {
+  assert.equal(searchPalette("stoss", E)[0].items[0].id, "a");
+  assert.equal(searchPalette("co2", [{ group: "devices", id: "c", label: "Bad CO₂" }])[0].items[0].id, "c");
+});
+
+test("palette: markup in labels, values and the query is masked; the chosen option is announced to the field", () => {
+  const entries = [{ group: "pages", id: "x", label: 'A<b>"&', sub: "<i>", icon: "rooms" }];
+  const t = (k, ...a) => [k, ...a].join(" ");
+  const html = renderPalette(searchPalette("", entries), { t, query: '"><img>', sel: 0 });
+  assert.ok(!html.includes("<b>\"") && !html.includes("<i>") && !html.includes("<img>"));
+  assert.ok(html.includes('aria-activedescendant="pal-o-0"') && html.includes('id="pal-o-0"') && html.includes('role="combobox"') && html.includes('role="listbox"') && html.includes('aria-live="polite"'));
+  const none = renderPalette([], { t, query: "zz", sel: 0 });
+  assert.ok(!none.includes("aria-activedescendant") && none.includes("pal_none zz"));
+});

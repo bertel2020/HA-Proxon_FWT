@@ -2,6 +2,8 @@ import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
 import { ProxonFwtBase, mixin } from "./compose.js";
 import { PanelOverviewMethods } from "./panel-overview.js";
 import { lineIcon } from "./icons.js";
+import { TEXT } from "./text.js";
+import { searchPalette, paletteMove, renderPalette } from "./palette.js";
 
 export class ProxonFwtPanel extends ProxonFwtBase {
   get _isPanel() {
@@ -12,10 +14,191 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     super();
     this._drawerMode = true;
     this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000 };
+    this._pal = null; // the open search: { q, sel, id (of the chosen entry), back (where the focus was) }
+    this.shadowRoot.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "pal-q") this._palSearch(ev.target.value); });
+    // a mouse press on the results must not take the focus out of the search field
+    this.shadowRoot.addEventListener("mousedown", (ev) => { if (this._pal && ev.target.closest && ev.target.closest(".palopt, .palgrp, .palfoot")) ev.preventDefault(); });
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this._keys || typeof document === "undefined") return;
+    // capture phase: before the dialogs of the panel and before Home Assistant's own Ctrl+K on the window
+    this._keys = (ev) => this._palKey(ev);
+    document.addEventListener("keydown", this._keys, true);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this._keys) { document.removeEventListener("keydown", this._keys, true); this._keys = null; }
+    if (this._pal) { this._pal = null; this._sig = ""; }
   }
 
   _uiSig() {
-    return this._schemaFull ? "schema" : "";
+    return `${this._schemaFull ? "schema" : ""}|${this._pal ? `${this._pal.sel}|${this._pal.q}` : "-"}`;
+  }
+
+  // ---- search (Ctrl/Cmd+K) ----------------------------------------------
+
+  // Whether a key press is meant for the panel: it is on screen and the key does not come from a dialog of Home Assistant above it.
+  _onScreen(ev) {
+    if (this.isConnected === false || (this.getClientRects && !this.getClientRects().length)) return false;
+    return !ev.composedPath().some((n) => /^(dialog|ha-(more-info-|voice-command-)?dialog|ha-(md|wa|adaptive)-dialog|ha-quick-bar)$/.test(n.localName || ""));
+  }
+
+  _palKey(ev) {
+    if (ev.isComposing || ev.keyCode === 229) return; // the keys of an input method belong to it
+    const toggle = (ev.key === "k" || ev.key === "K") && (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey;
+    if (!(toggle || this._pal) || !this._onScreen(ev)) return;
+    const take = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+    if (toggle) {
+      if (!this._pal && !this._d) return;
+      take();
+      if (ev.repeat) return;
+      if (this._pal) this._palClose(); else this._palOpen();
+    } else if (ev.key === "Escape") {
+      take();
+      this._palClose();
+    } else if (ev.key === "Enter") {
+      const from = ev.composedPath()[0];
+      if (from && from.tagName === "BUTTON") return;
+      take();
+      this._palRun(this._palItems()[this._pal.sel]);
+    } else if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || (ev.key === "Tab" && !ev.ctrlKey && !ev.metaKey && !ev.altKey)) {
+      take(); // Tab stays in the dialog: it moves between the groups
+      this._pal.sel = paletteMove(this._palGroups || [], this._pal.sel, ev.key, ev.shiftKey);
+      this._pal.id = this._palItems()[this._pal.sel]?.id;
+      this._palDraw();
+    }
+  }
+
+  _palItems() {
+    return (this._palGroups || []).flatMap((g) => g.items);
+  }
+
+  _palOpen() {
+    if (this._pal || !this._d) return;
+    this._slideRelease(); // nothing is redrawn under a dragged slider
+    this._pal = { q: "", sel: 0, back: this.shadowRoot.activeElement || null };
+    this._sig = ""; this._update();
+    const input = this.shadowRoot.querySelector && this.shadowRoot.querySelector("#pal-q");
+    if (input) input.focus();
+  }
+
+  // Closing gives the focus back to where it was, else to the magnifier.
+  _palClose() {
+    const pal = this._pal;
+    if (!pal) return;
+    this._pal = null;
+    this._palGroups = null;
+    this._sig = ""; this._update();
+    const root = this.shadowRoot;
+    const back = pal.back && pal.back.isConnected ? pal.back : root.querySelector && root.querySelector('[data-act="palopen"]');
+    if (back && back.focus) back.focus({ preventScroll: true });
+  }
+
+  _palSearch(q) {
+    if (!this._pal) return;
+    Object.assign(this._pal, { q, sel: 0, id: undefined });
+    const list = this.shadowRoot.querySelector && this.shadowRoot.querySelector("#pal-list");
+    if (list) list.scrollTop = 0;
+    this._palDraw();
+  }
+
+  _palDraw() {
+    this._sig = ""; this._update();
+    const el = this.shadowRoot.querySelector && this.shadowRoot.querySelector(`#pal-o-${this._pal.sel}`);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+  }
+
+  // The HTML of the open search. The chosen entry stays chosen while values change and entries come and go.
+  _palView() {
+    const pal = this._pal;
+    if (!pal || !this._d) return "";
+    const groups = (this._palGroups = searchPalette(pal.q, this._palEntries(this._d)));
+    const items = this._palItems(), at = items.findIndex((e) => e.id === pal.id);
+    pal.sel = at >= 0 ? at : Math.max(0, Math.min(pal.sel, items.length - 1));
+    pal.id = items[pal.sel]?.id;
+    return renderPalette(groups, { t: (k, ...a) => this._t(k, ...a), query: pal.q, sel: pal.sel });
+  }
+
+  // Runs through _click like a click on the page, so the lock during a write and the error message apply.
+  _palRun(entry) {
+    if (!entry) return;
+    this._palClose();
+    if (entry.act === "rtoggle") { this._schemaFull = false; this._tab = "rooms"; this._ropen?.clear(); } // open it, never toggle it shut
+    else if (entry.act === "tab") this._ropen?.clear();
+    this._click({ composedPath: () => [{ dataset: { act: entry.act, v: entry.v } }] });
+  }
+
+  _click(ev) {
+    const el = ev.composedPath().find((n) => n.dataset && n.dataset.act);
+    switch (el && el.dataset.act) {
+      case "palopen": this._palOpen(); break;
+      case "palclose": this._palClose(); break;
+      case "palscrim": if (this._pd === el) this._palClose(); break; // beside the dialog; a drag ending there is no close
+      case "palrun": this._palRun(this._palItems()[Number(el.dataset.pal)]); break;
+      default: super._click(ev);
+    }
+  }
+
+  // What the search can find; only actions whose entity is available.
+  _palEntries(d) {
+    const c = d.central, h = this._hass, lang = h.language, out = [];
+    const usable = (id) => { const s = this._state(id); return !!s && s.state !== "unavailable"; };
+    const words = (...keys) => keys.flatMap((k) => [TEXT.de[k], TEXT.en[k]]).filter(Boolean);
+    // the names of the discovery are already masked for HTML; the search needs them as they are
+    const rawName = (devId, fallback) => { const dev = h.devices[devId]; return dev ? dev.name_by_user || dev.name : fallback; };
+    const found = (id, label, sub, icon, keywords, act = "more", v = id) => out.push({ group: "devices", id: `v-${id}`, label, sub, icon, keywords, act, v, searchOnly: true });
+
+    d.rooms.forEach((r, n) => {
+      const name = rawName(h.entities[r.climate]?.device_id, r.name), i = this._roomInfo(r);
+      const deg = (v, dg) => (v === null || v === undefined ? "–" : `${this._fmt(v, dg)}°`);
+      found(r.climate, name, `${deg(i.cur, 1)} · ${this._t("target")} ${deg(i.tgt, i.tgt % 1 ? 1 : 0)} · ${i.down ? "–" : i.st[0]}`, "rooms", words("rooms"), "rtoggle", String(n));
+      if (r.co2) found(r.co2, `${name} CO₂`, i.co2 === null ? "–" : `${Math.round(i.co2)} ppm`, "diag", words("co2"));
+      if (r.rf) found(r.rf, `${name} ${this._t("humidity")}`, i.rf === null ? "–" : `${Math.round(i.rf)} %`, "warm", words("humidity"));
+    });
+
+    const reading = (id, key, group, text, icon, suffix = "") => {
+      if (id && this._state(id)) found(id, `${this._t(key)}${suffix}`, `${text} · ${this._t(group)}`, icon, words(key)); // the category is no keyword: it would rank level with a match in the name
+    };
+    const temp = (id) => (this._num(id) === null ? "–" : `${this._fmt(this._num(id))} °C`);
+    const rpm = (id) => (this._num(id) === null ? "–" : `${this._num(id).toLocaleString(lang)} rpm`);
+    for (const [k, key] of [["temp_supply_air", "supply"], ["temp_extract_air", "extract"], ["temp_exhaust_air", "exhaust"], ["temp_fresh_air", "fresh"]]) reading(c[k], key, "g_air", temp(c[k]), "thermo");
+    reading(this._outdoorId(), "outside", "g_air", temp(this._outdoorId()), "thermo");
+    const eff = this._efficiency();
+    reading(c.heat_recovery, "efficiency", "g_air", eff === null ? "–" : `${eff} %`, "wind");
+    for (const [k, key] of [["temp_pre_evaporator", "pre_evaporator"], ["temp_evaporator", "evaporator"], ["temp_post_preheat", "post_preheat"], ["temp_pre_condenser", "pre_condenser"], ["temp_condenser", "condenser"], ["temp_compressor", "compressor"]]) reading(c[k], key, "g_circuit", temp(c[k]), "thermo");
+    for (const [k, key] of [["compressor_speed", "compressor"], ["fan_speed_supply", "supply_fan"], ["fan_speed_extract", "extract_fan"]]) reading(c[k], key, "g_drive", rpm(c[k]), "wind", " (rpm)");
+    const power = this._pnum();
+    reading(this._powerId(), "power_long", "heatpump", power === null ? "–" : `${this._fmt(power, power % 1 ? 1 : 0)} W`, "bolt");
+    const age = this._num(c.filter_age_days);
+    reading(c.filter_age_days, "filter_device", "sec_status", age === null ? "–" : this._t("f_day_of", String(Math.round(age)), String(this._filterInfo(c).iv)), "filter");
+    for (const t of d.twwp) {
+      const cur = this._state(t.heater)?.attributes.current_temperature;
+      found(t.heater, rawName(t.id, t.name), cur === null || cur === undefined ? "–" : `${this._fmt(Number(cur))} °C`, "warm", words("tab_warm"));
+    }
+
+    for (const k of ["overview", "rooms"].concat(d.twwp.length ? ["warm"] : [], ["history", "diag"])) {
+      out.push({ group: "pages", id: `page-${k}`, label: this._t(`tab_${k}`), sub: "", keywords: words(`tab_${k}`), icon: k, act: "tab", v: k });
+    }
+
+    const action = (id, label, sub, keywords, icon, act, v) => out.push({ group: "actions", id, label, sub, keywords, icon, act, v });
+    const boost = this._boostMode(c), boostWords = words("boost", "pal_boost_start");
+    if (boost === "timer") {
+      if (this._on(c.boost)) action("boost-stop", this._t("pal_boost_stop"), "", words("boost", "pal_boost_stop"), "wind", "boost");
+      else for (const m of [15, 30, 60]) action(`boost-${m}`, this._t("pal_boost", String(m)), this._t("boost_after"), boostWords, "wind", "boostmin", String(m));
+    } else if (boost === "stage" && usable(c.fan_stage)) {
+      const on = !!this._boost && this._state(c.fan_stage).state === "stage_4";
+      action("boost-stage", this._t(on ? "pal_boost_stop" : "pal_boost_start"), this._t("boost_d_s"), boostWords, "wind", "boost");
+    }
+    if (this._ok(c.fan_intensive)) action("intensive", this._t(this._on(c.fan_intensive) ? "pal_int_off" : "pal_int_on"), "", words("intensive"), "wind", "intensive");
+    if (usable(c.operating_mode)) {
+      const m = this._modeState(c);
+      if (!m.locked) for (const o of m.opts) if (o !== m.cur) action(`mode-${o}`, this._t("pal_mode", this._t(o)), "", words("mode", o), "overview", "mode", o);
+    }
+    if (usable(c.filter_changed)) action("filter", this._t("f_btn"), this._t("filter_device"), words("f_btn", "filter_device"), "filter", "filterchg");
+    return out;
   }
 
   set narrow(v) {
@@ -208,7 +391,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const warn = (k) => Math.min(bad.filter((i) => this._badgeTab(i) === k).length, 3);
     const tabs = ["overview", "rooms"].concat(hasTw ? ["warm"] : [], ["history", "diag"])
       .map((k) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-act="tab" data-v="${k}">${lineIcon(k)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
-    const act = (name, icon, label, title) => `<button class="hbtn" data-act="${name}" aria-label="${label}" title="${title}">${lineIcon(icon)}</button>`;
+    const act = (name, icon, label, title) => `<button class="hbtn" data-act="${name}"${name === "palopen" ? ' aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"' : ""} aria-label="${label}" title="${title}">${lineIcon(icon)}</button>`;
     // five labelled tabs need about 940 px next to the name; below that they get a row of their own
     const two = this.clientWidth > 0 && this.clientWidth < 940;
     return `<header class="bar-top${two ? " two" : ""}">
@@ -241,7 +424,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     } else {
       body = `<div class="stack dstack">${this._diagTab(d)}</div>`;
     }
-    this._paint(`${this._styleTag()}<div class="panel">${head}${body}</div>`);
+    this._paint(`${this._styleTag()}<div class="panel"><div class="palhost">${this._palView()}</div>${head}${body}</div>`);
   }
 }
 

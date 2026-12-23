@@ -1623,3 +1623,117 @@ test("hot water head card: the PV status is a chip in every state, and the band 
   const css = (await import("node:fs")).readFileSync(new URL("lib/styles.js", WWW), "utf8");
   assert.match(css, /\.panel \.twchips \.chip \{ display: inline-flex;/);
 });
+
+// ---- global search ------------------------------------------------------------
+const palHass = { ...hass, callService: async (...a) => { calls.push(a); } };
+const flat = (panel, q = "") => { panel._pal = { q, sel: 0 }; const d = panel._d; const es = panel._palEntries(d); panel._pal = null; return es; };
+const press = (panel, key, extra = {}) => {
+  const ev = { key, stopped: false, prevented: false, composedPath: () => extra.path || [], preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, stopImmediatePropagation() { this.stopped = true; }, ...extra };
+  panel._palKey(ev);
+  return ev;
+};
+
+test("palette in the panel: escapes names, keeps the query across updates, respects a running write", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => { panel._pal = { q: "Bad", sel: 0 }; });
+  let html = panel.shadowRoot.innerHTML;
+  assert.ok(html.includes("Bad &amp; &lt;WC&gt;") && !html.includes("<WC>"));
+  check(html);
+  panel.hass = { ...palHass, states: { ...states, "sensor.temp_supply_air": { ...states["sensor.temp_supply_air"], state: "20" } } };
+  assert.ok(panel.shadowRoot.innerHTML.includes('value="Bad"'));
+  calls.length = 0;
+  panel._wbusy = true;
+  panel._palRun({ act: "boostmin", v: "30" });
+  await tick();
+  assert.equal(calls.length, 0);
+  assert.equal(panel._pal, null, "the search is closed either way");
+  panel._wbusy = false;
+  panel._palRun({ act: "boostmin", v: "30" });
+  await tick();
+  assert.deepEqual(calls[0], ["proxon_modbus", "start_boost", { entity_id: "switch.boost", minutes: 30 }]);
+});
+
+test("palette entries: rooms, values, tabs and only the actions whose entity is available", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => {});
+  const es = flat(panel), ids = es.map((e) => e.id);
+  assert.ok(es.some((e) => e.label === "Bad & <WC>" && e.act === "rtoggle" && e.v === "2"), "a room, raw name");
+  assert.ok(es.some((e) => e.act === "more" && e.v === "sensor.temp_supply_air" && e.sub.includes("19,4 °C")));
+  assert.deepEqual(es.filter((e) => e.group === "pages").map((e) => e.v), ["overview", "rooms", "history", "diag"]);
+  for (const id of ["boost-15", "boost-30", "boost-60", "intensive", "mode-comfort", "filter"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("mode-eco_winter"), "the current mode is not offered");
+  const off = (id) => ({ ...states[id], state: "unavailable" });
+  panel.hass = { ...palHass, states: { ...states, "switch.fan_intensive": off("switch.fan_intensive"), "switch.boost": off("switch.boost"),
+    "button.filter_changed": off("button.filter_changed"), "select.operating_mode": off("select.operating_mode"), "binary_sensor.fan_stage_4_selectable": off("binary_sensor.fan_stage_4_selectable"),
+    "select.fan_stage": off("select.fan_stage"), "sensor.temp_supply_air": off("sensor.temp_supply_air") } };
+  const gone = flat(panel);
+  assert.deepEqual(gone.filter((e) => e.group === "actions"), []);
+  assert.equal(gone.find((e) => e.v === "sensor.temp_supply_air").sub.split(" · ")[0], "–");
+});
+
+test("palette: a room opens its dialog (also when it is already open), a value its entity, a tab its page", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => {});
+  const room = flat(panel).find((e) => e.act === "rtoggle" && e.v === "1");
+  panel._palRun(room);
+  panel._palRun(room);
+  assert.equal(panel._tab, "rooms");
+  assert.deepEqual([...panel._ropen], ["climate.room1"]);
+  let detail;
+  panel.dispatchEvent = (ev) => { detail = ev.detail; return true; };
+  const Ev = globalThis.CustomEvent;
+  globalThis.CustomEvent = class { constructor(type, init) { this.detail = init.detail; } };
+  try { panel._palRun({ act: "more", v: "sensor.temp_supply_air" }); } finally { globalThis.CustomEvent = Ev; }
+  assert.deepEqual(detail, { entityId: "sensor.temp_supply_air" });
+  panel._palRun({ act: "tab", v: "diag" });
+  assert.equal(panel._tab, "diag");
+  assert.equal(panel._ropen.size, 0, "no dialog left behind");
+});
+
+test("palette keys: Ctrl/Cmd+K only while the panel is on screen, composition and HA dialogs are left alone", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => {});
+  panel.getClientRects = () => [];
+  let ev = press(panel, "k", { ctrlKey: true });
+  assert.ok(!panel._pal && !ev.prevented && !ev.stopped, "hidden panel: Home Assistant's quick bar keeps the key");
+  panel.getClientRects = () => [1];
+  ev = press(panel, "k", { ctrlKey: true, path: [{ localName: "ha-more-info-dialog" }] });
+  assert.ok(!panel._pal && !ev.prevented);
+  ev = press(panel, "k", { metaKey: true });
+  assert.ok(panel._pal && ev.prevented && ev.stopped);
+  press(panel, "k", { metaKey: true, repeat: true });
+  assert.ok(panel._pal, "a held key does not flicker");
+  let html = panel.shadowRoot.innerHTML;
+  assert.ok(html.includes('aria-activedescendant="pal-o-0"'));
+  ev = press(panel, "ArrowDown");
+  assert.ok(ev.prevented && ev.stopped && panel.shadowRoot.innerHTML.includes('aria-activedescendant="pal-o-1"'));
+  ev = press(panel, "Enter", { isComposing: true });
+  assert.ok(panel._pal && !ev.prevented, "Enter confirms the composition, not the option");
+  press(panel, "Enter", { path: [{ tagName: "BUTTON" }] });
+  assert.ok(panel._pal, "Enter on the close button stays a click");
+  ev = press(panel, "Enter");
+  assert.equal(panel._pal, null);
+  assert.equal(panel._tab, "rooms", "the second page");
+  press(panel, "k", { ctrlKey: true });
+  ev = press(panel, "Escape");
+  assert.ok(!panel._pal && ev.stopped);
+  ev = press(panel, "Escape");
+  assert.ok(!ev.stopped, "closed: Escape belongs to the dialogs again");
+  panel._click({ composedPath: () => [{ dataset: { act: "palopen" } }] });
+  assert.ok(panel._pal);
+});
+
+test("palette: the chosen option stays chosen when entries above it disappear", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => { panel._pal = { q: "betriebsart", sel: 0 }; });
+  panel.getClientRects = () => [1];
+  press(panel, "ArrowDown");
+  const id = panel._pal.id;
+  panel.hass = { ...palHass, states: { ...states, "select.operating_mode": { ...states["select.operating_mode"], state: "off" } } };
+  assert.equal(panel._pal.id, id);
+});

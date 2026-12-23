@@ -1,6 +1,6 @@
 // Panel/card stylesheet; one constructable sheet is shared by all instances.
 export const CSS = `
-  :host([busy]) [data-act]:not([data-act="tab"]):not([data-act="view"]):not([data-act="room"]):not([data-act="rclose"]):not([data-act="noop"]):not([data-act="rstep"]):not([data-act="twstep"]):not([data-act="up"]):not([data-act="down"]) { opacity: .6; pointer-events: none; }
+  :host([busy]) [data-act]:not([data-act="tab"]):not([data-act="view"]):not([data-act="room"]):not([data-act="rclose"]):not([data-act="noop"]):not([data-act="rstep"]):not([data-act="twstep"]):not([data-act="up"]):not([data-act="down"]):not([data-act="palrun"]):not([data-act="palclose"]):not([data-act="palscrim"]) { opacity: .6; pointer-events: none; }
 :host { display: block; color: var(--primary-text-color); --pbd: color-mix(in srgb, var(--primary-text-color) 24%, transparent); --tp: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color)); }
 * { box-sizing: border-box; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -516,6 +516,41 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .sdlg ha-card { background: none; box-shadow: none; border: 0; padding: 8px 0 0; }
 .panel .sdlg .svgs { overscroll-behavior-x: contain; }
 .panel .sdlg .svgs > svg { min-width: 680px; }
+/* Global search: a dialog over the page, the whole screen on phones. */
+.panel .palscrim { position: fixed; inset: 0; z-index: 20; padding: 10vh 16px 16px; background: rgba(0, 0, 0, .45); }
+.panel .pal { display: flex; flex-direction: column; max-width: 560px; max-height: 80vh; margin: 0 auto; overflow: hidden; background: var(--card-background-color); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.panel .palin { display: flex; align-items: center; gap: 12px; flex: none; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--divider-color); color: var(--secondary-text-color); }
+.panel .palin:focus-within { border-bottom: 2px solid var(--primary-color); }
+.panel .palin input { flex: 1; min-width: 0; height: 44px; border: 0; padding: 0; background: none; outline: none; font: inherit; font-size: 16px; color: var(--primary-text-color); text-overflow: ellipsis; }
+.panel .palx { display: none; flex: none; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 50%; padding: 0; place-items: center; background: none; color: var(--primary-text-color); cursor: pointer; }
+.panel .pallist { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.panel .palgrp { padding: 12px 16px 4px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--secondary-text-color); }
+.panel .palopt { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 16px; cursor: pointer; scroll-margin: 32px 0 4px; }
+.panel .palopt:hover { background: var(--secondary-background-color); }
+.panel .palopt[aria-selected="true"] { background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
+.panel .palic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--secondary-background-color); color: var(--primary-text-color); }
+.panel .palic .li { width: 18px; height: 18px; }
+.panel .palopt b { min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel .palopt[aria-selected="true"] b { color: var(--tp); }
+.panel .palopt small { min-width: 0; margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel .palopt[aria-selected="true"] small { color: var(--primary-text-color); }
+.panel .palnone { padding: 20px 16px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+.panel .palnone[hidden] { display: none; }
+.panel .palcount { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.panel .palfoot { display: flex; flex-wrap: wrap; gap: 6px 16px; flex: none; padding: 10px 16px; border-top: 1px solid var(--divider-color); font-size: 12px; color: var(--secondary-text-color); }
+.panel .pal kbd { font: 11px ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--divider-color); border-radius: 5px; background: var(--secondary-background-color); color: var(--secondary-text-color); }
+@media (max-width: 640px) {
+  .panel .palscrim { padding: 0; }
+  .panel .pal { max-width: none; height: 100%; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
+  .panel .palx { display: grid; }
+  .panel .palfoot, .panel .palin kbd { display: none; }
+  .panel .pallist { flex: 1 1 auto; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .panel .palopt { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 12px; min-height: 56px; padding: 8px 16px; }
+  .panel .palic { grid-column: 1; grid-row: 1 / span 2; }
+  .panel .palopt b, .panel .palopt small { grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
+  .panel .palopt b:last-child { grid-row: 1 / span 2; align-self: center; }
+  .panel .palopt small { margin: 0; padding: 0; font-size: 13px; }
+}
 /* History tab: the sections share one surface, separated by lines. */
 .panel .hsurf { display: flex; flex-direction: column; gap: 12px; }
 /* Hot water, history and diagnostics: the same bordered cards with quiet uppercase titles as the rooms tab. */
