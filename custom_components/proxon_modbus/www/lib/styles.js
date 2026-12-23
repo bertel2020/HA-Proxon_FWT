@@ -567,7 +567,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .panel .setsens, .panel .setsens tbody, .panel .setsens tr, .panel .setsens th, .panel .setsens td { display: block; width: auto; }
   .panel .setsens thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .panel .setsens tr { padding: 10px 0; border-top: 1px solid var(--divider-color); }
-  .panel .setsens tbody th, .panel .setsens tbody td { padding: 2px 0; border: 0; }
+  .panel .setsens tbody th, .panel .setsens tbody td { width: auto; padding: 2px 0; border: 0; }
   .panel .setsens td::before { content: attr(data-label) ": "; color: var(--secondary-text-color); }
   .panel .setsens tr.none { display: flex; justify-content: space-between; gap: 12px; }
   .panel .setsens tr.none td:last-child { display: none; }
@@ -592,9 +592,11 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .helplink { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; color: var(--tp); }
 .panel .helpcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .panel .helprow { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; color: var(--primary-text-color); text-decoration: none; }
+.panel button.helprow { font-family: inherit; width: 100%; padding: 0; border: 0; border-top: 1px solid var(--divider-color); background: none; text-align: left; cursor: pointer; }
 .panel .helprow + .helprow { border-top: 1px solid var(--divider-color); }
-.panel .helpbtns { display: flex; flex-direction: column; gap: 10px; max-width: 240px; margin-top: 12px; }
-.panel .helpbtns .setbtn { justify-content: flex-start; }
+.panel .helpbtns { display: flex; flex-direction: column; gap: 10px; max-width: 260px; margin-top: 12px; }
+.panel .helpbtns .setbtn { justify-content: flex-start; padding-inline: 20px; }
+.panel .helpbtns .setbtn:first-child .li { fill: currentColor; }
 .panel .setmark { margin: 0; font-size: 12px; color: var(--secondary-text-color); }
 @media (max-width: 640px) {
   .panel .settings { display: block; }

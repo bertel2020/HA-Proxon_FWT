@@ -184,11 +184,37 @@ export class SettingsMethods {
     return `<ha-card class="setcard helphead"><span class="logo"><img src="/proxon_modbus/icon.png" alt="" width="44" height="44"></span>
         <div><b>Proxon FWT</b><p class="setnote">${this._t("set_l_version", esc(this._opt("version", "–")))} · ${this._t("help_for")} · ${this._t("help_license")}</p>${link(REPO, "", this._t("help_source"), "helplink")}</div></ha-card>
       <div class="helpcols">
-        <ha-card class="setcard"><h3>${this._t("help_title")}</h3>${row(manual, "book", "help_manual")}${row(`${REPO}/releases`, "list", "help_news")}${row(`${REPO}/issues/new`, "bug", "help_report")}<p class="setnote">${this._t(this._noAdmin() ? "help_diag_admin" : "help_diag")}</p></ha-card>
+        <ha-card class="setcard"><h3>${this._t("help_title")}</h3>${row(manual, "book", "help_manual")}${row(`${REPO}/releases`, "list", "help_news")}${row(`${REPO}/issues/new`, "bug", "help_report")}${this._helpDiag()}</ha-card>
         <ha-card class="setcard"><h3>${this._t("help_support")}</h3><p class="setnote">${this._t("help_hobby")}</p>
           <div class="helpbtns">${btn(REPO, "star", this._t("help_star"))}${btn("https://buymeacoffee.com/bertel2020", "coffee", "Buy Me a Coffee")}${btn("https://ko-fi.com/bertel2020", "heart", "Ko-fi")}${btn("https://paypal.me/RobertoMartins", "card", "PayPal")}</div></ha-card>
       </div>
       <p class="setmark">${this._t("help_trademark")}</p>`;
+  }
+
+  // Only an administrator may download it; the id of the config entry comes with the options.
+  _helpDiag() {
+    if (this._noAdmin()) return `<p class="setnote">${this._t("help_diag_admin")}</p>`;
+    if (!this._settings?.entry_id) return "";
+    return `<button type="button" class="helprow" data-act="diagfile">${lineIcon("download")}<span>${this._t("help_diag")}</span></button>
+      ${this._diagFailed ? `<p class="setnote" role="alert">${this._t("help_diag_failed")}</p>` : ""}<p class="setnote">${this._t("help_diag_hint")}</p>`;
+  }
+
+  // The same file Home Assistant offers on the page of the integration, fetched over a short-lived signed path.
+  async _downloadDiagnostics() {
+    const failed = !!this._diagFailed;
+    this._diagFailed = false;
+    try {
+      const signed = await this._hass.callWS({ type: "auth/sign_path", path: `/api/diagnostics/config_entry/${this._settings.entry_id}`, expires: 60 });
+      const a = document.createElement("a");
+      a.href = signed.path;
+      a.download = "";
+      this.shadowRoot.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      this._diagFailed = true;
+    }
+    if (failed || this._diagFailed) { this._sig = ""; this._update(); }
   }
 
   // The gear, a row or an entry of the search; without a page: the list on phones, the default page beside the sidebar else.

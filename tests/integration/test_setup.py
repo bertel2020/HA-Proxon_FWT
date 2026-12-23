@@ -68,6 +68,7 @@ async def test_websocket_settings(hass, hass_ws_client, setup_integration):
     assert result[0]["device_id"] == central.id
     assert result[0]["outdoor_side"] == "left"
     assert result[0]["version"] == VERSION
+    assert result[0]["entry_id"] == entry.entry_id
     assert result[0]["info"] == {
         "connection": "tcp",
         "scan_interval": 30,

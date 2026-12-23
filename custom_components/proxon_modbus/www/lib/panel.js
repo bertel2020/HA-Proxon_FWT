@@ -224,6 +224,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       case "settings": this._openSettings(el.dataset.v); break;
       case "setback": this._closeSettingsPage(); break;
       case "look": this._chooseLook(el.dataset.v); break;
+      case "diagfile": this._downloadDiagnostics(); break;
       default: super._click(ev);
     }
   }

@@ -1861,7 +1861,7 @@ test("settings: grouped sidebar, integration link, help last with four support b
   assert.ok(nav.indexOf("Integration") < nav.lastIndexOf("Hilfe und Info"));
   for (const url of ["https://buymeacoffee.com/bertel2020", "https://ko-fi.com/bertel2020", "https://paypal.me/RobertoMartins", "https://github.com/bertel2020/HA-Proxon_FWT"]) assert.ok(html.includes(url));
   assert.ok(!nav.includes("Warmwasser"));
-  for (const group of ["Anlage", "Home Assistant", "Bedienfeld"]) assert.ok(nav.includes(`>${group}</h3>`), group);
+  for (const group of ["Anlage", "Home Assistant", "Panel"]) assert.ok(nav.includes(`>${group}</h3>`), group);
   const links = [...html.matchAll(/<a [^>]*href="https:[^>]*>/g)].map((m) => m[0]);
   assert.equal(links.length, 8);
   for (const a of links) assert.ok(a.includes('target="_blank"') && a.includes('rel="noopener noreferrer"'), a);
@@ -1883,6 +1883,22 @@ test("settings: without a page the desktop shows ventilation, phones the list wi
   const lines = Object.fromEntries(panel._setPages(panel._d).map((p) => [p.id, p.line]));
   assert.equal(lines.measures, "–", "options not loaded: nothing is claimed");
   assert.equal(lines.help, "Version –");
+});
+
+test("help: the diagnostics row downloads over a signed path, for administrators only", async () => {
+  const calls = [];
+  const callWS = async (m) => { calls.push(m); return m.type === "proxon_modbus/settings" ? [{ device_id: "central", entry_id: "abc" }] : m.type === "auth/sign_path" ? Promise.reject(new Error("no")) : {}; };
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...hass, callWS };
+  const html = await render(panel, () => { panel._tab = "settings"; panel._setPage = "help"; });
+  assert.ok(html.includes('data-act="diagfile"') && html.includes("Diagnose-Paket herunterladen"));
+  check(html);
+  await panel._downloadDiagnostics();
+  assert.equal(calls.at(-1).path, "/api/diagnostics/config_entry/abc");
+  assert.match(panel.shadowRoot.innerHTML, /role="alert">Das Diagnose-Paket konnte nicht/);
+  const user = new X.ProxonFwtPanel();
+  user.hass = { ...hass, callWS, user: { is_admin: false } };
+  assert.ok(!(await render(user, () => { user._tab = "settings"; user._setPage = "help"; })).includes('data-act="diagfile"'));
 });
 
 test("settings: the lines follow the options, the version shows in the help page", async () => {
