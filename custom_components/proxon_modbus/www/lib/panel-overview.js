@@ -7,9 +7,9 @@ export class PanelOverviewMethods {
   // (The class is "ktile": "tile" belongs to the room tiles of the dashboard card.)
   _sec_tiles(d) {
     const c = d.central, lang = this._hass.language;
-    const tile = ({ go, color, icon, label, value, unit = "", title = "", bar = null, meta = "", dot = "" }) =>
+    const tile = ({ go, color, icon, label, value, unit = "", title = "", bar = null, spark = "", meta = "", dot = "" }) =>
       `<div class="ktile go" style="--kc:${color}" data-act="${go[0]}" data-v="${go[1]}" role="button" tabindex="0"${title ? ` title="${title}"` : ""}><div class="kh"><span class="kl">${label}</span><span class="ki">${lineIcon(icon)}</span></div>
-        <div class="kv"><b>${value}</b>${unit && value !== "–" ? `<small>${unit}</small>` : ""}</div>${bar === null ? "" : `<div class="kbar"><i style="width:${Math.max(0, Math.min(100, Math.round(bar)))}%"></i></div>`}${meta ? `<div class="km">${dot ? `<span class="dot" style="--dc:${dot}"></span>` : ""}<span>${meta}</span></div>` : ""}</div>`;
+        <div class="kv"><b>${value}</b>${unit && value !== "–" ? `<small>${unit}</small>` : ""}</div>${bar === null ? "" : `<div class="kbar"><i style="width:${Math.max(0, Math.min(100, Math.round(bar)))}%"></i></div>`}${spark}${meta ? `<div class="km">${dot ? `<span class="dot" style="--dc:${dot}"></span>` : ""}<span>${meta}</span></div>` : ""}</div>`;
     const out = [];
 
     // heat pump: unit power, compressor speed
@@ -24,14 +24,15 @@ export class PanelOverviewMethods {
         dot: state ? (cool ? BLUE : heat ? "#3fa660" : "#8a8f98") : "" }));
     }
 
-    // heat recovery
-    if (c.heat_recovery || (c.temp_fresh_air && c.temp_extract_air && c.temp_pre_evaporator)) {
-      const eff = this._efficiency(), bypass = this._on(c.bypass_active);
-      const supply = this._temp(c.temp_supply_air), outside = this._temp(this._outdoorId());
-      out.push(tile({ go: ["kpi", "eff"], color: "#1b8fa8", icon: "wind", label: this._t("efficiency"), title: this._t("eff_info"),
-        value: bypass ? this._t(this._bypassKind() === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? "–" : String(eff), unit: bypass ? "" : "%",
-        bar: bypass || eff === null ? null : eff,
-        meta: [supply ? `${this._t("supply")} ${supply}` : "", outside ? `${this._t("outside")} ${outside}` : ""].filter(Boolean).join(" · ") }));
+    // supply air with its 24 h curve; the heat recovery is the line below
+    if (c.temp_supply_air) {
+      const eff = this._efficiency(), kind = this._bypassKind(), outside = this._temp(this._outdoorId());
+      const hr = c.heat_recovery || (c.temp_fresh_air && c.temp_extract_air && c.temp_pre_evaporator);
+      const wrg = !hr ? "" : kind ? this._t(kind === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? "" : `${this._t("wrg_s")} ${eff} %`;
+      const ser = this._hget(`ovsup|${c.temp_supply_air}`, () => this._loadSeries("24h", "temp", [[c.temp_supply_air, this._t("supply_t"), CORAL]]));
+      out.push(tile({ go: ["kpi", "temp"], color: "#1b8fa8", icon: "wind", label: this._t("supply"), title: hr ? this._t("eff_info") : "",
+        value: this._temp(c.temp_supply_air) || "–", spark: this._sparkSvg(ser && ser[0] ? ser[0].pts : null, "#1b8fa8"),
+        meta: [wrg, outside ? `${this._t("outside")} ${outside}` : ""].filter(Boolean).join(" · ") }));
     }
 
     // rooms: mean temperature, what needs a look

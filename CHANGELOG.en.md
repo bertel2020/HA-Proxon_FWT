@@ -11,11 +11,11 @@
   - **Choice:** Ocean (default), Forest and Graphite, plus “Like HA”, light or dark under “Settings → Appearance”.
   - **Stored:** per Home Assistant user. The dashboard card still follows the theme.
 - **Own sensors per room (panel):** The settings show them as a table with one column each for CO₂ and humidity, on phones as one block per room.
-- **Hot water (panel):** The tank is drawn taller and makes better use of the space in its card.
+- **Hot water (panel):** The tank is drawn taller and reworked: soft shading, a top part with air ducts, fan grille and display, water pipes at the tank, the reading directly on the water with a probe at the measuring point, quiet target marks (strong once reached), sun or moon in the top part.
 - **Settings (panel):** Values sit right next to their label instead of at the right edge.
 - **New interface:** The "Proxon FWT" side panel has a new layout and new controls. The dashboard card keeps its layout.
   - **Header:** one row with the state below the name (e.g. "Heating · Eco Winter"), tabs with line icons, and a magnifier and gear at the right end. In narrower desktop windows the tabs move to a second row; on phones they stay as a bar at the bottom.
-  - **Overview:** tiles for heat pump, heat recovery, rooms, hot water and device filter, each leading to its view. "Needs attention" shows at most three hints, with system error and filters as chips below. The hints moved here from "Diagnostics"; the number of warnings and errors now sits on the tab they lead to. The "Operation" card is calmer.
+  - **Overview:** tiles for heat pump, supply air (with curve and heat recovery), rooms, hot water and device filter, each leading to its view. "Needs attention" shows at most three hints, with system error and filters as chips below. The hints moved here from "Diagnostics"; the number of warnings and errors now sits on the tab they lead to. The "Operation" card is calmer.
   - **Rooms:** cards with a large actual temperature, a bar and a target slider instead of the ring; the ring stays in the room dialog. Above them the summary and filters with room counts.
   - **Hot water:** a head card with state, reason, releases, PV status and the programs of the last 24 hours. The values at the tank are rows, the targets with "−" and "+" are stacked. The tabs History and Diagnostics use the same card form.
   - **Search:** Ctrl/⌘ K or the magnifier finds rooms, readings, pages and actions (boost ventilation, intensive ventilation, operating mode, "Filter changed"), operated with ↑↓, Enter, Tab and Esc.

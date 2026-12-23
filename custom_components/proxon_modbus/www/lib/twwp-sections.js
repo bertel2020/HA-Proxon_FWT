@@ -165,47 +165,51 @@ export class TwwpSectionsMethods {
     // Fill level: the water temperature on the 30 to 65 degree scale, drawn into the water part of the tank (y 72 to 250).
     const yv = (v) => 72 + (1 - (Math.max(S_LO, Math.min(S_HI, v)) - S_LO) / (S_HI - S_LO)) * 178;
     const lvl = w === null ? 250 : yv(w);
-    // The three targets as small marks at the right edge of the tank, so the state reads without the scale.
+    // The targets as quiet ticks beside the tank: strong once the water has reached them, muted until then.
     let lastY = -1e9;
     const marks = [[tm, "tw_ref_min"], [tn, "tw_ref_n"], [t.ents.twwp_target_pv ? this._num(t.ents.twwp_target_pv) : null, "tw_pv_line"]]
       .filter(([v]) => v !== null).sort((a, b) => b[0] - a[0]).map(([v, k]) => {
-        const y = yv(v), ty = Math.max(y + 5, lastY + 14); lastY = ty;
-        return `<line x1="112" x2="122" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--primary-text-color)" stroke-width="1.8"/><text x="126" y="${ty.toFixed(1)}" font-size="11" font-weight="500" fill="var(--primary-text-color)">${this._t(k, this._fmt(v, 0))}</text>`;
+        const y = yv(v), ty = Math.max(y + 4, lastY + 14); lastY = ty;
+        const hit = w !== null && w >= v, color = hit ? "var(--primary-text-color)" : "var(--secondary-text-color)";
+        return `<line x1="117" x2="125" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="2" stroke-linecap="round"/><text x="131" y="${ty.toFixed(1)}" font-size="11" font-weight="${hit ? 600 : 400}" fill="${color}">${this._t(k, this._fmt(v, 0))}</text>`;
       }).join("");
-    // A small sun with an arrow into the unit by day (lit and flowing while PV power is there), a small moon without arrow at night.
-    const sunOn = pv !== null && pv > 200, flow = sunOn ? (heats ? GREEN : AMBER) : "var(--divider-color)";
+    // Sun or moon sits below the display beside the status lamp: lit while PV power is there, a moon at night.
+    const sunOn = pv !== null && pv > 200;
     const scene = night
-      ? `<path transform="translate(10,28) scale(1.05)" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="${NIGHT}"/>`
-      : `<g opacity="${sunOn ? 1 : 0.4}"><circle cx="22" cy="40" r="9" fill="${AMBER}"/><g stroke="${AMBER}" stroke-width="2.4" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="22" y1="26" x2="22" y2="22" transform="rotate(${a} 22 40)"/>`).join("")}</g></g>
-      <path class="twflow" d="M40 40 H 52" fill="none" stroke="${flow}" stroke-width="2.5"/><path d="M47 35 L53 40 L47 45" fill="none" stroke="${flow}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      ? `<path transform="translate(66,43) scale(.6)" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="${NIGHT}"/>`
+      : `<g opacity="${sunOn ? 1 : 0.4}"><circle cx="73" cy="50" r="3.6" fill="${AMBER}"/><g stroke="${AMBER}" stroke-width="1.5" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((r) => `<line x1="73" y1="44" x2="73" y2="43" transform="rotate(${r} 73 50)"/>`).join("")}</g></g>`;
+    const water = `<rect x="0" y="${lvl.toFixed(1)}" width="112" height="${(250 - lvl).toFixed(1)}"/>`;
+    // The value stands on the water without a box: written once in the text colour and once in white, cut to the water.
+    // It sits at half height, where the sensor is: the probe beside it marks the measuring point.
+    const reading = (color, extra = "") => `<g ${extra}><path d="M0 153 H12" stroke="${color}" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="16" cy="153" r="5" fill="none" stroke="${color}" stroke-width="2"/><circle cx="16" cy="153" r="1.8" style="fill:${color}"/><text x="62" y="161" text-anchor="middle" font-size="23" font-weight="700" style="fill:${color}">${w === null ? "–" : this._fmt(w) + "°"}</text></g>`;
     const svg = `<svg class="twhsvg ${heats ? "heat" : ""}" viewBox="0 0 300 276" role="img" aria-label="${this._t("tw_tank")} ${w === null ? "" : this._fmt(w) + "°"}">
-      <title>${this._t("tw_tank_note")}</title><defs><clipPath id="twc${i}"><rect x="0" y="0" width="112" height="250" rx="28"/></clipPath>
-        <linearGradient id="twg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.6"/><stop offset="1" style="stop-color:${col};stop-opacity:.92"/></linearGradient>
-        <linearGradient id="twh${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--secondary-background-color)"/><stop offset="1" style="stop-color:color-mix(in srgb, var(--primary-text-color) 16%, var(--secondary-background-color))"/></linearGradient></defs>
-      ${scene}
-      <g transform="translate(58,10)">
-        <ellipse cx="56" cy="255" rx="54" ry="5" fill="var(--primary-text-color)" opacity=".12"/>
-        <rect x="14" y="246" width="22" height="9" rx="3" fill="var(--primary-text-color)" opacity=".4"/><rect x="76" y="246" width="22" height="9" rx="3" fill="var(--primary-text-color)" opacity=".4"/>
-        <rect width="112" height="250" rx="28" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-opacity=".3" stroke-width="2"/>
+      <title>${this._t("tw_tank_note")}</title><defs><clipPath id="twc${i}"><rect x="0" y="0" width="112" height="250" rx="22"/></clipPath><clipPath id="tww${i}">${water}</clipPath>
+        <linearGradient id="twg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.62"/><stop offset="1" style="stop-color:${col};stop-opacity:.95"/></linearGradient>
+        <linearGradient id="twr${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#000;stop-opacity:.1"/><stop offset=".22" style="stop-color:#fff;stop-opacity:.22"/><stop offset=".55" style="stop-color:#fff;stop-opacity:0"/><stop offset="1" style="stop-color:#000;stop-opacity:.16"/></linearGradient>
+        <linearGradient id="twh${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--card-background-color)"/><stop offset="1" style="stop-color:color-mix(in srgb, var(--primary-text-color) 13%, var(--card-background-color))"/></linearGradient></defs>
+      <g transform="translate(30,18)">
+        <ellipse cx="56" cy="254" rx="50" ry="3.5" fill="var(--primary-text-color)" opacity=".1"/>
+        <path d="M22 248 h16 l-2 6 h-12 z M74 248 h16 l-2 6 h-12 z" fill="var(--primary-text-color)" opacity=".4"/>
+        ${[22, 64].map((x) => `<rect x="${x}" y="-13" width="26" height="18" rx="3" fill="url(#twh${i})" stroke="var(--primary-text-color)" stroke-opacity=".35" stroke-width="1.4"/><rect x="${x - 2}" y="-15" width="30" height="5" rx="2.5" fill="color-mix(in srgb, var(--primary-text-color) 28%, var(--card-background-color))"/>`).join("")}
+        ${[[84, CORAL], [222, BLUE]].map(([y, color]) => `<rect x="-11" y="${y}" width="13" height="9" rx="2" fill="${color}"/><rect x="-14" y="${y - 2}" width="5" height="13" rx="1.5" fill="${color}"/>`).join("")}
+        <rect width="112" height="250" rx="22" fill="var(--card-background-color)"/>
         <g clip-path="url(#twc${i})">
-          <rect x="0" y="70" width="112" height="180" fill="var(--secondary-background-color)" opacity=".55"/>
+          <rect x="0" y="66" width="112" height="184" fill="${col}" opacity=".1"/>
           <rect x="0" y="${lvl.toFixed(1)}" width="112" height="${(250 - lvl).toFixed(1)}" fill="url(#twg${i})"/>
-          <path d="M0 ${lvl.toFixed(1)} q14 -5 28 0 t28 0 t28 0 t28 0 v6 h-112 z" fill="#fff" opacity=".35"/>
           ${heats && lvl < 220 ? [22, 48, 74, 96].map((x, k) => `<circle class="bub" cx="${x}" cy="242" r="${k % 2 ? 2 : 3}" fill="#fff" style="animation-delay:${k * 0.7}s"/>`).join("") : ""}
-          <rect x="95" y="80" width="6" height="158" rx="3" fill="#fff" opacity=".22"/>
-          <rect x="0" y="0" width="112" height="70" fill="url(#twh${i})"/>
-          <rect x="0" y="68" width="112" height="4" fill="var(--primary-text-color)" opacity=".22"/>
+          <rect x="0" y="0" width="112" height="66" fill="url(#twh${i})"/>
+          <rect x="0" y="0" width="112" height="250" fill="url(#twr${i})"/>
         </g>
-        <circle cx="36" cy="30" r="22" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-opacity=".55" stroke-width="2.5"/>
-        <circle cx="36" cy="30" r="17" fill="none" stroke="var(--primary-text-color)" stroke-opacity=".18" stroke-width="1"/>
-        <g class="fan" fill="var(--primary-text-color)" opacity=".8">${[0, 72, 144, 216, 288].map((r) => `<ellipse cx="36" cy="21" rx="4.5" ry="9" transform="rotate(${r} 36 30)"/>`).join("")}<circle cx="36" cy="30" r="4" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-opacity=".5"/></g>
-        <g fill="var(--primary-text-color)" opacity=".4">${[14, 23, 32, 41].map((y) => `<rect x="68" y="${y}" width="30" height="4" rx="2"/>`).join("")}</g>
-        <circle cx="92" cy="58" r="4.5" fill="${heats ? GREEN : "var(--divider-color)"}" stroke="var(--primary-text-color)" stroke-opacity=".25"/>
-        ${this._lk(c.outer_temp, `<text x="36" y="66" font-size="14" font-weight="700" text-anchor="middle" fill="var(--primary-text-color)">${outer === null ? "" : this._fmt(outer) + "°"}</text>`, "g")}
-        <rect x="2" y="174" width="108" height="52" rx="14" fill="var(--card-background-color)" opacity=".92"/>
-        <circle cx="18" cy="196" r="5" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-width="1.8"/>
-        ${this._lk(c.water_temp || t.heater, `<text x="64" y="203" text-anchor="middle" font-size="27" font-weight="700" fill="var(--primary-text-color)">${w === null ? "–" : this._fmt(w) + "°"}</text>`, "g")}
-        <text x="58" y="220" text-anchor="middle" font-size="10.5" fill="var(--secondary-text-color)">${this._t("tw_mp")}</text>
+        <rect width="112" height="250" rx="22" fill="none" stroke="var(--primary-text-color)" stroke-opacity=".3" stroke-width="1.6"/>
+        <rect x="-3" y="62" width="118" height="9" rx="3" fill="color-mix(in srgb, var(--primary-text-color) 30%, var(--card-background-color))"/>
+        <circle cx="32" cy="33" r="24" fill="color-mix(in srgb, var(--primary-text-color) 82%, var(--card-background-color))"/>
+        <g class="fan" fill="var(--card-background-color)" opacity=".75">${[0, 72, 144, 216, 288].map((r) => `<path d="M31 30 C24 26 23 16 31 13 C39 12 40 23 34 30 Z" transform="rotate(${r} 32 33)"/>`).join("")}<circle cx="32" cy="33" r="5"/></g>
+        <g fill="none" stroke="var(--card-background-color)" stroke-opacity=".35"><circle cx="32" cy="33" r="21"/><circle cx="32" cy="33" r="14"/><path d="M11 33 H53 M32 12 V54"/></g>
+        <rect x="63" y="13" width="41" height="23" rx="4" fill="color-mix(in srgb, var(--primary-text-color) 82%, var(--card-background-color))"/>
+        ${this._lk(c.outer_temp, `<text x="83.5" y="29" font-size="12" font-weight="600" text-anchor="middle" style="fill:var(--card-background-color)">${outer === null ? "–" : this._fmt(outer) + "°"}</text>`, "g")}
+        ${heats ? `<circle cx="95" cy="50" r="7" fill="${GREEN}" opacity=".22"/>` : ""}<circle cx="95" cy="50" r="3.4" fill="${heats ? GREEN : "var(--divider-color)"}" stroke="var(--primary-text-color)" stroke-opacity=".3"/>
+        ${scene}
+        ${this._lk(c.water_temp || t.heater, `${reading("var(--primary-text-color)")}${reading("#fff", `clip-path="url(#tww${i})" style="paint-order:stroke" stroke="#000" stroke-opacity=".22" stroke-width="1.6"`)}`, "g")}
         ${marks}
       </g></svg>`;
     // One row per value; a value with an entity opens its dialog and shows a chevron.

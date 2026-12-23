@@ -267,7 +267,7 @@ test("the hot water tab appears only with a heat pump, and renders without undef
   const html = await render(panel, () => { panel._tab = "warm"; });
   check(html);
   assert.ok(html.includes('data-v="warm"') && html.includes("Warmwasser"));
-  assert.ok(html.includes("54,2°") && html.includes("389 W") && html.includes("2,5 kW") && html.includes("Messpunkt Mitte"), "main picture: water, power, PV");
+  assert.ok(html.includes("54,2°") && html.includes("389 W") && html.includes("2,5 kW"), "main picture: water, power, PV");
   assert.ok(html.includes('data-act="twstep"') && html.includes('data-act="twctl"'));
   assert.ok(html.includes("Heizt mit PV-Überschuss") && html.includes("Geprüft vor 2"), "the decision in plain words, and when it was made");
   assert.ok(html.includes("switch.freigabe → an"), "planned switching is listed");
@@ -1464,7 +1464,7 @@ test("overview without hot water and without rooms shows four tiles at most and 
 
 test("overview tiles show a dash for a source without a value", async () => {
   const panel = new X.ProxonFwtPanel();
-  const gone = Object.fromEntries(["sensor.power_consumption", "sensor.compressor_speed", "sensor.heat_recovery", "sensor.filter_age_days", "climate.room0", "climate.room1", "climate.room2"]
+  const gone = Object.fromEntries(["sensor.power_consumption", "sensor.compressor_speed", "sensor.heat_recovery", "sensor.temp_supply_air", "sensor.filter_age_days", "climate.room0", "climate.room1", "climate.room2"]
     .map((k) => [k, { state: "unavailable", attributes: {} }]));
   panel.hass = { ...hass, states: { ...states, ...gone } };
   const html = await render(panel, () => { panel._tab = "overview"; });
