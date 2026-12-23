@@ -237,6 +237,16 @@ Die Integration bringt eine eigene Dashboard-Karte mit: **`custom:proxon-fwt-car
 type: custom:proxon-fwt-card
 ```
 
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/card-compact.png" alt="Karte, Voreinstellung compact"></td>
+    <td width="33%" valign="top"><img src="docs/card-tabs.png" alt="Karte, Layout tabs"></td>
+    <td width="33%" valign="top"><img src="docs/card-standard.png" alt="Karte, Voreinstellung standard"></td>
+  </tr>
+</table>
+
+Von links: `preset: compact`, `layout: tabs`, `preset: standard` (mit Beispieldaten).
+
 Die Karte findet alle Entities der Integration selbst (über Plattform und Entity-Schlüssel, nicht über feste Entity-IDs) und zeigt:
 
 - **Überblick** (`overview`): Zustand der Anlage (heizt, kühlt, Leerlauf, Aus oder gesperrt), Betriebsart und Lüfterstufe sowie die Werte, auf die es ankommt: Zuluft, Abluft, Frischluft, Leistung und (mit PTC-Sensor) PTC-Leistung. Jeder Wert öffnet den Dialog seiner Entität

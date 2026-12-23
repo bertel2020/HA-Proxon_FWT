@@ -235,6 +235,16 @@ The integration ships its own dashboard card: **`custom:proxon-fwt-card`**. It i
 type: custom:proxon-fwt-card
 ```
 
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/card-compact.png" alt="Card, compact preset"></td>
+    <td width="33%" valign="top"><img src="docs/card-tabs.png" alt="Card, tabs layout"></td>
+    <td width="33%" valign="top"><img src="docs/card-standard.png" alt="Card, standard preset"></td>
+  </tr>
+</table>
+
+From left: `preset: compact`, `layout: tabs`, `preset: standard` (sample data, German interface).
+
 The card discovers all entities of the integration by itself (via platform and entity key, not fixed entity IDs) and shows:
 
 - **Overview** (`overview`): state of the unit (heating, cooling, idle, off or locked), operating mode and fan stage, and the figures that matter: supply, extract and fresh air, power and (with a PTC sensor) PTC power. Every value opens the dialog of its entity
