@@ -131,12 +131,14 @@ test("the dashboard card renders all sections, in German and English", async () 
   check(await render(en, () => {}));
 });
 
-test("the hint badge sits on the Diagnostics tab, where the hints are listed", async () => {
+test("the hint badge sits on the tab its hint points to, the hints stay listed in Diagnostics", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass; // room 3 has 1400 ppm CO2: a warning hint
   const html = await render(panel, () => { panel._tab = "overview"; });
   const badged = html.split('<button class="tabbtn').slice(1).filter((b) => b.includes('class="badge"')).map((b) => /data-v="(\w+)"/.exec(b)[1]);
-  assert.deepEqual(badged, ["diag"]);
+  assert.deepEqual(badged, ["rooms"]);
+  assert.equal(panel._badgeTab({ tab: "history" }), "history");
+  assert.equal(panel._badgeTab({}), "overview", "a hint without a tab counts on the overview");
   const diag = await render(panel, () => { panel._tab = "diag"; });
   assert.ok(diag.includes('class="ins w"'));
 });
@@ -272,11 +274,12 @@ test("markup in the device name and in the last error is masked", async () => {
   delete twEntities["water_heater.tw2"]; delete twStates["water_heater.tw2"];
 });
 
-test("the header shows the program, and the controls call the right services", async () => {
+test("the header state leaves hot water out, and the controls call the right services", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = twHass;
   const html = await render(panel, () => { panel._tab = "overview"; });
-  assert.ok(html.includes('<ha-icon  icon="mdi:water-boiler"></ha-icon>Heizt · PV</span>'), "state and program chip in the header");
+  const head = panel._headState(panel._d);
+  assert.ok(html.includes(head) && head.includes("Heizt · Eco Winter") && !head.includes("PV"), "heat pump state and operating mode, no hot water program");
   calls.length = 0;
   const el = (act, v) => ({ dataset: { act, v } });
   panel._click({ composedPath: () => [el("twctl", "switch.tw_control")] });
@@ -297,7 +300,7 @@ test("the overview shows a hot water tile in the panel, not in the dashboard car
   const html = await render(panel, () => { panel._tab = "overview"; });
   const tile = html.slice(html.indexOf('data-v="warm" role="button"'));
   assert.ok(html.includes('data-act="tab" data-v="warm" role="button"'), "tile opens the Hot water tab");
-  assert.ok(tile.includes("54,2°") && !tile.includes(">PV<"), "temperature, no program (it is in the header)");
+  assert.ok(tile.includes("54,2°") && !tile.includes(">PV<"), "temperature, no program");
   check(html);
   const plain = new X.ProxonFwtPanel();
   plain.hass = hass;
@@ -371,6 +374,30 @@ test("the history chart draws phase bands, reference lines and a legend for them
   assert.ok(!plain.includes("stroke-dasharray=\"4 4\"") && panel._cm.hi < 60, "without options the chart is unchanged");
 });
 
+test("panel header: one row with state, line icons and search/settings buttons", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = twHass;
+  const html = await render(panel, () => { panel._tab = "overview"; });
+  assert.ok(html.includes('class="hstate" role="status"'));
+  assert.ok(html.includes('data-act="palopen"') && html.includes('data-act="settings"'));
+  assert.ok(!html.includes('class="hchips"'));
+  assert.equal((html.match(/role="tab"/g) || []).length, 5);
+  const header = html.slice(html.indexOf('class="bar-top'), html.indexOf("</header>"));
+  assert.ok(header.includes('role="tablist"'), "tabs sit in the header row");
+  assert.equal((header.match(/<svg class="li"[^>]*aria-hidden="true"/g) || []).length, 8, "menu, five tabs, search, settings as line icons");
+  assert.ok(!header.includes("<ha-icon"));
+  assert.ok(header.includes('aria-label="Suche"') && header.includes("⌘K") && header.includes('aria-label="Einstellungen"'));
+  check(html);
+});
+
+test("the header state says when the unit is not reachable", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...hass, states: { ...states, "select.operating_mode": { ...states["select.operating_mode"], state: "unavailable" } } };
+  await render(panel, () => { panel._tab = "overview"; });
+  const head = panel._headState(panel._d);
+  assert.ok(head.includes('role="status"') && head.includes("Keine Verbindung") && !head.includes("Heizt"));
+});
+
 // ---- hot water history card ---------------------------------------------------
 const twRows = (vals) => { const now = Date.now() / 1000; return vals.map(([h, s]) => ({ lu: now - h * 3600, s: String(s) })); };
 const twData = {
@@ -424,10 +451,11 @@ test("without any history the hot water card says so", async () => {
   check(html);
 });
 
-test("an icon inside a header chip stays small, so all chips are equally high", async () => {
+test("the header icons have a fixed size, so the header stays one row high", async () => {
   const fs = await import("node:fs");
   const css = fs.readFileSync(new URL("lib/styles.js", WWW), "utf8");
-  assert.match(css, /\.hchip ha-icon \{ --mdc-icon-size: 16px;/);
+  assert.match(css, /\.panel \.li \{ width: 20px; height: 20px;/);
+  assert.match(css, /\.panel \.bar-top \{[^}]*min-height: 56px;/);
 });
 
 test("the main picture shows status, power, today's energy and heating time, and the flow only while heating", async () => {
@@ -809,7 +837,8 @@ test("the table folds away and leaves the curve names as switches", async () => 
 test("all line charts have the same height; the key figure tile for the compressor opens the drives chip", async () => {
   const { html } = await histPanel((p) => { p._metric = "temp"; });
   const { CHART_H } = await import(new URL("lib/constants.js", WWW).href);
-  assert.ok(html.includes(`viewBox="0 0 ${html.match(/viewBox="0 0 (\d+) \d+"/)[1]} ${CHART_H}"`), "single chart has CHART_H");
+  const chart = html.slice(html.indexOf('<svg class="ch"')); // not the line icons of the header
+  assert.ok(chart.includes(`viewBox="0 0 ${chart.match(/viewBox="0 0 (\d+) \d+"/)[1]} ${CHART_H}"`), "single chart has CHART_H");
   const panel = new X.ProxonFwtPanel();
   panel.hass = fwtHist;
   const ov = await render(panel, () => { panel._tab = "overview"; });

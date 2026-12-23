@@ -199,6 +199,11 @@ export class ProxonFwtBase extends HTMLElement {
     return { central, rooms, twwp };
   }
 
+  // Further view state that must redraw (overridden by the side panel).
+  _uiSig() {
+    return "";
+  }
+
   _update() {
     const h = this._hass;
     if (!h) return;
@@ -213,7 +218,7 @@ export class ProxonFwtBase extends HTMLElement {
     const sig = ids.filter(Boolean).map((i) => {
       const s = h.states[i];
       return s ? `${s.state}|${s.attributes.temperature}|${s.attributes.current_temperature}|${s.attributes.preferred_stage}|${s.attributes.last_restore}|${s.attributes.until}|${s.attributes.last_run}` : "-";
-    }).join(",") + `|${this._view}|${this._room}|${h.language}|${this._flip()}|${this._hver || 0}|${this._histRange || "24h"}|${this._hcmp ? 1 : 0}|${this._metric || ""}|${this._twMetric || ""}|${this._twHystOpen ? 1 : 0}|${this._twRefs === false ? 0 : 1}|${this._tab || ""}|${this._rview || ""}|${this._rfilter || ""}|${[...(this._ropen || [])].join("+")}|${this._boost ? 1 : 0}|${this._wb || 0}|${this._settingsStamp || 0}|${Object.keys(this._dismissed || {}).join("+")}`;
+    }).join(",") + `|${this._view}|${this._room}|${h.language}|${this._flip()}|${this._hver || 0}|${this._histRange || "24h"}|${this._hcmp ? 1 : 0}|${this._metric || ""}|${this._twMetric || ""}|${this._twHystOpen ? 1 : 0}|${this._twRefs === false ? 0 : 1}|${this._tab || ""}|${this._rview || ""}|${this._rfilter || ""}|${[...(this._ropen || [])].join("+")}|${this._boost ? 1 : 0}|${this._wb || 0}|${this._settingsStamp || 0}|${Object.keys(this._dismissed || {}).join("+")}|${this._uiSig()}`;
     if (sig === this._sig) return;
     this._sig = sig;
     this._lastDraw = Date.now();

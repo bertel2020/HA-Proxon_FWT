@@ -187,29 +187,30 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .legend { display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; color: var(--secondary-text-color); margin-top: 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .panel { padding: 16px; max-width: 1500px; margin: 0 auto; }
-.bar-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.bar-top .title { font-size: 20px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
-.bar-top .title ha-icon { --mdc-icon-size: 26px; color: var(--primary-color); }
-.bar-top .grow { flex: 1; }
+.panel .li { width: 20px; height: 20px; flex: none; }
+.panel .bar-top { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: -16px -16px 16px; padding: 0 12px 0 16px; position: sticky; top: 0; z-index: 5;
+  background: var(--card-background-color); border-bottom: 1px solid var(--divider-color); }
 .menu { display: none; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--divider-color); margin: 0 0 14px; overflow-x: auto; position: sticky; top: 0; z-index: 5; background: var(--primary-background-color, var(--card-background-color)); }
-.tabbtn { font: inherit; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent;
+.panel .tabs { display: flex; gap: 2px; margin-left: auto; align-self: stretch; }
+.panel .tabbtn { font: inherit; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; padding: 0 10px; min-height: 44px; border: 0; border-bottom: 2px solid transparent;
   background: none; color: var(--secondary-text-color); cursor: pointer; white-space: nowrap; }
-.tabbtn ha-icon { --mdc-icon-size: 20px; }
-.tabbtn.a { color: var(--tp); border-bottom-color: var(--primary-color); font-weight: 500; }
+.panel .tabbtn.a { color: var(--tp); border-bottom-color: var(--primary-color); font-weight: 500; }
+.panel .hacts { display: flex; gap: 4px; }
+.panel .hbtn { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--primary-text-color); cursor: pointer; padding: 0; align-items: center; justify-content: center; }
+.panel .hbtn:not(.menu) { display: inline-flex; }
+.panel .hbtn:hover { background: var(--secondary-background-color); }
+.panel .hbtn .li { width: 22px; height: 22px; }
+.panel .bar-top.two { flex-wrap: wrap; row-gap: 0; }
+.panel .bar-top.two .hacts { margin-left: auto; }
+.panel .bar-top.two .tabs { order: 1; width: 100%; flex-wrap: wrap; margin-left: 0; }
 .badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #f2a516; color: #1c1c1c; font-size: 12px; display: inline-grid; place-items: center; }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.logo { width: 38px; height: 38px; border-radius: 11px; background: #fff; display: grid; place-items: center; flex: none; border: 1px solid var(--divider-color); overflow: hidden; }
-.logo img { width: 30px; height: 30px; display: block; }
-.brand h1 { font-size: 20px; font-weight: 500; margin: 0; line-height: 1.2; }
-.hchips { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
-.hchip { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; padding: 5px 12px; border-radius: 99px; white-space: nowrap;
-  border: 1px solid var(--divider-color); color: var(--primary-text-color); }
-.hchip.s { font-weight: 500; background: color-mix(in srgb, var(--dc) 14%, transparent); border-color: color-mix(in srgb, var(--dc) 38%, transparent); }
-.hchip.m { font-weight: 500; background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); border-color: color-mix(in srgb, var(--primary-text-color) 18%, transparent); }
-.hchip ha-icon { --mdc-icon-size: 16px; flex: none; } /* the default 24px icon made the program chip taller than its neighbours */
-.hchip small { font-size: 13px; font-weight: 400; color: var(--secondary-text-color); }
-.hchip small::before { content: "·"; margin-right: 7px; opacity: .6; }
+.panel .brand { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 0; }
+.panel .logo { width: 38px; height: 38px; border-radius: 11px; background: #fff; display: grid; place-items: center; flex: none; border: 1px solid var(--divider-color); overflow: hidden; }
+.panel .logo img { width: 30px; height: 30px; display: block; }
+.panel .bn { min-width: 0; }
+.panel .brand h1 { font-size: 18px; font-weight: 500; margin: 0; line-height: 1.2; white-space: nowrap; }
+.panel .hstate { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--secondary-text-color); }
+.panel .ht { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dc, #8a8f98); flex: none; }
 .ins { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; border-left: 4px solid var(--ic);
   background: color-mix(in srgb, var(--ic) 12%, transparent); }
@@ -385,16 +386,14 @@ svg .sh { font-size: 14px; font-weight: 500; }
 button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 8px; }
 @media (max-width: 640px) {
   .panel { padding: 12px 12px 84px; }
-  .tabs { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0; justify-content: space-around; overflow: visible;
-    background: var(--card-background-color); border-top: 1px solid var(--divider-color); border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0); }
-  .tabbtn { flex: 1; flex-direction: column; gap: 2px; font-size: 12px; padding: 8px 2px 6px; border-bottom: 0; border-top: 2px solid transparent; position: relative; }
-  .tabbtn.a { border-top-color: var(--primary-color); }
-  .badge { position: absolute; top: 2px; left: 55%; }
-  .hm { display: none; }
-  .bar-top .vbtn { font-size: 0; padding: 6px 8px; gap: 0; }
-  .brand h1 { font-size: 18px; }
-  .bar-top { flex-wrap: wrap; row-gap: 8px; }
-  .hchips { width: 100%; justify-content: flex-start; }
+  .panel .bar-top { gap: 6px; margin: -12px -12px 12px; padding: 0 4px 0 8px; }
+  .panel .brand { gap: 8px; margin-right: auto; }
+  .panel .hacts { gap: 0; margin-left: auto; }
+  .panel .tabs, .panel .bar-top.two .tabs { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 10; width: auto; margin: 0; gap: 0; flex-wrap: nowrap; justify-content: space-around;
+    background: var(--card-background-color); border-top: 1px solid var(--divider-color); padding-bottom: env(safe-area-inset-bottom, 0); }
+  .panel .tabbtn { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; font-size: 12px; padding: 8px 2px 6px; border-bottom: 0; border-top: 2px solid transparent; position: relative; }
+  .panel .tabbtn.a { border-top-color: var(--primary-color); }
+  .panel .badge { position: absolute; top: 2px; left: 55%; }
   /* Rooms header: summary and filters become one swipeable row each, so the first room shows without scrolling. */
   .rsum, .rfil { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
   .rsum::-webkit-scrollbar, .rfil::-webkit-scrollbar { display: none; }

@@ -1,5 +1,6 @@
 import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
 import { ProxonFwtBase } from "./compose.js";
+import { lineIcon } from "./icons.js";
 
 export class ProxonFwtPanel extends ProxonFwtBase {
   get _isPanel() {
@@ -177,20 +178,33 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       ${body}<div class="rlegend"><span style="color:${ink(BLUE)}">${this._icon("mdi:arrow-down")}${this._t("legend_cool")}</span><span style="color:${ink(GREEN)}">${this._icon("mdi:check")}${this._t("legend_ok")}</span><span style="color:${ink(CORAL)}">${this._icon("mdi:arrow-up")}${this._t("legend_warm")}</span><span>${this._icon("mdi:gesture-tap")}${this._t("r_tapnote")}</span></div>${this._roomDialog(all)}</ha-card>`;
   }
 
+  // The tab a hint belongs to: its counter sits there.
+  _badgeTab(insight) {
+    return insight.tab || "overview";
+  }
+
+  // One row: menu (narrow), logo and name with the state, the tabs, search and settings. On phones the tabs are fixed at the bottom.
+  _head(d, tab, hasTw) {
+    const bad = d ? this._insights(d).filter((i) => i.lvl === "r" || i.lvl === "w") : [];
+    const warn = (k) => Math.min(bad.filter((i) => this._badgeTab(i) === k).length, 3);
+    const tabs = ["overview", "rooms"].concat(hasTw ? ["warm"] : [], ["history", "diag"])
+      .map((k) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-act="tab" data-v="${k}">${lineIcon(k)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
+    const act = (name, icon, label, title) => `<button class="hbtn" data-act="${name}" aria-label="${label}" title="${title}">${lineIcon(icon)}</button>`;
+    // five labelled tabs need about 940 px next to the name; below that they get a row of their own
+    const two = this.clientWidth > 0 && this.clientWidth < 940;
+    return `<header class="bar-top${two ? " two" : ""}">
+      <button class="hbtn menu" data-act="menu" aria-label="Menu">${lineIcon("menu")}</button>
+      <div class="brand"><span class="logo"><img src="/proxon_modbus/icon.png" alt="" width="30" height="30"></span><div class="bn"><h1>Proxon FWT</h1>${this._headState(d)}</div></div>
+      <nav class="tabs" role="tablist">${tabs}</nav>
+      <div class="hacts">${act("palopen", "search", this._t("search"), this._t("search_key"))}${act("settings", "settings", this._t("settings"), this._t("settings"))}</div>
+    </header>`;
+  }
+
   _render() {
     const d = this._d;
     const hasTw = !!(d && d.twwp && d.twwp.length);
     const tab = ["overview", "rooms", "history", "diag"].concat(hasTw ? ["warm"] : []).includes(this._tab) ? this._tab : "overview";
-    const bad = d ? this._insights(d).filter((i) => i.lvl === "r" || i.lvl === "w") : [];
-    const warn = (k) => (k === "diag" ? Math.min(bad.length, 3) : 0); // the hints live in Diagnostics, so the badge sits there (3 are shown)
-    const tabs = [["overview", "mdi:view-dashboard-outline"], ["rooms", "mdi:home-outline"]]
-      .concat(hasTw ? [["warm", "mdi:water-boiler"]] : []).concat([["history", "mdi:chart-line"], ["diag", "mdi:stethoscope"]])
-      .map(([k, i]) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-act="tab" data-v="${k}">${this._icon(i)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
-    const head = `<div class="bar-top">
-      <button class="round menu" data-act="menu" aria-label="Menu">${this._icon("mdi:menu")}</button>
-      <div class="brand"><span class="logo"><img src="/proxon_modbus/icon.png" alt="" width="30" height="30"></span><h1>Proxon FWT</h1></div><div class="grow"></div><div class="hchips">${this._headChips(d)}</div>
-</div>
-      <nav class="tabs" role="tablist">${tabs}</nav>`;
+    const head = this._head(d, tab, hasTw);
     let body;
     if (!d) {
       body = `<ha-card><div class="empty">${this._t("none")}</div></ha-card>`;

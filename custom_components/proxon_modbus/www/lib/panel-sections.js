@@ -3,25 +3,18 @@ import { BLUE, GREEN, BAD, esc, ink } from "./constants.js";
 export class PanelSectionsMethods {
   // ---- panel-only sections ---------------------------------------------
 
-  // Status of the heat pump and the operating mode as two quiet chips on the right of the header.
-  _headChips(d) {
+  // State line under the name: a dot, what the heat pump does and the operating mode.
+  _headState(d) {
     if (!d) return "";
-    const c = d.central, st = c.heat_pump_heating && this._state(c.heat_pump_heating);
-    const mode = this._state(c.operating_mode);
-    if (mode && mode.state === "unavailable") return `<span class="hchip s" style="--dc:#db4437"><span class="dot"></span>${this._t("live_lost")}</span>`;
+    const c = d.central, mode = this._state(c.operating_mode);
+    const line = (col, text) => `<span class="hstate" role="status"><span class="dot" style="--dc:${col}"></span><span class="ht">${text}</span></span>`;
+    if (mode && mode.state === "unavailable") return line("#db4437", this._t("live_lost"));
     const cool = this._on(c.heat_pump_cooling), heat = this._on(c.heat_pump_heating);
-    const label = this._t(cool ? "hd_cool" : heat ? "hd_heat" : "hd_idle");
     const modeKey = mode && !BAD.includes(mode.state) ? mode.state : this._ok(c.operating_mode_state) ? this._state(c.operating_mode_state).state : null;
-    let since = "";
-    if ((cool || heat) && st && st.last_changed) {
-      const mins = Math.max(0, Math.round((Date.now() - Date.parse(st.last_changed)) / 60000));
-      since = mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
-    }
-    const status = `<span class="hchip s" style="--dc:${cool ? BLUE : heat ? GREEN : "#8a8f98"}"><span class="dot"></span>${label}${since ? `<small class="hm">${since}</small>` : ""}</span>`;
-    return status + (modeKey ? `<span class="hchip m">${this._t(modeKey)}</span>` : "") + this._twHeadChip(d);
+    return line(cool ? BLUE : heat ? GREEN : "#8a8f98", this._t(cool ? "hd_cool" : heat ? "hd_heat" : "hd_idle") + (modeKey ? ` · ${this._t(modeKey)}` : ""));
   }
 
-  // Overview status block: one quiet row per topic (icon, label, value). The heat pump state stays in the header chips, the fan stage in the controls.
+  // Overview status block: one quiet row per topic (icon, label, value). The heat pump state stays in the header, the fan stage in the controls.
   _sec_pstatus(d) {
     const c = d.central, rows = [];
     // The row opens its tab; the value opens the entity (a row without a tab opens the entity as a whole).

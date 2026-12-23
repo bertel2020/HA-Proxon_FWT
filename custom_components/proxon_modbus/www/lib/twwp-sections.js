@@ -61,14 +61,6 @@ export class TwwpSectionsMethods {
     this._sig = ""; this._update();
   }
 
-  // The program of the first heat pump as a quiet chip next to the heat pump status in the header.
-  _twHeadChip(d) {
-    const t = d && d.twwp && d.twwp[0], id = t && t.ents.twwp_program;
-    if (!id || !this._ok(id)) return "";
-    const [txt, , tip] = this._twChipText(t);
-    return `<span class="hchip m"${tip ? ` title="${esc(tip)}"` : ""}>${this._icon("mdi:water-boiler")}${esc(txt)}</span>`;
-  }
-
   // Overview tile (panel only): water temperature and program of each heat pump; a click opens the Hot water tab.
   // 24 h curve of the water temperature for the key figure tile (shares its data with the history when it shows 24 h).
   _twSpark(t) {
