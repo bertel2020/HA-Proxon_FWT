@@ -263,7 +263,7 @@ export class ProxonFwtBase extends HTMLElement {
   // and move focus into the dialog when it opens / back to the room card when it closes.
   _keepUi() {
     const root = this.shadowRoot, sheet = root.querySelector && root.querySelector(".rsheet"), a = root.activeElement;
-    return { top: sheet ? sheet.scrollTop : 0, act: a && a.dataset ? a.dataset.act : null, v: a && a.dataset ? a.dataset.v : null, inDlg: !!(a && a.closest && a.closest(".rsheet")) };
+    return { top: sheet ? sheet.scrollTop : 0, act: a && a.dataset ? a.dataset.act : null, v: a && a.dataset ? a.dataset.v : null, room: this._isSlider(a) ? a.dataset.room : null, inDlg: !!(a && a.closest && a.closest(".rsheet")) };
   }
 
   _restoreUi(k) {
@@ -276,6 +276,12 @@ export class ProxonFwtBase extends HTMLElement {
     if (want === "open" && sheet) el = sheet.querySelector(".x");
     else if (want === "schema") el = root.querySelector(`[data-act="schema"]`);
     else if (want && want.startsWith("close:")) el = root.querySelector(`.rh[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"], .crow[data-v="${cssEscape(want.slice(6))}"], .tile[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"], .rw[data-act="rtoggle"][data-v="${cssEscape(want.slice(6))}"]`);
+    else if (k.room != null) {
+      // cards are patched by position: after a re-sort the focused node may belong to another room
+      el = root.querySelector(`.soll[data-room="${cssEscape(String(k.room))}"]`);
+      const a = root.activeElement;
+      if (!el && this._isSlider(a)) a.blur(); // its room left the filter
+    }
     else if (k.act && k.act !== "rclose" && k.act !== "noop") {
       const sel = `[data-act="${k.act}"]${k.v != null ? `[data-v="${cssEscape(String(k.v))}"]` : ""}`;
       el = (k.inDlg && sheet ? sheet : root).querySelector(sel);

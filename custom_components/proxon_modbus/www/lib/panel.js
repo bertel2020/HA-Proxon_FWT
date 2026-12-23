@@ -112,7 +112,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   _roomBar(n, i) {
     const [lo, hi] = this._ringScale(i.a);
     const f = i.cur == null ? 0 : Math.max(0, Math.min(1, (i.cur - lo) / (hi - lo)));
-    return `<input type="range" class="soll" data-room="${n}" data-act="noop" min="${lo}" max="${hi}" step="${i.a.target_temp_step || 1}"${i.tgt == null ? "" : ` value="${i.tgt}"`} aria-label="${this._t("target")} ${i.r.name}" style="--f:${f.toFixed(3)};--c:${i.col}"${i.down ? " disabled" : ""}>`;
+    return `<input type="range" class="soll" data-room="${n}" data-act="noop" min="${lo}" max="${hi}" step="${i.a.target_temp_step || 1}"${i.tgt == null ? "" : ` value="${i.tgt}"`} aria-label="${this._t("target")} ${i.r.name}" style="--f:${f.toFixed(3)};--c:${i.col}"${i.down || i.tgt == null ? " disabled" : ""}>`;
   }
 
   _roomCard(n, i) {

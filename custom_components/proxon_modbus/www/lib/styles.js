@@ -379,6 +379,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .rbar .rfil { flex: 1; min-width: 0; margin: 0; }
 .panel .rbar .fchip { min-height: 36px; }
 .panel .fchip .n { color: var(--secondary-text-color); }
+.panel .fchip.a .n { color: inherit; }
 .panel .rgrid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
 .panel .rc { display: flex; flex-direction: column; gap: 4px; padding: 14px; min-width: 0; cursor: pointer; }
 .panel .rc:hover { border-color: color-mix(in srgb, var(--primary-color) 45%, var(--divider-color)); }

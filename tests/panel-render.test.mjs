@@ -1554,3 +1554,31 @@ test("a drag that ends beside the slider does not open the room", async () => {
   panel._click({ composedPath: () => [{ dataset: { act: "rtoggle", v: "0" }, classList: { contains: (c) => c === "rc" } }] });
   assert.ok(!panel._ropen.size);
 });
+
+test("the focus of a slider follows its room when the list re-sorts, and is dropped when the room leaves the filter", () => {
+  const panel = new X.ProxonFwtPanel();
+  const log = [];
+  const slider = (room) => ({ dataset: { act: "noop", room }, classList: { contains: (c) => c === "soll" }, closest: () => null, focus: () => log.push(`focus ${room}`), blur: () => log.push(`blur ${room}`) });
+  const nodes = { 0: slider("0"), 1: slider("1") };
+  const root = panel.shadowRoot;
+  root.querySelector = (q) => { const m = /^\.soll\[data-room="(\d+)"\]$/.exec(q); return m ? nodes[m[1]] || null : null; };
+  root.activeElement = nodes[0];
+  let keep = panel._keepUi();
+  root.activeElement = nodes[1]; // the patched node at the old position now belongs to room 1
+  panel._restoreUi(keep);
+  assert.deepEqual(log.splice(0), ["focus 0"]);
+  root.activeElement = nodes[0];
+  keep = panel._keepUi();
+  delete nodes[0]; // filtered out
+  root.activeElement = nodes[1];
+  panel._restoreUi(keep);
+  assert.deepEqual(log, ["blur 1"]);
+});
+
+test("a room without a target has a disabled slider", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...hass, states: { ...states, "climate.room0": { state: "heat", attributes: { current_temperature: 20, min_temp: 18, max_temp: 26 } } } };
+  const html = await render(panel, () => { panel._tab = "rooms"; });
+  assert.match(html, /class="soll" data-room="0"[^>]*disabled/);
+  assert.doesNotMatch(html, /class="soll" data-room="1"[^>]*disabled/);
+});
