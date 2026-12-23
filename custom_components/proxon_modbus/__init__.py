@@ -149,6 +149,8 @@ def _ws_settings(
             {
                 "device_id": device.id if device else None,
                 "version": version,
+                # for the diagnostics download, which Home Assistant allows administrators only
+                "entry_id": entry.entry_id,
                 # what the settings pages show; the command is open to every user, so no host, port or serial port
                 "info": {
                     "connection": entry.data[CONF_CONNECTION_TYPE],
