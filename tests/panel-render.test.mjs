@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const WWW = new URL("../custom_components/proxon_modbus/www/", import.meta.url);
+const { paletteMove } = await import(new URL("lib/palette.js", WWW).href);
 
 class El {
   constructor() { this.attrs = new Set(); this.style = {}; this.clientWidth = 1000; }
@@ -1662,7 +1663,7 @@ test("palette entries: rooms, values, tabs and only the actions whose entity is 
   assert.ok(es.some((e) => e.label === "Bad & <WC>" && e.act === "rtoggle" && e.v === "2"), "a room, raw name");
   assert.ok(es.some((e) => e.act === "more" && e.v === "sensor.temp_supply_air" && e.sub.includes("19,4 °C")));
   assert.deepEqual(es.filter((e) => e.group === "pages").map((e) => e.v), ["overview", "rooms", "history", "diag"]);
-  for (const id of ["boost-15", "boost-30", "boost-60", "intensive", "mode-comfort", "filter"]) assert.ok(ids.includes(id), id);
+  for (const id of ["boost-15", "boost-30", "boost-60", "intensive-on", "mode-comfort", "filter"]) assert.ok(ids.includes(id), id);
   assert.ok(!ids.includes("mode-eco_winter"), "the current mode is not offered");
   const off = (id) => ({ ...states[id], state: "unavailable" });
   panel.hass = { ...palHass, states: { ...states, "switch.fan_intensive": off("switch.fan_intensive"), "switch.boost": off("switch.boost"),
@@ -1736,4 +1737,106 @@ test("palette: the chosen option stays chosen when entries above it disappear", 
   const id = panel._pal.id;
   panel.hass = { ...palHass, states: { ...states, "select.operating_mode": { ...states["select.operating_mode"], state: "off" } } };
   assert.equal(panel._pal.id, id);
+});
+
+const withStates = (over) => ({ ...palHass, states: { ...states, ...Object.fromEntries(Object.entries(over).map(([k, v]) => [k, { ...states[k], state: v }])) } });
+const openOn = async (q) => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = palHass;
+  await render(panel, () => { panel._pal = { q, sel: 0 }; });
+  panel.getClientRects = () => [1];
+  calls.length = 0;
+  return panel;
+};
+
+test("palette: a chosen entry that vanished is not replaced by another one", async () => {
+  const panel = await openOn("betriebsart");
+  press(panel, "ArrowDown");
+  press(panel, "ArrowDown");
+  assert.equal(panel._pal.id, "mode-eco_summer");
+  panel.hass = withStates({ "select.operating_mode": "eco_summer" }); // it is the current mode now: no longer offered
+  assert.equal(panel._pal.sel, -1);
+  let html = panel.shadowRoot.innerHTML;
+  const dialog = html.slice(html.indexOf('class="palscrim"'), html.indexOf('class="palfoot"'));
+  assert.ok(dialog.includes("palopt") && !dialog.includes("aria-activedescendant") && !dialog.includes('aria-selected="true"'));
+  press(panel, "Enter");
+  await tick();
+  assert.ok(panel._pal && calls.length === 0, "Enter does nothing");
+  panel.hass = palHass; // it comes back: still nothing chosen until a key or typing
+  assert.equal(panel._pal.sel, -1);
+  press(panel, "ArrowDown");
+  assert.equal(panel._pal.sel, 0);
+});
+
+test("palette: a toggle that flipped its meaning counts as vanished", async () => {
+  const panel = await openOn("intensiv");
+  assert.equal(panel._pal.id, "intensive-on");
+  panel.hass = withStates({ "switch.fan_intensive": "on" });
+  assert.equal(panel._pal.sel, -1);
+  press(panel, "Enter");
+  await tick();
+  assert.equal(calls.length, 0);
+});
+
+test("palette: moving from nothing chosen", () => {
+  const groups = [{ id: "pages", items: [1, 2] }, { id: "actions", items: [3, 4] }];
+  assert.equal(paletteMove(groups, -1, "ArrowDown"), 0);
+  assert.equal(paletteMove(groups, -1, "ArrowUp"), 3);
+  assert.equal(paletteMove(groups, -1, "Tab"), 0);
+  assert.equal(paletteMove(groups, -1, "Tab", true), 2);
+});
+
+test("palette: a held Enter runs once and does not reach the page afterwards", async () => {
+  const panel = await openOn("intensiv");
+  let ev = press(panel, "Enter", { repeat: true });
+  await tick();
+  assert.ok(panel._pal && ev.prevented && calls.length === 0, "a repeat alone runs nothing");
+  press(panel, "Enter");
+  await tick();
+  assert.equal(calls.length, 1);
+  ev = press(panel, "Enter", { repeat: true });
+  assert.ok(ev.prevented && ev.stopped && !panel._pal, "the refocused button is not clicked again");
+  panel._palKeyUp({ key: "Enter" });
+  ev = press(panel, "Enter", { repeat: true });
+  assert.ok(!ev.prevented, "released: Enter belongs to the page again");
+});
+
+test("palette: an action whose entity became unavailable after the last render does not run, by Enter or click", async () => {
+  for (const run of [(p) => press(p, "Enter"), (p) => p._click({ composedPath: () => [{ dataset: { act: "palrun", pal: "0" } }] })]) {
+    const panel = await openOn("intensiv");
+    panel._hass = withStates({ "switch.fan_intensive": "unavailable" }); // no redraw in between
+    run(panel);
+    await tick();
+    assert.equal(calls.length, 0);
+    assert.ok(panel._pal, "stays open, the entry is gone from the list");
+    assert.ok(!panel.shadowRoot.innerHTML.includes("Intensivlüftung einschalten</b>"));
+  }
+});
+
+test("palette: closes when the unit disappears", async () => {
+  const panel = await openOn("");
+  panel.hass = { ...palHass, entities: {}, devices: {} };
+  assert.equal(panel._pal, null);
+});
+
+test("palette: the key listeners are removed with the panel", () => {
+  const panel = new X.ProxonFwtPanel();
+  const { addEventListener, removeEventListener } = globalThis.document;
+  const live = new Set();
+  globalThis.document.addEventListener = (type, fn, capture) => live.add(`${type}|${capture ? 1 : 0}|${fn === panel._keys || fn === panel._keyUp ? "palette" : "other"}`);
+  globalThis.document.removeEventListener = (type, fn, capture) => live.delete(`${type}|${capture ? 1 : 0}|${fn === panel._keys || fn === panel._keyUp ? "palette" : "other"}`);
+  try {
+    panel.connectedCallback();
+    assert.ok(live.has("keydown|1|palette") && live.has("keyup|1|palette"));
+    panel.disconnectedCallback();
+    assert.deepEqual([...live], []);
+  } finally { Object.assign(globalThis.document, { addEventListener, removeEventListener }); }
+});
+
+test("palette: a press inside the dialog keeps the focus in the field", () => {
+  const panel = new X.ProxonFwtPanel();
+  panel._pal = { q: "", sel: 0 };
+  const press = (target) => { let kept = false; panel._palMouseDown({ target, preventDefault: () => { kept = true; } }); return kept; };
+  const inside = (id) => ({ id, closest: (s) => (s === ".pal" ? {} : null) });
+  assert.ok(press(inside("")) && !press(inside("pal-q")) && !press({ id: "", closest: () => null }));
 });

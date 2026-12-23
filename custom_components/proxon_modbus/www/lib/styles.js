@@ -533,12 +533,12 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .palopt b { min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel .palopt[aria-selected="true"] b { color: var(--tp); }
 .panel .palopt small { min-width: 0; margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.panel .palopt[aria-selected="true"] small { color: var(--primary-text-color); }
+.panel .palopt:hover small, .panel .palopt[aria-selected="true"] small { color: var(--primary-text-color); }
 .panel .palnone { padding: 20px 16px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
 .panel .palnone[hidden] { display: none; }
 .panel .palcount { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .panel .palfoot { display: flex; flex-wrap: wrap; gap: 6px 16px; flex: none; padding: 10px 16px; border-top: 1px solid var(--divider-color); font-size: 12px; color: var(--secondary-text-color); }
-.panel .pal kbd { font: 11px ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--divider-color); border-radius: 5px; background: var(--secondary-background-color); color: var(--secondary-text-color); }
+.panel .pal kbd { font: 11px ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--divider-color); border-radius: 5px; background: var(--secondary-background-color); color: var(--primary-text-color); }
 @media (max-width: 640px) {
   .panel .palscrim { padding: 0; }
   .panel .pal { max-width: none; height: 100%; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }

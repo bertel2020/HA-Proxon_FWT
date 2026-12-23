@@ -75,6 +75,7 @@ export function paletteMove(groups, sel, key, shift = false) {
   const sizes = groups.map((g) => g.items.length);
   const total = sizes.reduce((a, b) => a + b, 0);
   if (!total) return 0;
+  if (sel < 0) return key === "ArrowUp" ? total - 1 : key === "Tab" && shift ? total - sizes[sizes.length - 1] : 0; // nothing chosen
   if (key === "ArrowDown") return (sel + 1) % total;
   if (key === "ArrowUp") return (sel - 1 + total) % total;
   if (key === "Tab") {
@@ -99,7 +100,7 @@ export function renderPalette(groups, { t, query, sel }) {
   const title = esc(t("search"));
   const key = (keys, label) => `<span>${keys.map((k) => `<kbd>${k}</kbd>`).join(" ")} ${esc(t(label))}</span>`;
   return `<div class="palscrim" data-act="palscrim"><div class="pal" role="dialog" aria-modal="true" aria-label="${title}" data-act="noop">
-    <div class="palin">${lineIcon("search")}<input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"${n ? ` aria-activedescendant="pal-o-${sel}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(t("pal_ph"))}" aria-label="${title}" value="${esc(query)}"><kbd aria-hidden="true">Esc</kbd><button type="button" class="palx" data-act="palclose" aria-label="${esc(t("close"))}">${lineIcon("close")}</button></div>
+    <div class="palin">${lineIcon("search")}<input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"${n && sel >= 0 ? ` aria-activedescendant="pal-o-${sel}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(t("pal_ph"))}" aria-label="${title}" value="${esc(query)}"><kbd aria-hidden="true">Esc</kbd><button type="button" class="palx" data-act="palclose" aria-label="${esc(t("close"))}">${lineIcon("close")}</button></div>
     <div class="pallist" id="pal-list" role="listbox" aria-label="${esc(t("pal_results"))}">${list}</div>
     <div class="palnone"${n ? " hidden" : ""}>${esc(none)}</div>
     <div class="palcount" aria-live="polite">${esc(n ? (n === 1 ? t("pal_count_one") : t("pal_count", String(n))) : none)}</div>

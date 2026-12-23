@@ -17,7 +17,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     this._pal = null; // the open search: { q, sel, id (of the chosen entry), back (where the focus was) }
     this.shadowRoot.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "pal-q") this._palSearch(ev.target.value); });
     // a mouse press on the results must not take the focus out of the search field
-    this.shadowRoot.addEventListener("mousedown", (ev) => { if (this._pal && ev.target.closest && ev.target.closest(".palopt, .palgrp, .palfoot")) ev.preventDefault(); });
+    this.shadowRoot.addEventListener("mousedown", (ev) => this._palMouseDown(ev));
   }
 
   connectedCallback() {
@@ -26,11 +26,18 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     // capture phase: before the dialogs of the panel and before Home Assistant's own Ctrl+K on the window
     this._keys = (ev) => this._palKey(ev);
     document.addEventListener("keydown", this._keys, true);
+    this._keyUp = (ev) => this._palKeyUp(ev);
+    document.addEventListener("keyup", this._keyUp, true);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    if (this._keys) { document.removeEventListener("keydown", this._keys, true); this._keys = null; }
+    if (this._keys) {
+      document.removeEventListener("keydown", this._keys, true);
+      document.removeEventListener("keyup", this._keyUp, true);
+      this._keys = this._keyUp = null;
+    }
+    this._eatEnter = false;
     if (this._pal) { this._pal = null; this._sig = ""; }
   }
 
@@ -46,8 +53,22 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     return !ev.composedPath().some((n) => /^(dialog|ha-(more-info-|voice-command-)?dialog|ha-(md|wa|adaptive)-dialog|ha-quick-bar)$/.test(n.localName || ""));
   }
 
+  _palKeyUp(ev) {
+    if (ev.key === "Enter") this._eatEnter = false;
+  }
+
+  _palMouseDown(ev) {
+    const t = ev.target;
+    if (this._pal && t.id !== "pal-q" && t.closest && t.closest(".pal")) ev.preventDefault();
+  }
+
   _palKey(ev) {
     if (ev.isComposing || ev.keyCode === 229) return; // the keys of an input method belong to it
+    if (ev.key === "Enter") {
+      // a held Enter must neither run an entry, nor click the button the focus returns to and open the search again
+      if (ev.repeat && (this._pal || this._eatEnter)) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+      this._eatEnter = !!this._pal;
+    }
     const toggle = (ev.key === "k" || ev.key === "K") && (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey;
     if (!(toggle || this._pal) || !this._onScreen(ev)) return;
     const take = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
@@ -63,7 +84,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       const from = ev.composedPath()[0];
       if (from && from.tagName === "BUTTON") return;
       take();
-      this._palRun(this._palItems()[this._pal.sel]);
+      this._palPick(this._pal.sel);
     } else if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || (ev.key === "Tab" && !ev.ctrlKey && !ev.metaKey && !ev.altKey)) {
       take(); // Tab stays in the dialog: it moves between the groups
       this._pal.sel = paletteMove(this._palGroups || [], this._pal.sel, ev.key, ev.shiftKey);
@@ -111,13 +132,24 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
   }
 
-  // The HTML of the open search. The chosen entry stays chosen while values change and entries come and go.
+  // Runs the entry at this place of the list only if it is still offered now: the list may be older than the states.
+  _palPick(at) {
+    const id = this._palItems()[at]?.id;
+    if (id === undefined || !this._d) return;
+    const entry = this._palEntries(this._d).find((e) => e.id === id);
+    if (entry) this._palRun(entry); else this._palDraw();
+  }
+
+  // The HTML of the open search. The chosen entry stays chosen while values change; if it disappears, nothing is chosen
+  // (never its neighbour: Enter could switch the unit in another way than the one meant).
   _palView() {
     const pal = this._pal;
-    if (!pal || !this._d) return "";
+    if (!this._d) { this._pal = this._palGroups = null; return ""; }
+    if (!pal) return "";
     const groups = (this._palGroups = searchPalette(pal.q, this._palEntries(this._d)));
-    const items = this._palItems(), at = items.findIndex((e) => e.id === pal.id);
-    pal.sel = at >= 0 ? at : Math.max(0, Math.min(pal.sel, items.length - 1));
+    const items = this._palItems();
+    if (pal.id !== undefined) pal.sel = items.findIndex((e) => e.id === pal.id);
+    else if (pal.sel >= 0) pal.sel = Math.max(0, Math.min(pal.sel, items.length - 1));
     pal.id = items[pal.sel]?.id;
     return renderPalette(groups, { t: (k, ...a) => this._t(k, ...a), query: pal.q, sel: pal.sel });
   }
@@ -137,7 +169,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       case "palopen": this._palOpen(); break;
       case "palclose": this._palClose(); break;
       case "palscrim": if (this._pd === el) this._palClose(); break; // beside the dialog; a drag ending there is no close
-      case "palrun": this._palRun(this._palItems()[Number(el.dataset.pal)]); break;
+      case "palrun": this._palPick(Number(el.dataset.pal)); break;
       default: super._click(ev);
     }
   }
@@ -190,9 +222,9 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       else for (const m of [15, 30, 60]) action(`boost-${m}`, this._t("pal_boost", String(m)), this._t("boost_after"), boostWords, "wind", "boostmin", String(m));
     } else if (boost === "stage" && usable(c.fan_stage)) {
       const on = !!this._boost && this._state(c.fan_stage).state === "stage_4";
-      action("boost-stage", this._t(on ? "pal_boost_stop" : "pal_boost_start"), this._t("boost_d_s"), boostWords, "wind", "boost");
+      action(`boost-stage-${on ? "off" : "on"}`, this._t(on ? "pal_boost_stop" : "pal_boost_start"), this._t("boost_d_s"), boostWords, "wind", "boost");
     }
-    if (this._ok(c.fan_intensive)) action("intensive", this._t(this._on(c.fan_intensive) ? "pal_int_off" : "pal_int_on"), "", words("intensive"), "wind", "intensive");
+    if (this._ok(c.fan_intensive)) action(`intensive-${this._on(c.fan_intensive) ? "off" : "on"}`, this._t(this._on(c.fan_intensive) ? "pal_int_off" : "pal_int_on"), "", words("intensive"), "wind", "intensive");
     if (usable(c.operating_mode)) {
       const m = this._modeState(c);
       if (!m.locked) for (const o of m.opts) if (o !== m.cur) action(`mode-${o}`, this._t("pal_mode", this._t(o)), "", words("mode", o), "overview", "mode", o);
