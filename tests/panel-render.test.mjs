@@ -261,7 +261,7 @@ test("the hot water tab appears only with a heat pump, and renders without undef
   assert.ok(html.includes('data-v="warm"') && html.includes("Warmwasser"));
   assert.ok(html.includes("54,2°") && html.includes("389 W") && html.includes("2,5 kW") && html.includes("Messpunkt Mitte"), "main picture: water, power, PV");
   assert.ok(html.includes('data-act="twstep"') && html.includes('data-act="twctl"'));
-  assert.ok(html.includes("Heizt mit PV-Überschuss") && html.includes("geprüft vor 2"), "the decision in plain words, and when it was made");
+  assert.ok(html.includes("Heizt mit PV-Überschuss") && html.includes("Geprüft vor 2"), "the decision in plain words, and when it was made");
   assert.ok(html.includes("switch.freigabe → an"), "planned switching is listed");
 });
 
@@ -343,7 +343,7 @@ test("the hysteresis is shown and editable, the note follows it, and a narrow ba
   const html = await render(panel, () => { panel._tab = "warm"; });
   check(html);
   assert.ok(!html.includes('data-v="number.tw_hlow|1"'), "folded away by default");
-  assert.ok(html.includes('data-act="twhyst"') && html.includes("Schaltabstand: heizt 3 K unter Soll, stoppt 1 K darüber") && html.includes("Ändern") && html.includes('aria-expanded="false"'), "a line says what it is");
+  assert.ok(html.includes('data-act="twhyst"') && html.includes("Heizt 3 K unter Soll, stoppt 1 K darüber") && html.includes("Schaltabstand ändern") && html.includes('aria-expanded="false"'), "a line says what it is");
   panel._click({ composedPath: () => [{ dataset: { act: "twhyst" } }] });
   const open = await render(panel, () => { panel._tab = "warm"; });
   assert.ok(open.includes("Fertig") && open.includes('aria-expanded="true"') && open.includes('data-v="number.tw_hlow|1"') && open.includes('data-v="number.tw_hhigh|-1"'), "steppers for both values once opened");
@@ -469,8 +469,12 @@ test("the main picture shows status, power, today's energy and heating time, and
   const html = await render(panel, () => { panel._tab = "warm"; });
   check(html);
   assert.ok(html.includes('class="twhsvg heat"'), "heating: the flow and the fan are animated");
-  assert.ok(html.includes("Heizt seit") && html.includes("Energie heute") && html.includes("Heizzeit heute"), "tiles");
-  assert.ok(html.includes(">Heizt · PV</span>") && html.includes('class="chip g"'), "state and program chip in the card header");
+  assert.ok(html.includes("Energie heute") && html.includes("Heizzeit heute") && html.includes(">Oberteil</span>"), "value rows");
+  assert.ok(!html.includes("Heizt seit"), "heating, but the start of the run is unknown: no empty row");
+  assert.ok(html.slice(html.indexOf('class="twhead'), html.indexOf('class="twgrid')).includes("<b>Heizt mit PV-Überschuss</b>"), "state and program in the head card");
+  const running = new X.ProxonFwtPanel();
+  running.hass = { ...twHist, callWS: async (m) => (m.type === "history/history_during_period" && m.entity_ids.includes("sensor.tw_power") ? { "sensor.tw_power": twRows([[2, 0], [0.01, 389]]) } : twHist.callWS(m)) };
+  assert.ok((await render(running, () => { running._tab = "warm"; })).includes("Heizt seit"), "a known start is listed");
   const idle = { ...twHist, states: { ...twStates, "sensor.tw_power": { ...twStates["sensor.tw_power"], state: "0" } } };
   const p2 = new X.ProxonFwtPanel();
   p2.hass = idle;
@@ -510,9 +514,9 @@ test("one Operation card: switch, PV status, enables and the last decision; no s
   const html = await render(panel, () => { panel._tab = "warm"; });
   check(html);
   const op = html.slice(html.indexOf('class="twc"')); // the decision sits in the status bar above the grid, the rest in the control card
-  assert.ok(op.includes("Probelauf: Entscheidungen werden nur angezeigt") && op.includes('data-act="twctl"') && op.includes("Automatik") === false, "dry-run switch");
-  assert.ok(op.includes("Normal: an · PV: aus"), "both enables, quietly");
-  assert.ok(op.includes("Heizt mit PV-Überschuss") && op.includes("geprüft vor"), "what was decided, and when");
+  assert.ok(op.includes("Probelauf: zeigt nur an") && op.includes('data-act="twctl"') && op.includes("Automatik") === false, "dry-run switch");
+  assert.ok(op.includes("Freigabe Normal: an") && op.includes("Freigabe PV: aus"), "both enables, quietly");
+  assert.ok(op.includes("Heizt mit PV-Überschuss") && op.includes("Geprüft vor"), "what was decided, and when");
   assert.ok(op.includes("Geplante Schaltungen"), "planned switching is listed when there is one");
   assert.ok(!html.includes('class="twprog"') && !html.includes("Das Programm wählt der Regler"), "the program bar is gone");
   assert.equal((html.match(/<ha-card>/g) || []).length, 3, "main picture, control (scale, targets, hysteresis), history");
@@ -1156,10 +1160,11 @@ test("the room popup curve has a fixed thin stroke that does not scale with the 
 
 test("the card chip names the state, not only the program", async () => {
   const chipFor = async (reason, program, power) => {
-    const q = new X.ProxonFwtPanel();
+    const q = new X.ProxonFwtCard();
+    q.setConfig({ sections: ["hotwater"] });
     q.hass = { ...twHass, states: { ...twStates, "sensor.tw_reason": { ...twStates["sensor.tw_reason"], state: reason }, "sensor.tw_program": { ...twStates["sensor.tw_program"], state: program },
       ...(power ? { "sensor.tw_power": { ...twStates["sensor.tw_power"], state: power } } : {}) } };
-    const html = await render(q, () => { q._tab = "warm"; });
+    const html = await render(q, () => {});
     const m = /<span class="chip ([^"]*)" title="[^"]*">([^<]*)<\/span>/.exec(html);
     return m ? [m[1], m[2]] : null;
   };
@@ -1581,4 +1586,24 @@ test("a room without a target has a disabled slider", async () => {
   const html = await render(panel, () => { panel._tab = "rooms"; });
   assert.match(html, /class="soll" data-room="0"[^>]*disabled/);
   assert.doesNotMatch(html, /class="soll" data-room="1"[^>]*disabled/);
+});
+
+test("hot water: state, releases and day band in one head card; no empty 'since'", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = twHass;
+  const html = await render(panel, () => { panel._tab = "warm"; });
+  const head = html.slice(html.indexOf('class="twhead'), html.indexOf('class="twgrid'));
+  assert.ok(head.includes("Freigabe Normal") && head.includes("Probelauf"));
+  assert.ok(!/Heizt seit<\/[^>]+>\s*<[^>]+>–/.test(html));
+  check(html);
+});
+
+test("hot water: a failed sensor is flagged in the head card, also without a controller decision", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...twHass, states: { ...twStates, "binary_sensor.tw_problem": { ...twStates["binary_sensor.tw_problem"], state: "on" },
+    "sensor.tw_reason": { ...twStates["sensor.tw_reason"], state: "unavailable" } } };
+  const html = await render(panel, () => { panel._tab = "warm"; });
+  const head = html.slice(html.indexOf('class="twhead'), html.indexOf('class="twgrid'));
+  assert.ok(head.includes('class="chip r"') && head.includes("Sensorproblem"));
+  check(html);
 });

@@ -208,19 +208,20 @@ export class TwwpSectionsMethods {
         <text x="58" y="170" text-anchor="middle" font-size="10.5" fill="var(--secondary-text-color)">${this._t("tw_mp")}</text>
         ${marks}
       </g></svg>`;
-    const [ctxt, ctone, ctip] = this._twChipText(t);
-    const chip = bad ? `<span class="chip r" title="${esc(ctip)}">${this._t("tw_problem")}</span>` : ctxt ? `<span class="chip ${ctone}"${ctip ? ` title="${esc(ctip)}"` : ""}>${esc(ctxt)}</span>` : "";
-    const tile = (icon, color, label, value, id) => `<div class="sr${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(icon)}</span><div><small>${label}</small><b>${value}</b></div></div>`;
+    // One row per value; a value with an entity opens its dialog and shows a chevron.
+    const row = (icon, color, label, value, id) => `<div class="twrw${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(icon)}</span><span class="l">${label}</span><b>${value}</b><span class="go">${id ? lineIcon("chevron") : ""}</span></div>`;
     const since = heats && today && today.since != null ? this._twFmtDur(Math.max(0, Date.now() / 1000 - today.since)) : null;
     const hpCol = night ? NIGHT : heats ? (prog === "pv" ? GREEN : AMBER) : "#8a8f98";
-    const tiles = [
-      pw !== null ? tile(night ? "mdi:weather-night" : "mdi:fan", hpCol, this._t(heats ? "tw_since" : "tw_hp"), heats ? (since || "–") : this._t("tw_idle")) : "",
-      pw !== null ? tile("mdi:flash", "#7e57c2", this._t("power"), `${this._fmt(pw, 0)} W`, c.power_entity) : "",
-      pv !== null ? tile(night ? "mdi:weather-night" : "mdi:weather-sunny", night ? NIGHT : AMBER, this._t("tw_pv_power"), `${this._fmt(pv / 1000)} kW`, c.pv_power) : "",
-      today && today.kwh != null ? tile("mdi:counter", GREEN, this._t("tw_today_e"), `${this._fmt(today.kwh)} kWh`, c.energy_entity) : "",
-      today && today.heat != null ? tile("mdi:clock-outline", BLUE, this._t("tw_today_h"), this._twFmtDur(today.heat)) : "",
+    // the heating run is only listed once its start is known
+    const rows = [
+      pw !== null && (!heats || since) ? row(night ? "mdi:weather-night" : "mdi:fan", hpCol, this._t(heats ? "tw_since" : "tw_hp"), heats ? since : this._t("tw_idle")) : "",
+      pw !== null ? row("mdi:flash", "#7e57c2", this._t("power"), `${this._fmt(pw, 0)} W`, c.power_entity) : "",
+      pv !== null ? row(night ? "mdi:weather-night" : "mdi:weather-sunny", night ? NIGHT : AMBER, this._t("tw_pv_power"), `${this._fmt(pv / 1000)} kW`, c.pv_power) : "",
+      today && today.kwh != null ? row("mdi:counter", GREEN, this._t("tw_today_e"), `${this._fmt(today.kwh)} kWh`, c.energy_entity) : "",
+      today && today.heat != null ? row("mdi:clock-outline", BLUE, this._t("tw_today_h"), this._twFmtDur(today.heat)) : "",
+      outer !== null ? row("mdi:thermometer", "#1d9e8f", this._t("tw_outer_short"), `${this._fmt(outer)} °C`, c.outer_temp) : "",
     ].join("");
-    return `<ha-card>${this._header("mdi:water-boiler", this._t("tw_tank"), chip)}<div class="twhero">${svg}<div class="twside"><div class="twmg">${tiles}</div></div></div></ha-card>`;
+    return `<ha-card><div class="h">${this._t("tw_tank")}</div><div class="twhero">${svg}<div class="twside">${rows}</div></div></ha-card>`;
   }
 
   _twStepper(id, label, unit = "°") {
@@ -237,6 +238,15 @@ export class TwwpSectionsMethods {
     return `<div class="twt"><small>${label}</small><div class="twstp">
       ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="${esc(this._t("tw_dec", label))}"`, "round", this._icon("mdi:minus"), down)}
       <b>${v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0) + "°"}</b>
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="${esc(this._t("tw_inc", label))}"`, "round", this._icon("mdi:plus"), down)}</div></div>`;
+  }
+
+  // One target as a row: name, -, the value, + (the panel; the card uses the tiles).
+  _twTargetRow(id, label) {
+    const down = !this._ok(id), v = this._twTarget(id);
+    return `<div class="twrow"><small>${label}</small><div class="twstp">
+      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="${esc(this._t("tw_dec", label))}"`, "round", this._icon("mdi:minus"), down)}
+      <span class="v"><i>${this._t("target")}</i><b>${v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0) + "°"}</b></span>
       ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="${esc(this._t("tw_inc", label))}"`, "round", this._icon("mdi:plus"), down)}</div></div>`;
   }
 
@@ -327,35 +337,41 @@ export class TwwpSectionsMethods {
     return `<div class="twday" role="img" aria-label="${this._t("tw_day")}"><div class="twdb">${bar}<i class="nowm"></i></div><div class="twdt">${ticks}</div><div class="twlg">${legend}</div></div>`;
   }
 
-  // Status bar over the whole width: what the controller decided and why, the program of the last 24 hours below.
-  _twStatusBar(t) {
-    const c = this._twCfg(t), ctl = t.ents.twwp_control, ctlOn = this._on(ctl);
+  // Head card over the whole width: what the controller decided and why, the releases, and the programs of the last 24 hours.
+  _twHead(t) {
+    const c = this._twCfg(t), ctl = t.ents.twwp_control, bad = this._on(t.ents.twwp_sensor_problem);
     const pvs = this._ok(t.ents.twwp_pv_status) ? this._state(t.ents.twwp_pv_status).state : null;
     const rs = this._state(t.ents.twwp_reason), at = (rs && rs.attributes) || {}, st = this._twStatus(t);
-    if (!st) return "";
-    const known = (id) => (id && this._state(id) ? this._t(this._on(id) ? "tw_on" : "tw_off") : null);
-    const meta = [pvs ? this._t(`tw_pv_${pvs}`) : "", at.last_run ? this._t("tw_checked", this._twAge(at.last_run)) : ""].filter(Boolean).join(" · ");
-    const en = known(c.enable_switch) !== null ? `${this._t("tw_en")}: ${this._t("tw_en_val", known(c.enable_switch), known(c.enable_pv_switch) || "–")}` : "";
-    return `<div class="twsb" style="--c:${st[2]}"><div class="twst">${this._icon(st[3])}<div><b>${st[0]}</b><span>${st[1]}</span>
-      ${ctl && !ctlOn ? `<span>${this._t("tw_ctl_off")}</span>` : ""}${meta ? `<small>${meta}</small>` : ""}${en ? `<small>${en}</small>` : ""}</div></div>${this._twDay(t)}</div>`;
+    const [title, detail, col, icon] = st || [this._twChipText(t)[0] || this._t("tab_warm"), "", "#8a8f98", "mdi:water-boiler"];
+    const text = [detail, at.last_run ? `${this._t("tw_checked", this._twAge(at.last_run))}.` : ""].filter(Boolean).join(" ");
+    const chip = (tone, inner, tip = "") => `<span class="chip${tone ? ` ${tone}` : ""}"${tip ? ` title="${esc(tip)}"` : ""}>${inner}</span>`;
+    const release = (id, key) => (id && this._state(id) ? chip("", this._t(key, this._t(this._on(id) ? "tw_on" : "tw_off"))) : "");
+    const chips = [
+      bad ? chip("r", this._t("tw_problem"), this._t("tw_alert_problem")) : "",
+      ctl && !this._on(ctl) ? chip("w", `${this._icon("mdi:information-outline")}${this._t("tw_ctl_off")}`) : "",
+      release(c.enable_switch, "tw_en_normal"),
+      release(c.enable_pv_switch, "tw_en_pv"),
+      pvs === "too_cold" ? chip("w", this._t("tw_pv_too_cold")) : "",
+    ].join("");
+    return `<div class="twhead" style="--c:${col}"><div class="twst">${this._icon(icon)}<div><b>${title}</b>${text ? `<span>${text}</span>` : ""}${chips ? `<div class="twchips">${chips}</div>` : ""}</div></div>${this._twDay(t)}</div>`;
   }
 
   // Control: the switch (controller on or dry run), the scale with the targets and their buttons, the hysteresis.
-  // The decision itself is in the status bar above, the program in the card header of the main picture and in the day strip.
+  // The decision itself and the program are in the head card above.
   _twControl(t) {
     const ctl = t.ents.twwp_control, ctlOn = this._on(ctl);
     const rs = this._state(t.ents.twwp_reason), at = (rs && rs.attributes) || {};
     const pl = t.ents.twwp_planned, plN = this._num(pl), bad = this._on(t.ents.twwp_sensor_problem);
     const sw = pl && this._state(pl) ? Object.entries(this._state(pl).attributes.switches || {}).map(([e, v]) => `${esc(e)} → ${this._t(v === "on" ? "tw_on" : "tw_off")}`).join("<br>") : "";
-    const sw2 = ctl ? `<span class="lb">${this._t(ctlOn ? "tw_auto" : "tw_dry")}</span><ha-switch aria-label="${this._t('tw_reg')}" data-act="twctl" data-v="${esc(ctl)}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch>` : "";
-    const tile = (k, l) => (t.ents[k] ? this._twTile(t.ents[k], this._t(l)) : "");
+    const sw2 = ctl ? `<span class="lb">${this._t("tw_reg_on")}</span><ha-switch aria-label="${this._t('tw_reg')}" data-act="twctl" data-v="${esc(ctl)}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch>` : "";
+    const row = (k, l) => (t.ents[k] ? this._twTargetRow(t.ents[k], this._t(l)) : "");
     const lo = this._twTarget(t.ents.twwp_hyst_low), hi = this._twTarget(t.ents.twwp_hyst_high), open = !!this._twHystOpen, f = (v) => this._fmt(v, v % 1 ? 1 : 0);
     const warn = lo !== null && hi !== null && lo + hi < MIN_BAND;
     const hyst = lo !== null && hi !== null ? `<div class="twhy"><span>${this._t("tw_hyst_gap", f(lo), f(hi))}</span>
-      <button class="vbtn" data-act="twhyst" aria-expanded="${open}">${this._t(open ? "tw_done" : "tw_change")}</button></div>
+      <button class="alink" data-act="twhyst" aria-expanded="${open}">${this._t(open ? "tw_done" : "tw_change")}${open ? "" : lineIcon("chevron")}</button></div>
       ${open ? `<div class="rows">${HYSTS.filter(([k]) => t.ents[k]).map(([k, l]) => this._twStepper(t.ents[k], this._t(l), " K")).join("")}</div>` : ""}` : "";
-    return `<ha-card>${this._header("mdi:cog-outline", this._t("tw_reg"), sw2)}${this._twScale(t)}
-      <div class="twts">${tile("twwp_target_min", "tw_t_min")}${tile("twwp_target_normal", "tw_t_normal")}${tile("twwp_target_pv", "tw_t_pv")}</div>${hyst}
+    return `<ha-card><div class="h">${this._t("tw_reg")}<span class="r">${sw2}</span></div>${this._twScale(t)}
+      <div class="twtargets">${row("twwp_target_min", "tw_t_min")}${row("twwp_target_normal", "tw_t_normal")}${row("twwp_target_pv", "tw_t_pv")}</div>${hyst}
       ${warn ? `<div class="note" style="color:#c98400">${this._t("tw_hyst_warn")}</div>` : ""}
       ${plN !== null && plN > 0 ? `<div class="note" style="margin-top:8px">${this._t("tw_planned")}: ${plN}${sw ? `<br>${sw}` : ""}</div>` : ""}
       ${bad ? `<div class="note" style="color:#db4437">${this._t("tw_problem")}</div>` : ""}
@@ -523,18 +539,18 @@ export class TwwpSectionsMethods {
     }
     const heat = ps && ps.heat != null && ps.heat > 0 ? `<div class="note">${this._t("tw_heat_time", this._twFmtDur(ps.heat))}</div>` : "";
     const rb = (v, l) => `<button class="vbtn ${range === v ? "a" : ""}" data-act="hrange" data-v="${v}">${l}</button>`;
-    const on = this._twRefsOn(), tgt = all || m.k === "water" ? `<button class="vbtn" style="margin-left:auto;${on ? "background:color-mix(in srgb, var(--primary-color) 72%, #000);color:var(--text-primary-color,#fff)" : ""}" data-act="twrefs" aria-pressed="${on}" title="${this._t("tw_refs_tip")}">${this._icon("mdi:target")}${this._t("tw_refs")}</button>` : "";
+    const on = this._twRefsOn(), tgt = all || m.k === "water" ? `<button class="vbtn twrefs ${on ? "a" : ""}" data-act="twrefs" aria-pressed="${on}" title="${this._t("tw_refs_tip")}">${this._icon("mdi:target")}${this._t("tw_refs")}</button>` : "";
     const chip = (k, icon, label) => `<button class="vbtn ${(all ? k === "all" : k === m.k) ? "a" : ""}" data-act="twmetric" data-v="${k}">${this._icon(icon)}${label}</button>`;
     const chips = metrics.length > 1 || tgt ? `<div class="mchips" role="group">${metrics.length > 1 ? chip("all", "mdi:chart-multiple", this._t("tw_all")) + metrics.map((x) => chip(x.k, x.icon, this._t(x.label))).join("") : ""}${tgt}</div>` : "";
     const prev = `<button class="vbtn ${this._hcmp && !all ? "a" : ""}" data-act="twcmp" data-v="${all ? metrics[0].k : ""}" aria-pressed="${!!this._hcmp && !all}">${this._icon("mdi:compare-horizontal")}${this._t("prev_period")}</button>`;
-    return `<ha-card><div class="h">${this._icon("mdi:chart-line")}${this._t("history")}
+    return `<ha-card><div class="h">${this._t("history")}
       <span class="r rng">${prev}<span class="rgrp" role="group">${rb("24h", this._t("hist_24"))}${rb("7d", this._t("hist_7"))}${rb("30d", this._t("hist_30"))}${rb("1y", this._t("hist_365"))}</span></span></div>${chips}${body}${heat}</ha-card>`;
   }
 
   _twTab(d) {
     const many = d.twwp.length > 1;
     return `<div class="stack">${d.twwp.map((t, i) => `${many ? `<h3 class="twname">${t.name}</h3>` : ""}
-      <div class="twc">${this._twStatusBar(t)}<div class="twgrid">
+      <div class="twc">${this._twHead(t)}<div class="twgrid">
         <div class="tw-hero">${this._twHero(t, i)}</div>
         <div class="tw-op">${this._twControl(t)}</div>
         <div class="tw-hist">${this._twHistory(t)}</div></div></div>`).join("")}</div>`;

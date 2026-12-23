@@ -239,7 +239,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     } else if (tab === "history") {
       body = `<div class="stack"><div class="hsurf">${this._sec_history(d)}${this._sec_runtime(d)}${this._sec_energy(d)}${this._sec_ptc(d)}</div></div>`;
     } else {
-      body = `<div class="stack">${this._diagTab(d)}</div>`;
+      body = `<div class="stack dstack">${this._diagTab(d)}</div>`;
     }
     this._paint(`${this._styleTag()}<div class="panel">${head}${body}</div>`);
   }

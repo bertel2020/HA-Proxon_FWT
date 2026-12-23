@@ -517,9 +517,39 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .sdlg .svgs { overscroll-behavior-x: contain; }
 .panel .sdlg .svgs > svg { min-width: 680px; }
 /* History tab: the sections share one surface, separated by lines. */
-.panel .hsurf { background: var(--ha-card-background, var(--card-background-color)); border-radius: 12px; padding: 0 18px; box-shadow: var(--ha-card-box-shadow, none); }
-.panel .hsurf ha-card { background: none; box-shadow: none; border-radius: 0; padding: 16px 0; }
-.panel .hsurf ha-card + ha-card { border-top: 1px solid var(--divider-color); }
+.panel .hsurf { display: flex; flex-direction: column; gap: 12px; }
+/* Hot water, history and diagnostics: the same bordered cards with quiet uppercase titles as the rooms tab. */
+.panel .hsurf ha-card, .panel .twc ha-card, .panel .dstack ha-card { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid var(--divider-color); border-radius: 12px; box-shadow: var(--ha-card-box-shadow, none); padding: 14px; }
+.panel .hsurf .h, .panel .twc .h, .panel .dstack .h { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; border-bottom: 0; padding-bottom: 0; }
+.panel .h .r { text-transform: none; letter-spacing: 0; }
+.panel .mchips { gap: 8px; }
+.panel .mchips .vbtn, .panel .vbtn[data-act="hcmp"], .panel .vbtn[data-act="twcmp"], .panel .dstack .vbtn { border: 1px solid var(--divider-color); border-radius: 99px; background: transparent; color: var(--primary-text-color); padding: 6px 14px; min-height: 36px; }
+.panel .mchips .vbtn.a, .panel .vbtn[data-act="hcmp"].a, .panel .vbtn[data-act="twcmp"].a { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--tp); font-weight: 500; }
+.panel .mchips .twrefs { margin-left: auto; }
+/* Hot water head card: decision, releases and the programs of the last 24 hours. */
+.panel .twhead { display: grid; gap: 14px; margin-bottom: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--divider-color); box-shadow: var(--ha-card-box-shadow, none); background: var(--ha-card-background, var(--card-background-color)); }
+.panel .twst > ha-icon { --mdc-icon-size: 24px; width: 44px; height: 44px; border-radius: 10px; color: color-mix(in srgb, var(--c) 70%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.panel .twchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.panel .twchips .chip { margin: 0; font-size: 12px; font-weight: 500; }
+.panel .twchips .chip:not(.w):not(.r) { background: var(--secondary-background-color); color: var(--primary-text-color); }
+.panel .twrw { display: flex; align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid var(--divider-color); font-size: 14px; }
+.panel .twrw:last-child { border-bottom: 1px solid var(--divider-color); }
+.panel .twrw .ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; --mdc-icon-size: 18px; color: color-mix(in srgb, var(--kc) 75%, var(--primary-text-color)); background: color-mix(in srgb, var(--kc) 15%, transparent); }
+.panel .twrw .l { flex: 1; min-width: 0; }
+.panel .twrw b { font-size: 18px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.panel .twrw .go { width: 16px; flex: none; display: flex; color: var(--secondary-text-color); } .panel .twrw .go .li { width: 16px; height: 16px; }
+.panel .twtargets { border-top: 1px solid var(--divider-color); }
+.panel .twrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--divider-color); }
+.panel .twrow small { font-size: 14px; min-width: 0; }
+.panel .twrow .v { min-width: 48px; text-align: center; line-height: 1.15; } .panel .twrow .v i { display: block; font-style: normal; font-size: 12px; color: var(--secondary-text-color); } .panel .twrow .v b { display: block; min-width: 0; font-size: 17px; }
+.panel .tw-op .twstp .round { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; }
+.panel .twhy { border-top: 0; margin-top: 4px; flex-wrap: wrap; }
+.panel .twhy .alink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 13px; font-weight: 500; } .panel .twhy .alink .li { width: 14px; height: 14px; }
+@media (max-width: 640px) {
+  .panel .mchips .vbtn, .panel .vbtn[data-act="hcmp"], .panel .vbtn[data-act="twcmp"], .panel .dstack .vbtn, .panel .rgrp .vbtn { min-height: 44px; }
+  .panel .h .r.rng .vbtn[data-act="twcmp"] { justify-self: start; }
+  .panel [data-act="ser"], .panel [data-act="hsts"] { min-height: 44px; }
+}
 .panel .rsheet { background: var(--card-background-color); }
 .rsheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--divider-color); margin: 0 auto 12px; position: relative; }
 .rsheet .grab::after { content: ""; position: absolute; inset: -14px -40px -10px; } /* larger touch target for the swipe-down handle */
@@ -572,9 +602,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .banner .bgo ha-icon { --mdc-icon-size: 16px; }
 .twhero { display: flex; gap: 28px; align-items: center; justify-content: space-around; flex-wrap: wrap; }
 .twhsvg { width: min(100%, 330px); height: auto; flex: none; }
-.twside { flex: 1; min-width: 240px; max-width: 560px; }
-.twmg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 10px; }
-.twmg .sr { gap: 10px; padding: 12px; } /* "5 h 58 min" and "Energie heute" must fit without clipping */
+.twside { flex: 1; min-width: 220px; max-width: 560px; }
 .twm { background: var(--secondary-background-color); border-radius: 10px; padding: 12px 14px; min-width: 0; }
 .twm small { display: block; font-size: 13px; color: var(--secondary-text-color); margin-bottom: 2px; }
 .twm b { font-size: 22px; font-weight: 500; }
@@ -617,8 +645,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .twc { container-type: inline-size; }
 
 .twgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
-/* status bar over the full width: the decision on the left, the 24 h program strip below it */
-.twsb { border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; background: color-mix(in srgb, var(--c) 13%, var(--card-background-color)); display: grid; gap: 14px; }
+/* 24 h program strip */
 .twday { min-width: 0; }
 .twdb { position: relative; height: 22px; border-radius: 11px; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
 .twdb i { position: absolute; top: 0; bottom: 0; opacity: .85; }
@@ -636,7 +663,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .twgrid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .tw-hero { grid-column: 1; grid-row: 1; } .tw-op { grid-column: 2; grid-row: 1; } /* top aligned, not stretched: no empty space inside a card */
   .tw-hist { grid-column: 1 / -1; grid-row: 2; } /* the history uses the full width */
-  .twsb { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 24px; }
+  .panel .twhead { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 24px; }
 }
 /* dashboard card: compact hot water section */
 .twcard { container-type: inline-size; }
