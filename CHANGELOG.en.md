@@ -16,8 +16,9 @@
 
 **Fixed**
 - **Contrast (panel and card):** Coloured text is easier to read in light and dark (partly 2.25:1 before). Rings, icons and tinted areas keep their colours.
-- **Safer controls (panel and card):** Clicks and drags no longer hit the wrong target when the view changes meanwhile.
+- **Safer controls (panel and card):** Several cases fixed in which clicks or drags hit the wrong target or did nothing.
   - **Click during an update:** If a button changes between press and release (e.g. because the room list re-sorts), the click is dropped. Before, it could change another room's target.
+  - **"Deviation" room filter:** While you set a target the rooms stay in place; they are sorted anew shortly after the last input and its write. Before, a second tap at the same spot could set another room.
   - **Ring in the room dialog:** Closing the dialog with Esc while dragging ends the drag. Before, the next mouse movement could write the highest target.
   - **Boost ventilation without a timer:** "Start" now starts it even if the fan stage was changed by other means after an earlier boost. Before, it set the stage from back then instead.
   - **While a write is running:** room cards and other parts that write nothing stay usable; further targets are written afterwards.

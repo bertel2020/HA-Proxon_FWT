@@ -16,8 +16,9 @@
 
 **Behoben**
 - **Kontrast (Panel und Karte):** Farbige Schrift ist in Hell und Dunkel besser lesbar (vorher teils 2,25:1). Ringe, Icons und getönte Flächen behalten ihre Farben.
-- **Sichere Bedienung (Panel und Karte):** Klicks und Ziehen treffen nicht mehr das falsche Ziel, wenn sich die Ansicht dabei ändert.
+- **Sichere Bedienung (Panel und Karte):** Mehrere Fälle behoben, in denen Klicks oder Ziehen das falsche Ziel trafen oder nichts bewirkten.
   - **Klick während einer Aktualisierung:** Ändert sich eine Schaltfläche zwischen Drücken und Loslassen (z. B. weil sich die Raumliste neu sortiert), wird der Klick verworfen. Bisher konnte er den Sollwert eines anderen Raums ändern.
+  - **Raumfilter „Abweichung“:** Beim Verstellen des Sollwerts bleiben die Räume an ihrem Platz und werden erst kurz nach der letzten Eingabe und dem Schreiben neu sortiert. Bisher konnte ein zweites Tippen an derselben Stelle einen anderen Raum verstellen.
   - **Ring im Raum-Dialog:** Wird der Dialog beim Ziehen mit Esc geschlossen, endet das Ziehen. Bisher konnte die nächste Mausbewegung den höchsten Sollwert schreiben.
   - **Stoßlüften ohne Timer:** „Starten“ startet auch dann, wenn die Lüfterstufe nach einem früheren Stoßlüften anders geändert wurde. Bisher stellte es stattdessen die damalige Stufe ein.
   - **Während eines Schreibvorgangs:** Raumkarten und andere Elemente, die nichts schreiben, bleiben bedienbar; weitere Sollwerte werden danach geschrieben.

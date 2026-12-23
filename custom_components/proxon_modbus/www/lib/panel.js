@@ -1,4 +1,4 @@
-import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
+import { BLUE, CORAL, AMBER, GREEN, ROOM_HOLD_MS, esc, ink } from "./constants.js";
 import { ProxonFwtBase, mixin } from "./compose.js";
 import { PanelOverviewMethods } from "./panel-overview.js";
 import { SettingsMethods } from "./settings.js";
@@ -34,6 +34,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (this._hold) { this._releaseRooms(); this._sig = ""; }
     if (this._keys) {
       document.removeEventListener("keydown", this._keys, true);
       document.removeEventListener("keyup", this._keyUp, true);
@@ -385,6 +386,25 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     }).join("");
   }
 
+  // A new target changes the deviation at once: without this, the card would leave the filter or move under the finger,
+  // and the next tap at the same place would set another room. Starts with the first input and ends ROOM_HOLD_MS after
+  // the last one or its write, whichever is later.
+  _holdRooms(start) {
+    if (start && !this._hold && this._shownRooms) this._hold = this._shownRooms;
+    if (!this._hold) return;
+    clearTimeout(this._holdTimer);
+    this._holdTimer = setTimeout(() => {
+      if (Object.keys(this._pend || {}).length) return; // the end of the write starts the time again
+      this._releaseRooms();
+      this._sig = ""; this._update();
+    }, ROOM_HOLD_MS);
+  }
+
+  _releaseRooms() {
+    clearTimeout(this._holdTimer);
+    this._hold = null;
+  }
+
   _sec_rooms(d) {
     if (!d.rooms.length) return `<ha-card>${this._header("mdi:home-outline", this._t("rooms"))}<div class="note">${this._t("no_rooms")}</div></ha-card>`;
     this._ropen = this._ropen || new Set();
@@ -409,6 +429,10 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       ${arf === null ? "" : sum("mdi:water-percent", "var(--primary-color)", this._t("rs_rf"), Math.round(arf), " %", rfv.length > 1 ? this._t("rs_range", Math.round(Math.min(...rfv)), Math.round(Math.max(...rfv))) : "")}</div>`;
     let rows = all.filter(([, i]) => tests[filter](i));
     if (filter === "dev") rows = rows.sort((a, b) => Math.abs(b[1].dev) - Math.abs(a[1].dev));
+    const key = `${view}|${filter}`;
+    if (this._hold && this._hold.key !== key) this._releaseRooms(); // chosen anew
+    if (this._hold) rows = this._hold.ids.map((id) => all.find(([, i]) => i.r.climate === id)).filter(Boolean);
+    this._shownRooms = { key, ids: rows.map(([, i]) => i.r.climate) };
     const seg = [["cards", "mdi:view-grid-outline"], ["cmp", "mdi:chart-bar"], ["list", "mdi:format-list-bulleted"]]
       .map(([k, ic]) => `<button class="${k === view ? "a" : ""}" data-act="rview" data-v="${k}" aria-pressed="${k === view}">${this._icon(ic)}<span class="rl">${this._t(`rv_${k}`)}</span></button>`).join("");
     const chips = Object.keys(tests)
@@ -449,6 +473,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const d = this._d;
     const hasTw = !!(d && d.twwp && d.twwp.length);
     const tab = ["overview", "rooms", "history", "diag", "settings"].concat(hasTw ? ["warm"] : []).includes(this._tab) ? this._tab : "overview";
+    if (tab !== "rooms") { this._releaseRooms(); this._shownRooms = null; }
     const head = this._head(d, tab, hasTw);
     let body;
     if (!d) {

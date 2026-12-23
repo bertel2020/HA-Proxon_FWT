@@ -83,6 +83,7 @@ export const CHART_H = 300; // total height of every line chart (single curve gr
 export const SETTINGS_TTL = 60000;
 export const UI_ACTS = new Set(["more", "ctab", "hcmp", "ser", "hsts", "hrange", "metric", "twmetric", "twcmp", "twhyst", "twrefs", "dismiss", "undismiss", "kpi", "tab", "rview", "rfilter", "rtoggle", "rclose", "noop", "rstep", "twstep", "up", "down", "view", "room", "menu", "palopen", "palclose", "palscrim", "palrun", "settings", "setback", "integration", "schema", "schemaclose"]);
 export const WRITE_ERROR_SHOWN_MS = 3600000;
+export const ROOM_HOLD_MS = 1500; // the room list stays put this long after the last tap on a target and its write
 export const DISMISS_GRACE_MS = 1800000;
 // A status colour as text colour: enough contrast on light and dark backgrounds.
 export const ink = (c) => `color-mix(in srgb, ${c} 55%, var(--primary-text-color))`;

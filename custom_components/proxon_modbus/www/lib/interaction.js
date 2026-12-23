@@ -38,16 +38,20 @@ export class InteractionMethods {
     const a = (this._state(id) || {}).attributes || {};
     const pend = (this._pend = this._pend || {}), e = pend[id] || {};
     const t = Math.min(a.max_temp ?? 30, Math.max(a.min_temp ?? 18, value));
+    this._holdRooms(true); // also at the end of the range, where nothing changes: the taps go on
     if (e.t === t) return;
     clearTimeout(e.timer);
     const fire = () => {
       if (this._wbusy) { pend[id].timer = setTimeout(fire, 200); return; }
       this._write(() => this._hass.callService("climate", "set_temperature", { entity_id: id, temperature: t }))
-        .finally(() => { if (pend[id] && pend[id].t === t) delete pend[id]; this._sig = ""; this._update(); });
+        .finally(() => { if (pend[id] && pend[id].t === t) delete pend[id]; this._holdRooms(false); this._sig = ""; this._update(); });
     };
     pend[id] = { t, timer: setTimeout(fire, 500) };
     this._sig = ""; this._update();
   }
+
+  // Keeps the shown rooms in place while a target is being set (the side panel, whose list can be filtered and sorted by it).
+  _holdRooms() {}
 
   // Dragging the knob of a room ring: angle around the ring centre (270 degrees from bottom left, clockwise) -> the room's range.
   _dragRing(ev) {

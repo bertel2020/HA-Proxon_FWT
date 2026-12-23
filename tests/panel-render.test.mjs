@@ -2213,3 +2213,94 @@ test("palette: a redraw that closes the search does not throw", async () => {
   assert.doesNotThrow(() => panel._palDraw());
   assert.equal(panel._pal, null);
 });
+
+// ---- the room list stays put while a target is being set --------------------------
+
+const devHass = (over = {}) => {
+  const st = { ...states };
+  // two rooms 1.0 above their target of 21, the third 1.5: order 2, 0, 1
+  for (const [n, cur] of [[0, 22], [1, 22], [2, 22.5]]) st[`climate.room${n}`] = { state: "heat", attributes: { current_temperature: cur, temperature: 21, min_temp: 18, max_temp: 26, target_temp_step: 1 } };
+  const h = { ...hass, states: st, written: [], ...over };
+  h.callService = over.callService || (async (d, s, x) => { h.written.push([x.entity_id, x.temperature]); st[x.entity_id] = { ...st[x.entity_id], attributes: { ...st[x.entity_id].attributes, temperature: x.temperature } }; });
+  return h;
+};
+const roomsShown = (panel) => [...new Set([...panel.shadowRoot.innerHTML.replace(/<div class="rdlg"[\s\S]*/, "").matchAll(/data-act="rtoggle" data-v="(\d+)"/g)].map((m) => m[1]))].join("");
+const devPanel = async (h, view = "cards") => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = h;
+  await render(panel, () => { panel._tab = "rooms"; panel._rview = view; panel._rfilter = "dev"; });
+  assert.equal(roomsShown(panel), "201");
+  return panel;
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// a tap on the "+" of the card at this place, whatever room it belongs to now
+const tapPlus = (panel, place) => {
+  const v = [...panel.shadowRoot.innerHTML.matchAll(/data-act="rstep" data-v="(\d+\|1)"/g)][place][1];
+  const el = node({ act: "rstep", v });
+  down(panel, el);
+  clicked(panel, el, 1);
+};
+
+test("a double tap at one place sets one room, although the first tap takes it out of the filter; afterwards the list is sorted anew", async () => {
+  const h = devHass(), panel = await devPanel(h);
+  tapPlus(panel, 1);
+  assert.equal(roomsShown(panel), "201", "the card stays where it is");
+  assert.equal(panel._roomInfo(panel._d.rooms[0]).dev, 0, "its value and state are up to date");
+  await wait(300);
+  tapPlus(panel, 1);
+  assert.deepEqual(Object.keys(panel._pend), ["climate.room0"]);
+  await wait(700);
+  assert.deepEqual(h.written, [["climate.room0", 23]]);
+  assert.equal(roomsShown(panel), "201", "still held shortly after the write");
+  tapPlus(panel, 1); // 24: the hold starts over
+  await wait(1200);
+  assert.equal(roomsShown(panel), "201");
+  await wait(1500);
+  assert.deepEqual(h.written, [["climate.room0", 23], ["climate.room0", 24]]);
+  assert.equal(roomsShown(panel), "021", "sorted by the new deviation");
+});
+
+test("the room list is held for the slider, the keys and the dialog, in every view, and as long as a write runs", async () => {
+  let finish;
+  const h = devHass({ callService: () => new Promise((r) => { finish = r; }) });
+  const ways = {
+    slider: (p) => p._slideChange({ value: "22", dataset: { room: "0" }, classList: { contains: (c) => c === "soll" }, getAttribute: () => "21" }),
+    keys: (p) => fire(p, "keydown", { key: "ArrowUp", preventDefault() {}, target: { closest: (q) => (q === ".knob" ? { dataset: { ring: "0" } } : null), getAttribute: () => null } }),
+    dialog: (p) => { click(p, "rtoggle", "0"); click(p, "rstep", "0|1"); click(p, "rclose"); },
+  };
+  const panels = [];
+  for (const [name, set] of Object.entries(ways)) for (const view of ["cards", "cmp", "list"]) {
+    const panel = await devPanel(h, view);
+    set(panel);
+    assert.equal(roomsShown(panel), "201", `${name} ${view}`);
+    panels.push(panel);
+  }
+  await wait(2300);
+  for (const panel of panels) { assert.ok(panel._wbusy); assert.equal(roomsShown(panel), "201", "the write is still running"); panel.disconnectedCallback(); }
+  finish();
+});
+
+test("another filter, view or tab sorts at once; the hold ends with the panel", async () => {
+  const h = devHass({ callService: async () => {} });
+  for (const go of [(p) => { click(p, "rfilter", "all"); click(p, "rfilter", "dev"); }, (p) => click(p, "rview", "list"), (p) => { click(p, "tab", "diag"); click(p, "tab", "rooms"); }]) {
+    const panel = await devPanel(h);
+    click(panel, "rstep", "0|1");
+    assert.equal(roomsShown(panel), "201");
+    go(panel);
+    assert.equal(roomsShown(panel), "21");
+    clearTimeout(panel._pend["climate.room0"].timer);
+  }
+  const panel = await devPanel(h);
+  click(panel, "rstep", "0|1");
+  clearTimeout(panel._pend["climate.room0"].timer);
+  let drawn = 0;
+  panel.disconnectedCallback();
+  panel._update = () => { drawn++; };
+  await wait(1800);
+  assert.equal(drawn, 0, "no timer is left");
+  delete panel._update;
+  click(panel, "rstep", "1|1"); // attached again without a redraw: the next input is protected too
+  assert.equal(panel._hold?.ids.length, 3);
+  clearTimeout(panel._pend["climate.room1"].timer);
+  panel.disconnectedCallback();
+});
