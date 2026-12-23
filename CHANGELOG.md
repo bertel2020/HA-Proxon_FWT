@@ -2,7 +2,7 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
-## Unveröffentlicht
+## 2.7.0 – 2026-12-23
 
 **Geändert**
 - **Oberfläche neu:** Das Seitenpanel „Proxon FWT“ hat einen neuen Aufbau und eine neue Bedienung. Die Dashboard-Karte behält ihren Aufbau.

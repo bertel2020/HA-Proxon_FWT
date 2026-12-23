@@ -2,7 +2,7 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
-## Unreleased
+## 2.7.0 – 2026-12-23
 
 **Changed**
 - **New interface:** The "Proxon FWT" side panel has a new layout and new controls. The dashboard card keeps its layout.
