@@ -45,6 +45,50 @@ export class InteractionMethods {
     this._setTgt(id, Math.round((lo + (a / 270) * (hi - lo)) / step) * step);
   }
 
+  _isSlider(el) {
+    return !!(el && el.classList && el.classList.contains("soll"));
+  }
+
+  // While the finger is on a slider the page is not redrawn (rows could move under it).
+  _slideStart(el) {
+    clearTimeout(this._slideTimer);
+    this._slide = el;
+    this._slideDead = null;
+  }
+
+  _slideRelease() {
+    clearTimeout(this._slideTimer);
+    if (!this._slide) return;
+    this._slide = null;
+    this._sig = ""; this._update();
+  }
+
+  // The gesture became a scroll: the thumb goes back and a late "change" is not written.
+  _slideCancel() {
+    const el = this._slide;
+    if (!el) return;
+    el.value = el.getAttribute("value");
+    this._slideDead = el;
+    setTimeout(() => { if (this._slideDead === el) this._slideDead = null; }, 300);
+    this._slideRelease();
+  }
+
+  // Shows the value under the finger next to the steps.
+  _slideInput(el) {
+    if (this._slideDead === el) { el.value = el.getAttribute("value"); return; }
+    const card = el.closest(".rc"), out = card && card.querySelector(".stp .t b"), v = Number(el.value);
+    if (out) out.textContent = `${this._fmt(v, v % 1 ? 1 : 0)}°`;
+  }
+
+  _slideChange(el) {
+    if (this._slideDead === el) { el.value = el.getAttribute("value"); return; }
+    clearTimeout(this._slideTimer);
+    this._slide = null;
+    const r = this._d && this._d.rooms[Number(el.dataset.room)];
+    if (r && this._ok(r.climate)) this._setTgt(r.climate, Number(el.value));
+    this._sig = ""; this._update();
+  }
+
   // Runs service calls one after another; while they run, controls are locked and a failure is shown as a toast.
   async _write(fn) {
     if (this._wbusy) return;
@@ -65,6 +109,8 @@ export class InteractionMethods {
   _click(ev) {
     const el = ev.composedPath().find((n) => n.dataset && n.dataset.act);
     if (!el || !this._d || el.disabled) return;
+    // a slider drag that ended beside the slider is no click on the card
+    if (el.classList && el.classList.contains("rc") && this._isSlider(this._pd)) return;
     const act = el.dataset.act, v = el.dataset.v, c = this._d.central, h = this._hass;
     if (this._wbusy && !UI_ACTS.has(act)) return;
     const call = (domain, service, data) => this._write(() => h.callService(domain, service, data));

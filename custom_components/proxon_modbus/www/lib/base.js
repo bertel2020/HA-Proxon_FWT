@@ -22,6 +22,7 @@ export class ProxonFwtBase extends HTMLElement {
     this._boost = ProxonFwtBase._loadBoost(); // stage boost: the card and the panel share it
     this.shadowRoot.addEventListener("pointerdown", (ev) => {
       this._pd = ev.composedPath()[0];
+      if (this._isSlider(this._pd)) { if (!this._pd.disabled) this._slideStart(this._pd); return; }
       const knob = this._pd.closest && this._pd.closest(".knob");
       if (knob && this._d) {
         this._drag = { el: knob, n: Number(knob.dataset.ring) };
@@ -44,6 +45,11 @@ export class ProxonFwtBase extends HTMLElement {
     });
     for (const t of ["pointerup", "pointercancel"]) this.shadowRoot.addEventListener(t, (ev) => {
       this._drag = null;
+      if (this._slide) {
+        // cancel: the browser took the gesture over to scroll; up: "change" still follows, so release a moment later
+        if (t === "pointercancel") this._slideCancel();
+        else this._slideTimer = setTimeout(() => this._slideRelease(), 50);
+      }
       const sd = this._sheetDrag;
       if (!sd || ev.pointerId !== sd.id) return;
       this._sheetDrag = null;
@@ -56,6 +62,9 @@ export class ProxonFwtBase extends HTMLElement {
       } else sd.el.style.transform = "";
     });
     this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
+    // Target slider of the room cards.
+    this.shadowRoot.addEventListener("input", (ev) => { if (this._isSlider(ev.target)) this._slideInput(ev.target); });
+    this.shadowRoot.addEventListener("change", (ev) => { if (this._isSlider(ev.target)) this._slideChange(ev.target); });
     this.shadowRoot.addEventListener("keydown", (ev) => {
       const sheet = ev.key === "Tab" && this.shadowRoot.querySelector(".rsheet");
       if (sheet) { // an open dialog keeps the focus inside: Tab from the last control goes to the first, Shift+Tab the other way
@@ -127,6 +136,8 @@ export class ProxonFwtBase extends HTMLElement {
   disconnectedCallback() {
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (this._drawTimer) { clearTimeout(this._drawTimer); this._drawTimer = null; }
+    this._slide = null;
+    clearTimeout(this._slideTimer);
     if (this._esc && typeof document !== "undefined") { document.removeEventListener("keydown", this._esc); this._esc = null; }
   }
 
@@ -223,7 +234,7 @@ export class ProxonFwtBase extends HTMLElement {
       const s = h.states[i];
       return s ? `${s.state}|${s.attributes.temperature}|${s.attributes.current_temperature}|${s.attributes.preferred_stage}|${s.attributes.last_restore}|${s.attributes.until}|${s.attributes.last_run}` : "-";
     }).join(",") + `|${this._view}|${this._room}|${h.language}|${this._flip()}|${this._hver || 0}|${this._histRange || "24h"}|${this._hcmp ? 1 : 0}|${this._metric || ""}|${this._twMetric || ""}|${this._twHystOpen ? 1 : 0}|${this._twRefs === false ? 0 : 1}|${this._tab || ""}|${this._rview || ""}|${this._rfilter || ""}|${[...(this._ropen || [])].join("+")}|${this._boost ? 1 : 0}|${this._wb || 0}|${this._settingsStamp || 0}|${Object.keys(this._dismissed || {}).join("+")}|${this._uiSig()}`;
-    if (sig === this._sig) return;
+    if (sig === this._sig || this._slide) return; // no redraw under a dragged slider, it is made up for on release
     this._sig = sig;
     this._lastDraw = Date.now();
     const keep = this._keepUi();

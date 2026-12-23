@@ -258,8 +258,6 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .pseg { display: flex; gap: 3px; margin-top: 8px; } .pseg i { flex: 1; height: 8px; border-radius: 2px; background: var(--secondary-background-color); } .pseg i.on { background: #D85A30; }
 .pbar i { display: block; height: 100%; border-radius: 4px; }
 .msep { border-top: 1px solid var(--divider-color); padding-top: 8px; margin-top: 4px; }
-.rtop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-.rtop .grow { flex: 1; } .rtop .h { border-bottom: 0; padding-bottom: 0; }
 @media (max-width: 360px) { .rseg button span.rl { display: none; } .rseg button { padding: 6px 10px; } }
 .rseg { display: inline-flex; background: var(--secondary-background-color); border-radius: 10px; padding: 3px; gap: 2px; border: 1px solid var(--pbd); }
 .rseg button { font: inherit; font-size: 14px; border: 0; background: none; color: var(--secondary-text-color); padding: 6px 12px; border-radius: 8px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
@@ -278,10 +276,6 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .rs b { font-size: 19px; font-weight: 500; } .rs b span { font-size: 13px; font-weight: 400; color: var(--secondary-text-color); }
 /* Fixed tracks: a card keeps its size whatever the filter leaves (one card does not stretch), and every row is as tall as the tallest card. */
 .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
-@container (max-width: 290px) { .rc .chev { display: none; } }
-.rc { border-radius: 18px; padding: 14px; background: var(--secondary-background-color); border: 1px solid var(--pbd); min-width: 0; container-type: inline-size; }
-@container (min-width: 280px) { .rc .rb { flex-direction: row; flex-wrap: wrap; justify-content: space-around; } }
-.rc:hover { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); }
 .rh { display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; }
 .rh .ri { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--card-background-color); color: var(--secondary-text-color); --mdc-icon-size: 18px; }
 .rh b { font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -292,8 +286,6 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .rsheet { width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overscroll-behavior: contain; overflow: auto; background: var(--card-background-color); border-radius: 22px; padding: 12px 20px 20px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); cursor: default; }
 .rsheet .rh { cursor: default; }
 .rsheet .x { margin-left: 8px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--pbd); background: var(--secondary-background-color); color: var(--primary-text-color); display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
-.rb { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
-.rc.open .rb { flex-direction: row; justify-content: space-around; flex-wrap: wrap; }
 .ring { position: relative; width: 140px; aspect-ratio: 150 / 128; flex: none; }
 .ring .knob { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; touch-action: none; cursor: grab; }
 .ring .knob:active { cursor: grabbing; }
@@ -304,7 +296,6 @@ svg .sh { font-size: 14px; font-weight: 500; }
 .lk:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 8px; }
 .ring .c b { display: block; font-size: 28px; font-weight: 500; line-height: 1.1; }
 .ring .c small { display: block; color: var(--secondary-text-color); font-size: 13px; }
-.rctl { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .stp { display: flex; align-items: center; gap: 6px; justify-content: center; }
 .stp .t { min-width: 70px; text-align: center; } .stp .t small { display: block; color: var(--secondary-text-color); font-size: 12px; } .stp .t b { font-size: 18px; font-weight: 500; }
 .mp { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -340,8 +331,6 @@ svg .sh { font-size: 14px; font-weight: 500; }
   .rdlg { place-items: end center; padding: 0; } .rsheet { width: 100%; max-height: 90vh; max-height: 90dvh; border-radius: 22px 22px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   .ring { width: 118px; } .ring .c b { font-size: 24px; }
   .crow, .cscale { grid-template-columns: 112px minmax(0, 1fr) 62px; gap: 8px; } .crow .v small { display: none; }
-  .rsum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rs > div { min-width: 0; } .rs small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rs { padding: 10px 12px; border-left: 3px solid var(--c); } .rs .ic { display: none; }
   .ins { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: start; }
   .ins > ha-icon { grid-column: 1; grid-row: 1; margin-top: 2px; } .ins .it { grid-column: 2; grid-row: 1; } .ins .x { grid-column: 3; grid-row: 1; margin-top: -4px; }
   .ins .vbtn { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
@@ -366,25 +355,76 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .panel .tabbtn { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; font-size: 12px; padding: 8px 2px 6px; border-bottom: 0; border-top: 2px solid transparent; position: relative; }
   .panel .tabbtn.a { border-top-color: var(--primary-color); }
   .panel .badge { position: absolute; top: 2px; left: 55%; }
-  /* Rooms header: summary and filters become one swipeable row each, so the first room shows without scrolling. */
-  .rsum, .rfil { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
-  .rsum::-webkit-scrollbar, .rfil::-webkit-scrollbar { display: none; }
-  .rsum { gap: 8px; } .rs { flex: none; padding: 6px 12px; gap: 8px; } .rs b { font-size: 16px; }
-  .fchip { flex: none; }
-  .rtop { margin-bottom: 8px; }
 }
 :host([narrow]) .menu { display: inline-flex; }
 /* Panel only (the dashboard card has no .panel wrapper): flat surfaces with quiet section titles instead of framed cards with framed tiles inside. */
 .panel ha-card { border: 0; border-radius: 12px; padding: 14px 18px 16px; }
 .panel .h { font-size: 14px; color: var(--secondary-text-color); padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--divider-color); }
 .panel .h > ha-icon { color: var(--secondary-text-color); }
-.panel .rc { cursor: pointer; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--rcc, var(--pbd)) 38%, transparent); box-shadow: 0 1px 3px rgba(0, 0, 0, .08), inset 0 3px 0 var(--rcc, transparent);
-  background: color-mix(in srgb, var(--rcc, transparent) 6%, var(--secondary-background-color)); transition: box-shadow .15s, border-color .15s, transform .15s; }
-.panel .rc:hover { border-color: var(--rcc); box-shadow: 0 4px 12px rgba(0, 0, 0, .14), inset 0 3px 0 var(--rcc); transform: translateY(-1px); }
 .panel .k, .panel .rs, .panel .dt, .panel .lcard { border: 0; box-shadow: none; border-radius: 12px; background: var(--secondary-background-color); }
 .panel .dt { padding: 14px; }
 .panel .rseg, .panel .seg.cmp { border: 0; }
 .panel .ins { border-left-width: 3px; border-radius: 10px; }
+/* Rooms tab: white tiles, one bar with filters and views, calm room cards with a target slider. */
+.panel .rsum .rs { position: relative; display: block; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--divider-color); box-shadow: var(--ha-card-box-shadow, none);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 6%, var(--ha-card-background, var(--card-background-color))), var(--ha-card-background, var(--card-background-color)) 65%); }
+.panel .rsum { margin-bottom: 12px; }
+.panel .rs small { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding-right: 38px; }
+.panel .rs .ic { position: absolute; top: 12px; right: 14px; width: 30px; height: 30px; border-radius: 9px; --mdc-icon-size: 18px; color: color-mix(in srgb, var(--c) 75%, var(--primary-text-color)); }
+.panel .rs b { display: block; font-size: 24px; margin: 4px 0; }
+.panel .rs .sub { display: block; font-size: 13px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+.panel .rs.hi b { color: color-mix(in srgb, #c98400 60%, var(--primary-text-color)); }
+.panel .rbar, .panel .rc, .panel .rcmp { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid var(--divider-color); border-radius: 12px; box-shadow: var(--ha-card-box-shadow, none); }
+.panel .rbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; }
+.panel .rbar .rfil { flex: 1; min-width: 0; margin: 0; }
+.panel .rbar .fchip { min-height: 36px; }
+.panel .fchip .n { color: var(--secondary-text-color); }
+.panel .rgrid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.panel .rc { display: flex; flex-direction: column; gap: 4px; padding: 14px; min-width: 0; cursor: pointer; }
+.panel .rc:hover { border-color: color-mix(in srgb, var(--primary-color) 45%, var(--divider-color)); }
+.panel .rc .rh .ri { background: var(--secondary-background-color); }
+.panel .rc .rh b { min-width: 0; }
+.panel .rmid { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.panel .rnow { display: inline-flex; align-items: baseline; gap: 3px; min-height: 44px; white-space: nowrap; }
+.panel .rnow b { font-size: 34px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.panel .rnow small { font-size: 15px; color: var(--secondary-text-color); }
+.panel .rc .stp .round { width: 44px; height: 44px; border-radius: 10px; }
+.panel .rc .stp .t { min-width: 40px; }
+.panel .soll { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; padding: 0; background: none; cursor: pointer; touch-action: pan-y;
+  --p: calc(10px + var(--f, 0) * (100% - 20px)); --track: linear-gradient(to right, var(--c) var(--p), color-mix(in srgb, var(--primary-text-color) 10%, transparent) var(--p)); }
+.panel .soll::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track); }
+.panel .soll::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; border: 3px solid var(--primary-text-color); background: var(--card-background-color); }
+.panel .soll::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+.panel .soll::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--primary-text-color); background: var(--card-background-color); }
+.panel .soll:disabled { opacity: .45; cursor: default; }
+.panel .soll:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 8px; }
+.panel .rc .mp { justify-content: flex-start; }
+.panel .rc .mp .chip { font-size: 13px; padding: 3px 10px; gap: 5px; }
+.panel .rc .mp .chip ha-icon { --mdc-icon-size: 15px; }
+.panel .rc .mp .chip:not(.w):not(.r) { background-color: var(--secondary-background-color); color: var(--primary-text-color); }
+.panel .rcmp { padding: 8px 16px; }
+.panel .lcard { border: 1px solid var(--divider-color); background: var(--ha-card-background, var(--card-background-color)); }
+.panel .rlegend { margin-top: 12px; }
+@media (max-width: 640px) {
+  .panel .rsum { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--divider-color); border: 1px solid var(--divider-color); border-radius: 12px; overflow: hidden; }
+  .panel .rsum .rs { border: 0; border-radius: 0; box-shadow: none; min-width: 0; padding: 10px 12px; background: var(--ha-card-background, var(--card-background-color)); }
+  .panel .rsum .rs:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .panel .rs .ic { display: none; }
+  .panel .rs small { text-transform: none; letter-spacing: 0; font-size: 13px; padding: 0; }
+  .panel .rs b { display: inline; font-size: 18px; }
+  .panel .rs .sub { display: inline; margin-left: 5px; }
+  .panel .rs.top .sub { display: block; margin: 0; }
+  .panel .rbar { padding: 0; background: none; border: 0; box-shadow: none; }
+  .panel .rbar .rseg { order: -1; display: flex; width: 100%; border: 1px solid var(--divider-color); }
+  .panel .rbar .rseg button { flex: 1; min-width: 0; justify-content: center; min-height: 44px; padding: 6px; }
+  .panel .rbar .rseg button span.rl { display: inline; }
+  .panel .rbar .rfil { flex-basis: 100%; }
+  .panel .rbar .fchip { min-height: 44px; }
+  .panel .rc .rh { min-height: 44px; }
+  /* 44 px to hit, the pill itself stays small */
+  .panel .rc .mp { row-gap: 0; }
+  .panel .rc .mp .chip { min-height: 44px; border: solid transparent; border-width: 9px 0; background-clip: padding-box; }
+}
 /* Overview: tiles on top, the diagram beside the controls, hints below. */
 .panel .ovx { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; }
 .panel .ovx > * { min-width: 0; }

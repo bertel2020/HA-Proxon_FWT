@@ -1101,7 +1101,8 @@ test("the whole room card opens the details, its own controls keep their action"
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass;
   const html = await render(panel, () => { panel._tab = "rooms"; panel._rview = "cards"; });
-  assert.ok(/<div class="rc" style="--rcc:[^"]+" data-act="rtoggle" data-v="0">/.test(html), "card is the click target, tinted by its state");
+  assert.ok(/<div class="rc" data-act="rtoggle" data-v="0">/.test(html), "card is the click target");
+  assert.ok(/class="soll" data-room="0" data-act="noop"[^>]*--c:#[0-9a-fA-F]{6}/.test(html), "the bar is coloured by the state, the slider keeps its own action");
   assert.ok(html.includes('data-act="more" data-v="sensor.room0_co2"') && html.includes('data-act="rstep"'), "chips and steps are still their own targets");
   // the innermost element with an action wins: a click in the empty part of the card reaches the card
   panel._click({ composedPath: () => [{ dataset: {} }, { dataset: { act: "rtoggle", v: "0" } }, { dataset: {} }] });
@@ -1485,4 +1486,71 @@ test("overview offers the air paths for phones and the full diagram on demand", 
   panel._click({ composedPath: () => [{ dataset: { act: "tab", v: "diag" } }] }); // the compressor in the diagram leads there
   panel._click({ composedPath: () => [{ dataset: { act: "tab", v: "overview" } }] });
   assert.ok(!panel.shadowRoot.innerHTML.includes('class="rdlg sdlg"'), "leaving the tab closes the diagram");
+});
+
+test("room cards carry a bar with a target slider; the ring stays in the dialog", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  let html = await render(panel, () => { panel._tab = "rooms"; });
+  assert.equal((html.match(/type="range" class="soll"/g) || []).length, 3);
+  assert.ok(!html.includes('class="ring"'));
+  assert.ok(html.includes('min="18" max="26" step="0.5"'));
+  assert.ok(html.includes('aria-label="Soll Wohnen"') && html.includes('aria-label="Soll Bad &amp; &lt;WC&gt;"'));
+  assert.ok(html.includes("Balken = Ist, Punkt = Soll (ziehbar)."));
+  assert.ok(/data-v="all"[^>]*>Alle <span class="n">3<\/span>/.test(html), "filters carry a count");
+  assert.ok(html.includes("40 bis 50 %"), "humidity tile shows the span");
+  html = await render(panel, () => { panel._ropen = new Set(["climate.room0"]); });
+  assert.ok(html.includes('class="ring"'));
+  check(html);
+});
+
+test("the target slider of an unavailable room is disabled", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...hass, states: { ...states, "climate.room0": { state: "unavailable", attributes: {} } } };
+  const html = await render(panel, () => { panel._tab = "rooms"; });
+  assert.match(html, /class="soll" data-room="0"[^>]*disabled/);
+  check(html);
+});
+
+test("dragging the slider holds back redraws; releasing writes the target and keeps it while the write is pending", async () => {
+  const calls = [];
+  const panel = new X.ProxonFwtPanel();
+  const h = { ...hass, states: { ...states }, callService: async (...a) => { calls.push(a); } };
+  panel.hass = h;
+  await render(panel, () => { panel._tab = "rooms"; });
+  const input = { value: "21", dataset: { room: "0" }, classList: { contains: (c) => c === "soll" }, getAttribute: () => "21", closest: () => null };
+  panel._slideStart(input);
+  const before = panel.shadowRoot.innerHTML;
+  h.states["climate.room0"] = { ...states["climate.room0"], attributes: { ...states["climate.room0"].attributes, current_temperature: 24.9 } };
+  panel.hass = { ...h };
+  assert.equal(panel.shadowRoot.innerHTML, before, "no redraw under the finger");
+  input.value = "23.5";
+  panel._slideChange(input);
+  assert.ok(panel.shadowRoot.innerHTML.includes("24,9"), "the held update is drawn after the release");
+  assert.match(panel.shadowRoot.innerHTML, /class="soll" data-room="0"[^>]*value="23.5"/);
+  await new Promise((r) => setTimeout(r, 600));
+  assert.deepEqual(calls, [["climate", "set_temperature", { entity_id: "climate.room0", temperature: 23.5 }]]);
+});
+
+test("a slider gesture taken over by scrolling writes nothing", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  await render(panel, () => { panel._tab = "rooms"; });
+  const input = { value: "21", dataset: { room: "0" }, classList: { contains: (c) => c === "soll" }, getAttribute: () => "21", closest: () => null };
+  panel._slideStart(input);
+  input.value = "25";
+  panel._slideCancel();
+  assert.equal(input.value, "21", "the thumb goes back");
+  panel._slideChange(input);
+  assert.ok(!panel._pend || !panel._pend["climate.room0"]);
+  assert.equal(panel._slide, null);
+});
+
+test("a drag that ends beside the slider does not open the room", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  await render(panel, () => { panel._tab = "rooms"; });
+  panel._pd = { classList: { contains: (c) => c === "soll" } };
+  panel._click({ composedPath: () => [{ dataset: { act: "rtoggle", v: "0" }, classList: { contains: (c) => c === "rc" } }] });
+  assert.ok(!panel._ropen.size);
 });

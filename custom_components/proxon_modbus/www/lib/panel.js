@@ -108,12 +108,22 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       ${i.ptcE ? `<div class="f"><span>${this._t("ptc_enabled")}</span><ha-switch aria-label="${this._t('ptc_enabled')}" data-act="rptc" data-v="${esc(n)}" ${this._on(i.ptcE) ? "checked" : ""} ${this._ok(i.ptcE) ? "" : "disabled"}></ha-switch></div>` : ""}</div>`;
   }
 
+  // Bar from the room temperature over the room's settable range, the handle of the slider is the target.
+  _roomBar(n, i) {
+    const [lo, hi] = this._ringScale(i.a);
+    const f = i.cur == null ? 0 : Math.max(0, Math.min(1, (i.cur - lo) / (hi - lo)));
+    return `<input type="range" class="soll" data-room="${n}" data-act="noop" min="${lo}" max="${hi}" step="${i.a.target_temp_step || 1}"${i.tgt == null ? "" : ` value="${i.tgt}"`} aria-label="${this._t("target")} ${i.r.name}" style="--f:${f.toFixed(3)};--c:${i.col}"${i.down ? " disabled" : ""}>`;
+  }
+
   _roomCard(n, i) {
-    // The whole card opens the details; chips, the ring value, the steps and the knob keep their own action (the innermost one wins).
-    return `<div class="rc" style="--rcc:${i.heats ? CORAL : i.col}" data-act="rtoggle" data-v="${n}"><div class="rh" role="button" tabindex="0" aria-haspopup="dialog" data-act="rtoggle" data-v="${n}">
+    // The whole card opens the details; chips, the room temperature, the steps and the slider keep their own action (the innermost one wins).
+    const now = i.cur == null ? "–" : this._fmt(i.cur);
+    const enabled = !i.ptcA && i.ptcE && this._on(i.ptcE) ? `<span class="chip">${this._t("ptc_enabled")}</span>` : "";
+    return `<div class="rc" data-act="rtoggle" data-v="${n}"><div class="rh" role="button" tabindex="0" aria-haspopup="dialog" data-act="rtoggle" data-v="${n}">
       <span class="ri">${this._icon(this._roomIcon(i.r.name))}</span><b>${i.r.name}</b>
-      <span class="st" style="--c:${i.st[2]}">${this._icon(i.st[1])}${i.st[0]}</span><span class="chev">${this._icon("mdi:arrow-expand-all")}</span></div>
-      <div class="rb">${this._ring(n, i)}<div class="rctl">${this._stepper(n, i)}<div class="mp">${this._roomChips(i)}</div></div></div></div>`;
+      <span class="st" style="--c:${i.st[2]}">${this._icon(i.st[1])}${i.st[0]}</span></div>
+      <div class="rmid"><span class="rnow lk" role="button" tabindex="0" data-act="more" data-v="${esc(i.r.climate)}" aria-label="${this._t("actual")} ${now} °C"><b>${now}</b><small>°C</small></span>${this._stepper(n, i)}</div>
+      ${this._roomBar(n, i)}<div class="mp">${this._roomChips(i)}${enabled}</div></div>`;
   }
 
   // Details open in a dialog (bottom sheet on phones), so the room grid never reflows.
@@ -159,28 +169,32 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const temps = all.filter(([, i]) => i.cur != null), rfs = all.filter(([, i]) => i.rf != null), cos = all.filter(([, i]) => i.co2 != null);
     const avg = temps.length ? temps.reduce((a, [, i]) => a + i.cur, 0) / temps.length : null;
     const top = cos.sort((a, b) => b[1].co2 - a[1].co2)[0];
-    const arf = rfs.length ? rfs.reduce((a, [, i]) => a + i.rf, 0) / rfs.length : null;
+    const rfv = rfs.map(([, i]) => i.rf), arf = rfv.length ? rfv.reduce((a, v) => a + v, 0) / rfv.length : null;
     const pw = this._opt("ptc_power_entity") ? this._watts(this._opt("ptc_power_entity")) : null;
     const pe = this._opt("ptc_energy_entity") ? this._kwh(this._opt("ptc_energy_entity")) : null;
-    const sum = (ic, c, label, val, unit, id) => `<div class="rs${id ? " lk" : ""}" style="--c:${c}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(ic)}</span><div><small>${label}</small><b>${val}<span>${unit}</span></b></div></div>`;
-    const summary = `<div class="rsum">${avg === null ? "" : sum("mdi:thermometer", BLUE, this._t("rs_avg"), this._fmt(avg), " °C")}
-      ${sum("mdi:fire", CORAL, this._t("rs_heat"), all.filter(([, i]) => i.heats).length, ` ${this._t("rs_active")} · ${all.filter(([, i]) => i.ptcE && this._on(i.ptcE)).length} ${this._t("rs_enabled")}`)}
-      ${pw === null ? "" : sum("mdi:radiator", CORAL, this._t("rs_ptcw"), pw >= 1000 ? this._fmt(pw / 1000, 2) : Math.round(pw), pw >= 1000 ? " kW" : " W", this._opt("ptc_power_entity"))}
-      ${pe === null ? "" : sum("mdi:lightning-bolt", AMBER, this._t("rs_ptce"), this._fmt(pe, pe < 100 ? 2 : 0), " kWh", this._opt("ptc_energy_entity"))}
-      ${top ? sum("mdi:molecule-co2", AMBER, this._t("rs_co2"), Math.round(top[1].co2), ` ppm · ${top[1].r.name}`, top[1].r.co2) : ""}
-      ${arf === null ? "" : sum("mdi:water-percent", "var(--primary-color)", this._t("rs_rf"), Math.round(arf), " %")}</div>`;
-    let rows = all.filter(([, i]) => filter === "all" || (filter === "heat" && i.heats) || (filter === "ena" && i.ptcE && this._on(i.ptcE)) || (filter === "dev" && Math.abs(i.dev) > 0.3) || (filter === "co2" && i.co2 != null && i.co2 > 800));
+    // the filters, each with the number of rooms it shows
+    const tests = { all: () => true, co2: (i) => i.co2 != null && i.co2 > 800, dev: (i) => Math.abs(i.dev) > 0.3, heat: (i) => i.heats, ena: (i) => i.ptcE && this._on(i.ptcE) };
+    const count = (k) => all.filter(([, i]) => tests[k](i)).length;
+    const sum = (ic, c, label, val, unit, note = "", id = "", cls = "") => `<div class="rs${cls}${id ? " lk" : ""}" style="--c:${c}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><span class="ic">${this._icon(ic)}</span><b>${val}<span>${unit}</span></b>${note ? `<span class="sub">${note}</span>` : ""}</div>`;
+    const summary = `<div class="rsum">${avg === null ? "" : sum("mdi:thermometer", BLUE, this._t("rs_avg"), this._fmt(avg), " °C", temps.length === 1 ? this._t("rs_room") : this._t("rs_rooms", temps.length))}
+      ${sum("mdi:fire", CORAL, this._t("rs_heat"), count("heat"), ` ${this._t("rs_active")}`, this._t("ptc_rooms_en", count("ena"), all.filter(([, i]) => i.ptcE).length))}
+      ${pw === null ? "" : sum("mdi:radiator", CORAL, this._t("rs_ptcw"), pw >= 1000 ? this._fmt(pw / 1000, 2) : Math.round(pw), pw >= 1000 ? " kW" : " W", "", this._opt("ptc_power_entity"))}
+      ${pe === null ? "" : sum("mdi:lightning-bolt", AMBER, this._t("rs_ptce"), this._fmt(pe, pe < 100 ? 2 : 0), " kWh", "", this._opt("ptc_energy_entity"))}
+      ${top ? sum("mdi:molecule-co2", AMBER, this._t("rs_co2"), Math.round(top[1].co2), " ppm", top[1].r.name, top[1].r.co2, top[1].co2 > 800 ? " top hi" : " top") : ""}
+      ${arf === null ? "" : sum("mdi:water-percent", "var(--primary-color)", this._t("rs_rf"), Math.round(arf), " %", rfv.length > 1 ? this._t("rs_range", Math.round(Math.min(...rfv)), Math.round(Math.max(...rfv))) : "")}</div>`;
+    let rows = all.filter(([, i]) => tests[filter](i));
     if (filter === "dev") rows = rows.sort((a, b) => Math.abs(b[1].dev) - Math.abs(a[1].dev));
     const seg = [["cards", "mdi:view-grid-outline"], ["cmp", "mdi:chart-bar"], ["list", "mdi:format-list-bulleted"]]
       .map(([k, ic]) => `<button class="${k === view ? "a" : ""}" data-act="rview" data-v="${k}" aria-pressed="${k === view}">${this._icon(ic)}<span class="rl">${this._t(`rv_${k}`)}</span></button>`).join("");
-    const chips = [["all", ""], ["heat", "mdi:fire"], ["ena", "mdi:fire-circle"], ["dev", "mdi:swap-vertical"], ["co2", "mdi:molecule-co2"]]
-      .map(([k, ic]) => `<button class="fchip ${k === filter ? "a" : ""}" data-act="rfilter" data-v="${k}" aria-pressed="${k === filter}">${ic ? this._icon(ic) : ""}${this._t(`rf_${k}`)}</button>`).join("");
+    const chips = Object.keys(tests)
+      .map((k) => `<button class="fchip ${k === filter ? "a" : ""}" data-act="rfilter" data-v="${k}" aria-pressed="${k === filter}">${this._t(`rf_${k}`)} <span class="n">${count(k)}</span></button>`).join("");
     const body = !rows.length ? `<div class="note" style="text-align:center;padding:18px">${this._t("rs_none")}</div>`
       : view === "cards" ? `<div class="rgrid">${rows.map(([n, i]) => this._roomCard(n, i)).join("")}</div>`
       : view === "cmp" ? this._roomCmp(rows) : this._roomList(rows);
-    return `<ha-card><div class="rtop"><div class="h" style="margin:0">${this._icon("mdi:home-outline")}${this._t("rooms")}</div><span class="grow"></span><div class="rseg" role="group">${seg}</div></div>
-      ${summary}<div class="rfil">${chips}</div>
-      ${body}<div class="rlegend"><span style="color:${ink(BLUE)}">${this._icon("mdi:arrow-down")}${this._t("legend_cool")}</span><span style="color:${ink(GREEN)}">${this._icon("mdi:check")}${this._t("legend_ok")}</span><span style="color:${ink(CORAL)}">${this._icon("mdi:arrow-up")}${this._t("legend_warm")}</span><span>${this._icon("mdi:gesture-tap")}${this._t("r_tapnote")}</span></div>${this._roomDialog(all)}</ha-card>`;
+    const legend = view === "cards" ? `<span>${this._t("r_legend")}</span>`
+      : `<span style="color:${ink(BLUE)}">${this._icon("mdi:arrow-down")}${this._t("legend_cool")}</span><span style="color:${ink(GREEN)}">${this._icon("mdi:check")}${this._t("legend_ok")}</span><span style="color:${ink(CORAL)}">${this._icon("mdi:arrow-up")}${this._t("legend_warm")}</span><span>${this._icon("mdi:gesture-tap")}${this._t("r_tapnote")}</span>`;
+    return `<div class="rooms">${summary}<div class="rbar"><div class="rfil">${chips}</div><div class="rseg" role="group">${seg}</div></div>
+      ${body}<div class="rlegend">${legend}</div>${this._roomDialog(all)}</div>`;
   }
 
   // The tab a hint belongs to: its counter sits there.

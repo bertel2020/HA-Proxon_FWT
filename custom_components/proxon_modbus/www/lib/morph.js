@@ -6,9 +6,10 @@ const same = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.loca
 function syncAttrs(a, b) {
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  // A focused text field keeps what is typed; a slider follows the state (it is not redrawn while dragged).
   // Form state lives in properties once the user has touched a control, not in the attribute.
   if ("checked" in a) a.checked = b.hasAttribute("checked");
-  if (("value" in a) && ["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) && a !== a.getRootNode().activeElement && a.value !== b.getAttribute("value") && b.hasAttribute("value")) a.value = b.getAttribute("value");
+  if (("value" in a) && ["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) && (a.type === "range" || a !== a.getRootNode().activeElement) && a.value !== b.getAttribute("value") && b.hasAttribute("value")) a.value = b.getAttribute("value");
 }
 
 function morphChildren(from, to) {
