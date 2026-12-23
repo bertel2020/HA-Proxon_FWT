@@ -8,13 +8,15 @@
 - **Colour schemes (panel):** The side panel has colour schemes of its own instead of the colours of the Home Assistant theme.
   - **Choice:** Ocean (default), Forest and Graphite, plus “Like HA”, light or dark under “Settings → Appearance”.
   - **Stored:** per Home Assistant user. The dashboard card still follows the theme.
+- **Own sensors per room (panel):** The settings show them as a table with one column each for CO₂ and humidity, on phones as one block per room.
+- **Settings (panel):** Values sit right next to their label instead of at the right edge.
 - **New interface:** The "Proxon FWT" side panel has a new layout and new controls. The dashboard card keeps its layout.
   - **Header:** one row with the state below the name (e.g. "Heating · Eco Winter"), tabs with line icons, and a magnifier and gear at the right end. In narrower desktop windows the tabs move to a second row; on phones they stay as a bar at the bottom.
   - **Overview:** tiles for heat pump, heat recovery, rooms, hot water and device filter, each leading to its view. "Needs attention" shows at most three hints, with system error and filters as chips below. The hints moved here from "Diagnostics"; the number of warnings and errors now sits on the tab they lead to. The "Operation" card is calmer.
   - **Rooms:** cards with a large actual temperature, a bar and a target slider instead of the ring; the ring stays in the room dialog. Above them the summary and filters with room counts.
   - **Hot water:** a head card with state, reason, releases, PV status and the programs of the last 24 hours. The values at the tank are rows, the targets with "−" and "+" are stacked. The tabs History and Diagnostics use the same card form.
   - **Search:** Ctrl/⌘ K or the magnifier finds rooms, readings, pages and actions (boost ventilation, intensive ventilation, operating mode, "Filter changed"), operated with ↑↓, Enter, Tab and Esc.
-  - **Settings:** a page of its own behind the gear with a sidebar (a list on phones): Connection, Rooms and sensors, Ventilation and filters, Own measurements, Hot water and "Help and info". "Restore stage after heat pump" with the preferred stage and "Stage 4 while PTC heats" moved here from "Operation". The integration's options are shown and changed there; without administrator rights there are no links to the integration.
+  - **Settings:** a page of its own behind the gear with a sidebar (a list on phones): Connection, Rooms and sensors, Ventilation and filters, Own measurements, Hot water and "Help and info". "Restore stage after heat pump" with the preferred stage and "Stage 4 while PTC heats" moved here from "Operation". The integration's options are shown and changed there; without administrator rights there are no links to the integration. Links to the integration always open in their own tab.
   - **Phones:** instead of the wide unit diagram two air paths with four temperatures; the full diagram opens in a dialog. Views no longer scroll sideways, and touch targets are larger.
 
 **Fixed**

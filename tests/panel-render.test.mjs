@@ -1911,7 +1911,7 @@ test("settings: hot water has a page only with a heat pump, with a chip while it
   check(other);
 });
 
-test("settings: gear, rows, back and the integration link; search finds the pages", async () => {
+test("settings: gear, rows, back, the integration link in its own tab; search finds the pages", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass;
   await render(panel, () => {});
@@ -1923,15 +1923,11 @@ test("settings: gear, rows, back and the integration link; search finds the page
   click(panel, "setback");
   assert.ok(panel.shadowRoot.innerHTML.includes('class="settings" data-open="0"'));
 
-  const pushed = [], fired = [];
-  globalThis.history = { pushState: (a, b, url) => pushed.push(url) };
-  window.dispatchEvent = (ev) => fired.push(ev);
-  panel._wbusy = true; // navigating writes nothing: it works while a write is running
-  click(panel, "integration");
-  panel._wbusy = false;
-  assert.deepEqual(pushed, ["/config/integrations/integration/proxon_modbus"]);
-  assert.equal(fired.length, 1);
-  delete globalThis.history; delete window.dispatchEvent;
+  // the integration is a real link, so it always opens in its own tab
+  panel._setPage = "connection"; panel._sig = ""; panel._update();
+  const links = [...panel.shadowRoot.innerHTML.matchAll(/<a [^>]*href="\/config\/integrations\/integration\/proxon_modbus"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(links.length, 2, "sidebar entry and the button on the page");
+  for (const a of links) assert.ok(a.includes('target="_blank"') && a.includes('rel="noopener"'), a);
 
   const entries = panel._palEntries(panel._d).filter((e) => e.act === "settings");
   assert.deepEqual(entries.map((e) => e.v), ["connection", "rooms", "ventilation", "measures", "look", "help"]);
@@ -1948,13 +1944,13 @@ test("settings: a user without admin rights gets no way to the integration, but 
     panel.hass = { ...hass, language, user: { is_admin: false } };
     for (const page of ["connection", "rooms", "ventilation", "measures"]) {
       const html = await render(panel, () => { panel._tab = "settings"; panel._setPage = page; });
-      assert.ok(!/<button[^>]*data-act="integration"/.test(html), `${language} ${page}`);
+      assert.ok(!/href="\/config\/integrations/.test(html), `${language} ${page}`);
       assert.ok(!settingsNav(html).includes(`>${group}</h3>`));
       assert.ok(html.includes(note), `${language} ${page}: who changes it`);
       check(html);
     }
     const help = await render(panel, () => { panel._tab = "settings"; panel._setPage = "help"; });
-    assert.ok(help.includes(diag) && !/<button[^>]*data-act="integration"/.test(help));
+    assert.ok(help.includes(diag) && !/href="\/config\/integrations/.test(help));
   }
 });
 
@@ -1972,12 +1968,12 @@ test("settings: the hot water line claims no way of control before the options a
 
 test("settings: navigation stays usable while a write runs, the focus ring stays inside the rows", () => {
   const busy = css.split("\n").find((l) => l.includes(":host([busy])"));
-  for (const act of ["settings", "setback", "integration"]) assert.ok(busy.includes(`:not([data-act=${act}])`), act);
+  for (const act of ["settings", "setback"]) assert.ok(busy.includes(`:not([data-act=${act}])`), act);
   assert.match(css, /\.panel \.setitem:focus-visible \{ outline-offset: -2px; \}/);
 });
 
 const info = { connection: "tcp", scan_interval: 45, boost_minutes: 25, num_rooms: 3, num_co2_sensors: 2, num_rf_sensors: 0, cooling_available: false };
-const button = /<button[^>]*data-act="integration"/;
+const button = /href="\/config\/integrations/;
 const body = (html) => html.slice(html.indexOf('class="setbody"'));
 const withSettings = (base, options) => ({ ...base, callWS: async (m) => (m.type === "proxon_modbus/settings" ? [{ device_id: "central", ...options }] : m.type === "frontend/get_user_data" ? { value: null } : {}) });
 const page = (panel, id) => render(panel, () => { panel._tab = "settings"; panel._setPage = id; });
@@ -2016,9 +2012,12 @@ test("settings pages: every room names its own sensors, masked", async () => {
   const states7 = { ...states, "sensor.own": { state: "1", attributes: { friendly_name: "CO2 <Bad>" } } };
   panel.hass = withSettings({ ...hass, states: states7 }, { info, room_sensors: [{ device_id: "room2", co2: "sensor.own" }] });
   const html = body(await page(panel, "rooms"));
-  for (const [label, value] of [["Anzahl Räume", "3"], ["CO₂-Fühler", "2"], ["Feuchtefühler", "0"], ["Wohnen", "nicht gesetzt"], ["Bad &amp; &lt;WC&gt;", "CO₂: CO2 &lt;Bad&gt;"]]) {
+  for (const [label, value] of [["Anzahl Räume", "3"], ["CO₂-Fühler", "2"], ["Feuchtefühler", "0"]]) {
     assert.ok(html.includes(`<span>${label}</span><b>${value}</b>`), `${label}: ${value}`);
   }
+  const unset = '<span class="setunset">nicht gesetzt</span>';
+  assert.ok(html.includes(`<tr class="none"><th scope="row">Wohnen</th><td data-label="CO₂">${unset}</td><td data-label="Feuchte">${unset}</td></tr>`));
+  assert.ok(html.includes(`<th scope="row">Bad &amp; &lt;WC&gt;</th><td data-label="CO₂">CO2 &lt;Bad&gt;</td><td data-label="Feuchte">${unset}</td>`));
   assert.ok(!html.includes("<WC>") && !html.includes("<Bad>"));
 });
 

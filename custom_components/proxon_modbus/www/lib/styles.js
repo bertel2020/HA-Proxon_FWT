@@ -529,7 +529,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .sethead { grid-column: 1 / -1; margin: 0 0 16px; font-size: 24px; font-weight: 500; }
 .panel .setgrp + .setgrp { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider-color); }
 .panel .setgrp h3 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--primary-text-color); }
-.panel .setitem { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--primary-text-color); text-align: left; cursor: pointer; }
+.panel .setitem { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--primary-text-color); text-align: left; text-decoration: none; box-sizing: border-box; cursor: pointer; }
 .panel .setitem:hover { background: var(--secondary-background-color); }
 .panel .setitem:focus-visible { outline-offset: -2px; }
 .panel .setitem.a { background: var(--primary-color); color: var(--pp-on-accent, #fff); font-weight: 500; }
@@ -549,11 +549,30 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .setbody { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .panel .settitle { margin: 0; font-size: 20px; font-weight: 500; }
 .panel .setcard { display: block; min-width: 0; padding: 20px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid var(--divider-color); border-radius: 12px; box-shadow: var(--ha-card-box-shadow, none); }
-.panel .setcard h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
-.panel .setrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }
+.panel .setcard h3 { margin: 0 0 14px; font-size: 16px; font-weight: 500; }
+.panel .setrow { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 2px 16px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }
 .panel .setrow:first-child { border-top: 0; padding-top: 0; }
 .panel .setrow span { color: var(--secondary-text-color); }
-.panel .setrow b { min-width: 0; margin-left: auto; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.panel .setrow b { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.panel .setsens { width: 100%; border-collapse: collapse; font-size: 14px; }
+.panel .setsens th, .panel .setsens td { padding: 10px 16px 10px 0; text-align: left; vertical-align: top; overflow-wrap: break-word; border-top: 1px solid var(--divider-color); }
+.panel .setsens tr > :last-child { padding-right: 0; }
+.panel .setsens thead th { border-top: 0; font-size: 12px; font-weight: 500; color: var(--secondary-text-color); }
+.panel .setsens tbody th { width: 22%; font-weight: 500; }
+.panel .setsens td { width: 39%; }
+.panel .setunset { color: var(--secondary-text-color); }
+.panel .setsens + .setnote { padding-top: 10px; border-top: 1px solid var(--divider-color); }
+@media (max-width: 640px) {
+  .panel .setrow { grid-template-columns: minmax(0, 1fr); }
+  .panel .setsens, .panel .setsens tbody, .panel .setsens tr, .panel .setsens th, .panel .setsens td { display: block; width: auto; }
+  .panel .setsens thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .panel .setsens tr { padding: 10px 0; border-top: 1px solid var(--divider-color); }
+  .panel .setsens tbody th, .panel .setsens tbody td { padding: 2px 0; border: 0; }
+  .panel .setsens td::before { content: attr(data-label) ": "; color: var(--secondary-text-color); }
+  .panel .setsens tr.none { display: flex; justify-content: space-between; gap: 12px; }
+  .panel .setsens tr.none td:last-child { display: none; }
+  .panel .setsens tr.none td::before { content: none; }
+}
 .panel .setrows + .setnote { padding-top: 10px; border-top: 1px solid var(--divider-color); }
 .panel .setsw .row { min-height: 44px; }
 .panel .setsw .prefrow { flex-wrap: wrap; }

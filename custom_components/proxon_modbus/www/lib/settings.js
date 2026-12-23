@@ -66,7 +66,7 @@ export class SettingsMethods {
     const item = (p) => `<button class="setitem${p === shown ? " a" : ""}" data-act="settings" data-v="${p.id}"${p === shown ? current : ""}><span class="sett"><span class="setname">${p.label}</span><small>${p.line}</small></span>${p.chip ? `<span class="setchip">${p.chip}</span>` : ""}${lineIcon("chevron")}</button>`;
     const group = (id, rows) => `<section class="setgrp"><h3>${this._t(`set_group_${id}`)}</h3>${rows}</section>`;
     const of = (id) => pages.filter((p) => p.group === id).map(item).join("");
-    const integration = `<button class="setitem" data-act="integration"><span class="sett"><span class="setname">${this._t("set_integration")}</span></span>${lineIcon("external")}</button>`;
+    const integration = `<a class="setitem" href="${INTEGRATION}" target="_blank" rel="noopener"><span class="sett"><span class="setname">${this._t("set_integration")}</span></span>${lineIcon("external")}</a>`;
     return `<div class="settings" data-open="${chosen ? 1 : 0}"><h2 class="sethead">${this._t("settings")}</h2>
       <nav class="setnav" aria-label="${this._t("settings")}">${group("unit", of("unit"))}${this._noAdmin() ? "" : group("ha", integration)}${group("panel", of("panel"))}</nav>
       <div class="setbody"><button class="setback" data-act="setback">${lineIcon("back")}${this._t("settings")}</button>
@@ -90,7 +90,7 @@ export class SettingsMethods {
   // Below the last card of a page: only an administrator gets the button.
   _setChange() {
     return this._noAdmin() ? `<p class="setnote">${this._t("set_by_admin")}</p>` : `<p class="setnote">${this._t("set_in_integration")}</p>
-      <button class="setbtn" data-act="integration">${lineIcon("external")}<span>${this._t("set_change")}</span></button>`;
+      <a class="setbtn" href="${INTEGRATION}" target="_blank" rel="noopener">${lineIcon("external")}<span>${this._t("set_change")}</span></a>`;
   }
 
   // A value of the options; "–" while they are not loaded (or lack it).
@@ -116,11 +116,24 @@ export class SettingsMethods {
 
   _setRooms(d) {
     const info = this._settings?.info || {}, count = (v) => this._setValue(v, esc);
-    const own = (r) => [["co2", r.ownCo2], ["humidity", r.ownRf]].filter(([, id]) => id).map(([k, id]) => `${this._t(`set_short_${k}`)}: ${this._setEntity(id)}`).join(" · ");
-    const rooms = (d.allRooms || d.rooms).map((r) => [r.name, own(r) || this._setEntity(null)]);
-    return this._setCard("", [[this._t("set_num_rooms"), count(info.num_rooms)], [this._t("set_num_co2"), count(info.num_co2_sensors)], [this._t("set_num_rf"), count(info.num_rf_sensors)]],
-      rooms.length ? "" : this._setChange())
-      + (rooms.length ? this._setCard(this._t("set_own_sensors"), rooms, this._setChange()) : "");
+    const rooms = d.allRooms || d.rooms;
+    const facts = this._setCard("", [[this._t("set_num_rooms"), count(info.num_rooms)], [this._t("set_num_co2"), count(info.num_co2_sensors)], [this._t("set_num_rf"), count(info.num_rf_sensors)]],
+      rooms.length ? "" : this._setChange());
+    return facts + (rooms.length ? this._setOwnSensors(rooms) : "");
+  }
+
+  // One row per room, one column per kind of sensor; on phones each room is a block of its own.
+  _setOwnSensors(rooms) {
+    const loaded = !!(this._settings && Object.keys(this._settings).length);
+    const kinds = [["co2", "ownCo2"], ["humidity", "ownRf"]];
+    const unset = `<span class="setunset">${this._setEntity(null, loaded)}</span>`;
+    const row = (r) => {
+      const none = !kinds.some(([, key]) => r[key]);
+      const cells = kinds.map(([kind, key]) => `<td data-label="${this._t(`set_short_${kind}`)}">${r[key] ? this._setEntity(r[key]) : unset}</td>`).join("");
+      return `<tr${none ? ' class="none"' : ""}><th scope="row">${r.name}</th>${cells}</tr>`;
+    };
+    return `<ha-card class="setcard"><h3>${this._t("set_own_sensors")}</h3><table class="setsens"><thead><tr><th scope="col">${this._t("set_room")}</th>${kinds.map(([kind]) => `<th scope="col">${this._t(`set_short_${kind}`)}</th>`).join("")}</tr></thead>
+      <tbody>${rooms.map(row).join("")}</tbody></table>${this._setChange()}</ha-card>`;
   }
 
   // The one-off switches are entities: they work at once, for every user.
@@ -196,10 +209,5 @@ export class SettingsMethods {
     this._setPage = null;
     if (was) this._focusReq = `sel:.setitem[data-v="${was}"]`;
     this._sig = ""; this._update();
-  }
-
-  _openIntegration() {
-    history.pushState(null, "", INTEGRATION);
-    window.dispatchEvent(new CustomEvent("location-changed"));
   }
 }

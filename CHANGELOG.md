@@ -8,13 +8,15 @@
 - **Farbschemas (Panel):** Das Seitenpanel hat eigene Farbschemas statt der Farben des Home-Assistant-Themes.
   - **Auswahl:** Ozean (Standard), Wald und Graphit, dazu „Wie HA“, Hell oder Dunkel unter „Einstellungen → Darstellung“.
   - **Gespeichert:** je Home-Assistant-Benutzer. Die Dashboard-Karte folgt weiter dem Theme.
+- **Eigene Sensoren je Raum (Panel):** Die Einstellungen zeigen sie als Tabelle mit je einer Spalte für CO₂ und Feuchte, am Handy als Block je Raum.
+- **Einstellungen (Panel):** Werte stehen direkt neben ihrer Bezeichnung statt am rechten Rand.
 - **Oberfläche neu:** Das Seitenpanel „Proxon FWT“ hat einen neuen Aufbau und eine neue Bedienung. Die Dashboard-Karte behält ihren Aufbau.
   - **Kopfzeile:** eine Zeile mit Zustand unter dem Namen (z. B. „Heizt · Eco Winter“), Reitern mit Linien-Icons sowie Lupe und Zahnrad am rechten Ende. In schmaleren Fenstern am Desktop stehen die Reiter in einer zweiten Zeile, am Handy bleiben sie als Leiste am unteren Rand.
   - **Übersicht:** Kacheln für Wärmepumpe, Rückwärmzahl, Räume, Warmwasser und Gerätefilter, jede führt zu ihrer Ansicht. „Auffälligkeiten“ zeigt höchstens drei Hinweise und darunter Systemfehler und Filter als Chips. Die Hinweise sind damit aus „Diagnose“ hierher gezogen; die Zahl der Warnungen und Fehler steht jetzt am Reiter, zu dem sie führen. Die Karte „Betrieb“ ist ruhiger.
   - **Räume:** Karten mit großer Ist-Temperatur, Balken und Soll-Regler statt Ring; der Ring bleibt im Raum-Dialog. Darüber die Zusammenfassung und Filter mit Anzahl der Räume.
   - **Warmwasser:** Kopfkarte mit Zustand, Begründung, Freigaben, PV-Status und den Programmen der letzten 24 Stunden. Die Messwerte am Speicher stehen als Zeilen, die Sollwerte mit „−“ und „+“ untereinander. Die Reiter Verlauf und Diagnose haben dieselbe Kartenform.
   - **Suche:** Strg/⌘ K oder die Lupe findet Räume, Messwerte, Seiten und Aktionen (Stoßlüften, Intensivlüftung, Betriebsart, „Filter getauscht“), bedienbar mit ↑↓, Enter, Tab und Esc.
-  - **Einstellungen:** eigene Seite hinter dem Zahnrad mit Seitenleiste (am Handy als Liste): Verbindung, Räume und Sensoren, Lüftung und Filter, Eigene Messwerte, Warmwasser sowie „Hilfe und Info“. „Stufe nach Wärmepumpe wiederherstellen“ mit Wunschstufe und „Stufe 4 bei aktivem PTC“ sind aus „Betrieb“ hierher gezogen. Die Optionen der Integration werden angezeigt und dort geändert; ohne Administratorrechte gibt es keine Links zur Integration.
+  - **Einstellungen:** eigene Seite hinter dem Zahnrad mit Seitenleiste (am Handy als Liste): Verbindung, Räume und Sensoren, Lüftung und Filter, Eigene Messwerte, Warmwasser sowie „Hilfe und Info“. „Stufe nach Wärmepumpe wiederherstellen“ mit Wunschstufe und „Stufe 4 bei aktivem PTC“ sind aus „Betrieb“ hierher gezogen. Die Optionen der Integration werden angezeigt und dort geändert; ohne Administratorrechte gibt es keine Links zur Integration. Die Links zur Integration öffnen immer in einem eigenen Tab.
   - **Handy:** Statt des breiten Anlagenschemas zwei Luftwege mit vier Temperaturen, das ganze Schema öffnet in einem Dialog. Die Ansichten scrollen nicht mehr seitwärts, die Bedienziele sind größer.
 
 **Behoben**
