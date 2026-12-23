@@ -530,7 +530,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .twhead { display: grid; gap: 14px; margin-bottom: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--divider-color); box-shadow: var(--ha-card-box-shadow, none); background: var(--ha-card-background, var(--card-background-color)); }
 .panel .twst > ha-icon { --mdc-icon-size: 24px; width: 44px; height: 44px; border-radius: 10px; color: color-mix(in srgb, var(--c) 70%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 15%, transparent); }
 .panel .twchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.panel .twchips .chip { margin: 0; font-size: 12px; font-weight: 500; }
+.panel .twchips .chip { display: inline-flex; margin: 0; font-size: 12px; font-weight: 500; }
 .panel .twchips .chip:not(.w):not(.r) { background: var(--secondary-background-color); color: var(--primary-text-color); }
 .panel .twrw { display: flex; align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid var(--divider-color); font-size: 14px; }
 .panel .twrw:last-child { border-bottom: 1px solid var(--divider-color); }

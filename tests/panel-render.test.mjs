@@ -1607,3 +1607,19 @@ test("hot water: a failed sensor is flagged in the head card, also without a con
   assert.ok(head.includes('class="chip r"') && head.includes("Sensorproblem"));
   check(html);
 });
+
+test("hot water head card: the PV status is a chip in every state, and the band warning is readable", async () => {
+  const headFor = async (pvs, over = {}) => {
+    const panel = new X.ProxonFwtPanel();
+    panel.hass = { ...twHass, states: { ...twStates, "sensor.tw_pv_status": { ...twStates["sensor.tw_pv_status"], state: pvs }, ...over } };
+    const html = await render(panel, () => { panel._tab = "warm"; });
+    return { html, head: html.slice(html.indexOf('class="twhead'), html.indexOf('class="twgrid')) };
+  };
+  assert.ok((await headFor("pv")).head.includes('<span class="chip">PV-Strom</span>'));
+  assert.ok((await headFor("no_pv")).head.includes('<span class="chip">Kein PV-Strom</span>'));
+  assert.ok((await headFor("too_cold")).head.includes('<span class="chip w">PV gesperrt: zu kalt draußen</span>'));
+  const narrow = await headFor("pv", { "number.tw_hlow": { ...twStates["number.tw_hlow"], state: "1" }, "number.tw_hhigh": { ...twStates["number.tw_hhigh"], state: "0.5" } });
+  assert.ok(/<div class="note" style="color:color-mix\(in srgb, #c98400 55%, var\(--primary-text-color\)\)">Die Spanne/.test(narrow.html), "warning in ink");
+  const css = (await import("node:fs")).readFileSync(new URL("lib/styles.js", WWW), "utf8");
+  assert.match(css, /\.panel \.twchips \.chip \{ display: inline-flex;/);
+});

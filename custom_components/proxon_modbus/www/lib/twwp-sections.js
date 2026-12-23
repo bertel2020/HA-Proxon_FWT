@@ -1,5 +1,5 @@
 import { lineIcon } from "./icons.js";
-import { BLUE, CORAL, AMBER, GREEN, RANGE_MS, shows, esc } from "./constants.js";
+import { BLUE, CORAL, AMBER, GREEN, RANGE_MS, shows, esc, ink } from "./constants.js";
 
 const PHASE_COLOR = { pv: GREEN, normal: AMBER, minimum: CORAL, night: BLUE };
 const TARGETS = [["twwp_target_normal", "tw_t_normal"], ["twwp_target_pv", "tw_t_pv"], ["twwp_target_min", "tw_t_min"]];
@@ -351,7 +351,7 @@ export class TwwpSectionsMethods {
       ctl && !this._on(ctl) ? chip("w", `${this._icon("mdi:information-outline")}${this._t("tw_ctl_off")}`) : "",
       release(c.enable_switch, "tw_en_normal"),
       release(c.enable_pv_switch, "tw_en_pv"),
-      pvs === "too_cold" ? chip("w", this._t("tw_pv_too_cold")) : "",
+      pvs ? chip(pvs === "too_cold" ? "w" : "", this._t(`tw_pv_${pvs}`)) : "",
     ].join("");
     return `<div class="twhead" style="--c:${col}"><div class="twst">${this._icon(icon)}<div><b>${title}</b>${text ? `<span>${text}</span>` : ""}${chips ? `<div class="twchips">${chips}</div>` : ""}</div></div>${this._twDay(t)}</div>`;
   }
@@ -372,7 +372,7 @@ export class TwwpSectionsMethods {
       ${open ? `<div class="rows">${HYSTS.filter(([k]) => t.ents[k]).map(([k, l]) => this._twStepper(t.ents[k], this._t(l), " K")).join("")}</div>` : ""}` : "";
     return `<ha-card><div class="h">${this._t("tw_reg")}<span class="r">${sw2}</span></div>${this._twScale(t)}
       <div class="twtargets">${row("twwp_target_min", "tw_t_min")}${row("twwp_target_normal", "tw_t_normal")}${row("twwp_target_pv", "tw_t_pv")}</div>${hyst}
-      ${warn ? `<div class="note" style="color:#c98400">${this._t("tw_hyst_warn")}</div>` : ""}
+      ${warn ? `<div class="note" style="color:${ink("#c98400")}">${this._t("tw_hyst_warn")}</div>` : ""}
       ${plN !== null && plN > 0 ? `<div class="note" style="margin-top:8px">${this._t("tw_planned")}: ${plN}${sw ? `<br>${sw}` : ""}</div>` : ""}
       ${bad ? `<div class="note" style="color:#db4437">${this._t("tw_problem")}</div>` : ""}
       ${at.last_error ? `<div class="note" style="color:#db4437">${this._t("tw_err")}: ${esc(at.last_error)}</div>` : ""}</ha-card>`;
