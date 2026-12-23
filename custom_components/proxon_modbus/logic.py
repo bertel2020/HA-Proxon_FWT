@@ -87,12 +87,17 @@ class FanStageTracker:
     starts and never lowers it again. A stage is therefore only learned when
     the heat pump was off in the previous poll *and* in this one. When the
     heat pump stops, `update` returns the stage to restore.
+
+    A stage is only learned when the unit reports a *different* one than in the
+    poll before (or nothing is remembered yet), so that an unchanged stage does
+    not overwrite the preference set in the select.
     """
 
     def __init__(self) -> None:
         self.enabled = False
         self.preferred: int | None = None
         self._prev_running: bool | None = None
+        self._prev_stage: int | None = None
         self._guard = 0
         self._settle_stage: int | None = None
         self._settle_polls = 0
@@ -109,6 +114,9 @@ class FanStageTracker:
         self, *, running: bool, mode: int | None, auto: bool, stage: int | None
     ) -> int | None:
         prev, self._prev_running = self._prev_running, running
+        last_stage = self._prev_stage
+        if stage in VALID_STAGES:
+            self._prev_stage = stage  # also while running/auto: a raise seen there is no choice of the user later
         if mode not in ECO_MODES or auto or stage not in VALID_STAGES or running:
             return None
         if prev is True:
@@ -128,7 +136,8 @@ class FanStageTracker:
                 self._guard = 0
             else:
                 return None  # restore still settling: don't adopt the raised stage
-        self.preferred = stage
+        if self.preferred is None or (last_stage is not None and stage != last_stage):
+            self.preferred = stage
         return None
 
 

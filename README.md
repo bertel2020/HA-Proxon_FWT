@@ -193,7 +193,7 @@ Die Tabellen unten gehen vom Standard-Gerätenamen **"Proxon FWT"** (→ `proxon
 |---|---|---|
 | Lüfterstufe | `select.proxon_fwt_lufterstufe` | Wählt die Lüfterstufe Aus/1–4 (Register 307 schreiben / 308 lesen); nur verfügbar in Eco Sommer/Winter |
 | Betriebsart | `select.proxon_fwt_betriebsart` | Wählt die Betriebsart Aus/Eco Sommer/Eco Winter/Komfort/Ofenbetrieb (Register 313 schreiben / 314 lesen) |
-| Wunschstufe | `select.proxon_fwt_wunschstufe` | Die Lüfterstufe 1–4, die nach dem Wärmepumpenlauf wiederhergestellt wird (nur Software, schreibt nichts ans Gerät); wird sonst aus der zuletzt gewählten Stufe gelernt |
+| Wunschstufe | `select.proxon_fwt_wunschstufe` | Die Lüfterstufe 1–4, die nach dem Wärmepumpenlauf wiederhergestellt wird (nur Software, schreibt nichts ans Gerät); wird außerdem gelernt, sobald sich die Lüfterstufe bei stehender Wärmepumpe ändert |
 
 **Zentrales Gerät — `button`**
 

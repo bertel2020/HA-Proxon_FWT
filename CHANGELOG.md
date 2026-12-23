@@ -2,6 +2,11 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+**Behoben**
+- **Wunschstufe:** Eine von Hand gewählte Wunschstufe bleibt stehen. Bisher wurde sie bei stehender Wärmepumpe nach wenigen Sekunden durch die aktuelle Lüfterstufe überschrieben. Gelernt wird jetzt nur noch, wenn sich die Lüfterstufe ändert.
+
 ## 2.6.7 – 2026-12-14
 
 **Geändert**

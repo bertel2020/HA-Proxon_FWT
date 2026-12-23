@@ -2,6 +2,11 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## Unreleased
+
+**Fixed**
+- **Preferred stage:** A preferred stage you pick now stays. Before, while the heat pump was idle, it was overwritten with the current fan stage within seconds. A stage is now only learned when the fan stage changes.
+
 ## 2.6.7 – 2026-12-14
 
 **Changed**

@@ -111,3 +111,26 @@ def test_settling_ends_when_the_stage_is_reached_or_after_the_polls(logic):
     assert t.preferred == 2  # still settling
     run(t, [(False, 3)])
     assert t.preferred == 3  # gave up waiting
+
+
+def test_chosen_preference_survives_idle_polls_until_the_stage_changes(logic):
+    t = logic.FanStageTracker()
+    t.enabled = True
+    run(t, [(False, 3)])
+    t.preferred = 1  # picked in the "preferred stage" select, the unit stays on 3
+    run(t, [(False, 3), (False, 3)])
+    assert t.preferred == 1
+    assert run(t, [(True, 3), (False, 3)]) == [1]
+
+
+def test_restored_preference_survives_the_first_polls_after_a_restart(logic):
+    t = logic.FanStageTracker()
+    t.preferred = 1
+    run(t, [(False, 3), (False, 3)])
+    assert t.preferred == 1
+
+
+def test_raised_stage_left_over_after_a_run_is_not_learned_without_restore(logic):
+    t = logic.FanStageTracker()
+    run(t, [(False, 1), (True, 3), (False, 3), (False, 3)])
+    assert t.preferred == 1
