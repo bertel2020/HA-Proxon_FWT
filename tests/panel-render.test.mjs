@@ -131,7 +131,7 @@ test("the dashboard card renders all sections, in German and English", async () 
   check(await render(en, () => {}));
 });
 
-test("the hint badge sits on the tab its hint points to, the hints stay listed in Diagnostics", async () => {
+test("the hint badge sits on the tab its hint points to, the hints are listed on the overview", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass; // room 3 has 1400 ppm CO2: a warning hint
   const html = await render(panel, () => { panel._tab = "overview"; });
@@ -139,8 +139,9 @@ test("the hint badge sits on the tab its hint points to, the hints stay listed i
   assert.deepEqual(badged, ["rooms"]);
   assert.equal(panel._badgeTab({ tab: "history" }), "history");
   assert.equal(panel._badgeTab({}), "overview", "a hint without a tab counts on the overview");
+  assert.ok(html.includes('class="ins w"'));
   const diag = await render(panel, () => { panel._tab = "diag"; });
-  assert.ok(diag.includes('class="ins w"'));
+  assert.ok(!diag.includes('class="ins '), "no second list in Diagnostics");
 });
 
 test("boost ventilation sits in the Operation card; there is no quick-actions card or all-rooms action", async () => {
@@ -180,7 +181,7 @@ test("the stage boost is remembered only after the unit took the change", async 
   states["select.fan_stage"].state = "stage_2";
 });
 
-test("the status row and the history cache follow the new bypass reading and keep data on a failed refresh", async () => {
+test("the bypass chip and the history cache follow the new bypass reading and keep data on a failed refresh", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass;
   const keep = ["binary_sensor.bypass_active", "sensor.compressor_speed", "sensor.temp_fresh_air"].map((i) => [i, states[i].state]);
@@ -199,12 +200,16 @@ test("the status row and the history cache follow the new bypass reading and kee
   assert.equal(card._hget("k", load(null)), 5, "a failed refresh keeps the data already shown");
 });
 
-test("the Operation card has the switch for fan stage 4 while the PTC heats, and it toggles the switch entity", async () => {
+test("the Operation card of the panel sums up fan stage 4 while the PTC heats, the switch stays in the dashboard card", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass;
   const html = await render(panel, () => { panel._tab = "overview"; });
   const op = html.slice(html.indexOf('class="opw"'));
-  assert.ok(op.includes("Stufe 4 bei aktivem PTC") && op.includes('data-act="ptcfansw"'), "switch row in the Operation card");
+  assert.ok(op.includes("Stufe 4 bei aktivem PTC: aus") && op.includes('data-act="settings" data-v="ventilation"'), "summary row in the Operation card");
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: ["operation"] });
+  card.hass = hass;
+  assert.ok((await render(card, () => {})).includes('data-act="ptcfansw"'), "switch in the card");
   const calls = [];
   panel._hass.callService = async (...a) => { calls.push(a); };
   panel._click({ composedPath: () => [{ dataset: { act: "ptcfansw" } }] });
@@ -212,7 +217,7 @@ test("the Operation card has the switch for fan stage 4 while the PTC heats, and
   assert.deepEqual(calls[0], ["switch", "toggle", { entity_id: "switch.ptc_fan_boost" }]);
   const en = new X.ProxonFwtPanel();
   en.hass = { ...hass, language: "en" };
-  assert.ok((await render(en, () => { en._tab = "overview"; })).includes("Stage 4 while PTC heats"), "English text");
+  assert.ok((await render(en, () => { en._tab = "overview"; })).includes("Stage 4 while PTC heats: off"), "English text");
 });
 
 // ---- hot water heat pump (TWWP) ---------------------------------------------
@@ -743,7 +748,7 @@ test("every switch has a name for screen readers, and a failed history load says
   panel.hass = hass;
   const html = await render(panel, () => { panel._tab = "overview"; });
   const switches = html.match(/<ha-switch[^>]*>/g) || [];
-  assert.ok(switches.length >= 3, "the overview has switches");
+  assert.ok(switches.length >= 1, "the overview has the intensive ventilation switch");
   assert.ok(switches.every((x) => /aria-label="[^"]+"/.test(x)), `unnamed switch: ${switches.find((x) => !/aria-label="[^"]+"/.test(x))}`);
   panel._hass = { ...hass, callWS: async (m) => { if (m.type.includes("history") || m.type.includes("statistics")) throw new Error("offline"); return hass.callWS(m); } };
   panel._hc = {};
@@ -834,7 +839,7 @@ test("the table folds away and leaves the curve names as switches", async () => 
   assert.ok((await again(panel)).includes('class="hsts"'), "and open again");
 });
 
-test("all line charts have the same height; the key figure tile for the compressor opens the drives chip", async () => {
+test("all line charts have the same height; a key figure link opens its chip", async () => {
   const { html } = await histPanel((p) => { p._metric = "temp"; });
   const { CHART_H } = await import(new URL("lib/constants.js", WWW).href);
   const chart = html.slice(html.indexOf('<svg class="ch"')); // not the line icons of the header
@@ -843,7 +848,7 @@ test("all line charts have the same height; the key figure tile for the compress
   panel.hass = fwtHist;
   const ov = await render(panel, () => { panel._tab = "overview"; });
   check(ov);
-  assert.ok(/data-act="kpi" data-v="drives"[^]*Kompressor[^]*2\.400/.test(ov), "tile with the speed");
+  assert.ok(/class="ktile go"[^>]*data-act="kpi" data-v="power"[^]*?Kompressor 2\.400 rpm/.test(ov), "tile with power and speed");
   clickAct(panel, "kpi", "drives");
   const hist = await render(panel, () => {});
   assert.ok(/class="vbtn a" data-act="metric" data-v="drives"/.test(hist), "the drives chip is selected");
@@ -860,16 +865,15 @@ test("central PTC power and energy sensors show as tiles in the rooms summary", 
   assert.ok(html.includes("2,50") && html.includes("kWh"), "energy tile");
 });
 
-test("PTC sensors appear in overview (replacing the compressor tile), diagnosis and history", async () => {
+test("PTC shows in the overview as a count in the rooms tile; its sensors appear in diagnosis and history", async () => {
   ent("sensor.ptc_w", "central", {}, "1.2", { device_class: "power", unit_of_measurement: "kW" });
   ent("sensor.ptc_e", "central", {}, "412", { device_class: "energy", unit_of_measurement: "kWh" });
   const panel = new X.ProxonFwtPanel();
   panel.hass = { ...hass, callWS: async (m) => (m.type === "proxon_modbus/settings" ? [{ device_id: "central", ptc_power_entity: "sensor.ptc_w", ptc_energy_entity: "sensor.ptc_e" }] : {}) };
   let html = await render(panel, () => { panel._tab = "overview"; });
   check(html);
-  assert.ok(html.includes("von 3 Räumen heizen"), "PTC tile with the room count");
-  assert.ok(html.includes("1,20"), "PTC power in kW");
-  assert.ok(!html.includes(">Kompressor<"), "the compressor tile makes way for the PTC tile");
+  assert.ok(html.includes("1 PTC aktiv"), "rooms tile with the PTC count");
+  assert.ok(html.includes("Kompressor 2.400 rpm"), "the compressor stays in the heat pump tile");
   html = await render(panel, () => { panel._tab = "diag"; });
   check(html);
   assert.ok(html.includes("PTC-Zusatzheizung") && html.includes("pseg"), "diagnosis tile with room segments");
@@ -879,11 +883,11 @@ test("PTC sensors appear in overview (replacing the compressor tile), diagnosis 
   assert.ok(html.includes('data-v="ptc"'), "PTC chip in the history");
 });
 
-test("without PTC sensors the compressor tile stays", async () => {
+test("without PTC sensors the heat pump tile is the same", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass;
   const html = await render(panel, () => { panel._tab = "overview"; });
-  assert.ok(html.includes("Kompressor") && !html.includes("Räumen heizen"));
+  assert.ok(html.includes("Kompressor 2.400 rpm") && !html.includes("Räumen heizen"));
 });
 
 test("values of one entity open its more-info dialog", async () => {
@@ -909,7 +913,7 @@ test("values in schema, operation, diagnosis, status, hints and hot water open t
   panel.hass = hass;
   let html = await render(panel, () => { panel._tab = "overview"; });
   for (const id of ["sensor.temp_supply_air", "sensor.temp_fresh_air", "sensor.temp_evaporator", "sensor.fan_speed_supply", "sensor.fan_speed_extract", "sensor.temp_compressor", "sensor.heat_recovery"]) link(html, id, "schema or operation");
-  link(html, "binary_sensor.error_system", "status row");
+  link(html, "binary_sensor.error_system", "status chip");
   html = await render(panel, () => { panel._tab = "diag"; });
   for (const id of ["sensor.compressor_speed", "sensor.hp_runtime_today", "binary_sensor.error_system", "binary_sensor.heat_pump_heating"]) link(html, id, "diagnosis");
   const tw = new X.ProxonFwtPanel();
@@ -1169,7 +1173,7 @@ test("the card chip names the state, not only the program", async () => {
   const q = new X.ProxonFwtPanel();
   q.hass = { ...twHass, states: { ...twStates, "sensor.tw_reason": { ...twStates["sensor.tw_reason"], state: "target_reached" }, "sensor.tw_program": { ...twStates["sensor.tw_program"], state: "normal" } } };
   const ov = await render(q, () => { q._tab = "overview"; });
-  assert.ok(/<div class="lb" title="[^"]*">Soll erreicht · Normal<\/div>/.test(ov), "state line in the overview tile");
+  assert.ok(/<div class="km" title="[^"]*"><span class="dot"[^>]*><\/span><span>Soll erreicht · Normal<\/span>/.test(ov), "state line in the overview tile");
 });
 
 test("the control card says in plain words what was decided, for every reason", async () => {
@@ -1418,4 +1422,46 @@ test("section content options: operation parts, separate controls card, schema v
   assert.deepEqual(ed._config_from(base), { type: "custom:proxon-fwt-card" }, "defaults write nothing");
   assert.deepEqual(ed._config_from({ ...base, operation_items: ["boost", "mode"], merge_operation: false, schema_view: "full", history_metric: "temp", hotwater_items: ["day"] }),
     { type: "custom:proxon-fwt-card", operation_items: ["mode", "boost"], merge_operation: false, schema_view: "full", history_metric: "temp", hotwater_items: ["day"] });
+});
+
+// ---- overview tab -----------------------------------------------------------
+test("overview: five tiles lead to their area, hints are on the overview, one-off switches are gone", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = twHass;
+  const html = await render(panel, () => { panel._tab = "overview"; });
+  assert.equal((html.match(/class="ktile /g) || []).length, 5);
+  for (const to of ['data-v="rooms"', 'data-v="warm"', 'data-v="diag"']) assert.ok(html.includes(to));
+  assert.ok(html.includes("Auffälligkeiten"));
+  for (const act of ["restoresw", "prefstage", "ptcfansw"]) assert.ok(!html.includes(`data-act="${act}"`));
+  assert.ok(html.includes('data-act="settings" data-v="ventilation"'));
+  assert.ok(!html.includes("fchip dflt"));
+  assert.ok(html.includes("Wechsel möglich") && html.includes("Stoßlüften starten") && html.includes("Kein Systemfehler") && html.includes("Gerätefilter in Ordnung"));
+  assert.ok(html.includes("135") && html.includes("Tag 45 von 180"), "filter tile: days left");
+  check(html);
+});
+
+test("overview without hot water and without rooms shows four tiles at most and no broken values", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...hass, devices: { central: devices.central } };
+  const html = await render(panel, () => { panel._tab = "overview"; });
+  assert.ok((html.match(/class="ktile /g) || []).length <= 4);
+  check(html);
+});
+
+test("overview tiles show a dash for a source without a value", async () => {
+  const panel = new X.ProxonFwtPanel();
+  const gone = Object.fromEntries(["sensor.power_consumption", "sensor.compressor_speed", "sensor.heat_recovery", "sensor.filter_age_days", "climate.room0", "climate.room1", "climate.room2"]
+    .map((k) => [k, { state: "unavailable", attributes: {} }]));
+  panel.hass = { ...hass, states: { ...states, ...gone } };
+  const html = await render(panel, () => { panel._tab = "overview"; });
+  const tiles = html.slice(html.indexOf('class="ktiles"'), html.indexOf('class="ov-schema"'));
+  assert.equal((tiles.match(/<b>–<\/b>/g) || []).length, 4);
+  check(html);
+});
+
+test("the dashboard card keeps its switches", async () => {
+  const card = new X.ProxonFwtCard();
+  card.setConfig({ sections: X.ALL_SECTIONS });
+  card.hass = hass;
+  assert.ok((await render(card, () => {})).includes('data-act="restoresw"'));
 });

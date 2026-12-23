@@ -27,4 +27,4 @@ mixin(ProxonFwtBase, HintsMethods);
 mixin(ProxonFwtBase, InteractionMethods);
 mixin(ProxonFwtBase, TwwpSectionsMethods);
 
-export { ProxonFwtBase };
+export { ProxonFwtBase, mixin };

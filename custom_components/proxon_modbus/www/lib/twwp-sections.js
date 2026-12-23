@@ -1,3 +1,4 @@
+import { lineIcon } from "./icons.js";
 import { BLUE, CORAL, AMBER, GREEN, RANGE_MS, shows, esc } from "./constants.js";
 
 const PHASE_COLOR = { pv: GREEN, normal: AMBER, minimum: CORAL, night: BLUE };
@@ -61,8 +62,7 @@ export class TwwpSectionsMethods {
     this._sig = ""; this._update();
   }
 
-  // Overview tile (panel only): water temperature and program of each heat pump; a click opens the Hot water tab.
-  // 24 h curve of the water temperature for the key figure tile (shares its data with the history when it shows 24 h).
+  // 24 h curve of the water temperature for the overview tile (shares its data with the history when it shows 24 h).
   _twSpark(t) {
     const m = this._twMetrics(t).find((x) => x.k === "water");
     if (!m) return this._sparkSvg(null, BLUE);
@@ -70,14 +70,15 @@ export class TwwpSectionsMethods {
     return this._sparkSvg(ser && ser[0] ? ser[0].pts : null, BLUE);
   }
 
+  // Overview tile (panel only): water temperature and program of each heat pump; a click opens the Hot water tab.
   _twKpi(d) {
     const many = d.twwp.length > 1;
     return d.twwp.map((t) => {
       const w = this._twWater(t), prog = this._ok(t.ents.twwp_program) ? this._state(t.ents.twwp_program).state : null;
       const bad = this._on(t.ents.twwp_sensor_problem), state = this._twChipText(t);
       const col = bad ? "#db4437" : PHASE_COLOR[prog] || "var(--secondary-text-color)";
-      return `<div class="k go" style="--kc:${col}" data-act="tab" data-v="warm" role="button" tabindex="0"><div class="ic">${this._icon(bad ? "mdi:alert-outline" : "mdi:water-boiler")}</div>
-        <div><div class="lb">${many ? t.name : this._t("tab_warm")}</div><div class="v">${w === null ? "–" : `${this._fmt(w)}°`}</div>${this._twSpark(t)}${state[0] ? `<div class="lb" title="${esc(state[2])}">${esc(state[0])}</div>` : ""}</div></div>`;
+      return `<div class="ktile go" style="--kc:${bad ? col : "#1d9e8f"}" data-act="tab" data-v="warm" role="button" tabindex="0"><div class="kh"><span class="kl">${many ? t.name : this._t("tab_warm")}</span><span class="ki">${lineIcon(bad ? "alert" : "warm")}</span></div>
+        <div class="kv"><b>${w === null ? "–" : `${this._fmt(w)}°`}</b></div>${this._twSpark(t)}${state[0] ? `<div class="km" title="${esc(state[2])}"><span class="dot" style="--dc:${col}"></span><span>${esc(state[0])}</span></div>` : ""}</div>`;
     }).join("");
   }
 

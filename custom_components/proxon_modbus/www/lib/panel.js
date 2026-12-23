@@ -1,5 +1,6 @@
 import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
-import { ProxonFwtBase } from "./compose.js";
+import { ProxonFwtBase, mixin } from "./compose.js";
+import { PanelOverviewMethods } from "./panel-overview.js";
 import { lineIcon } from "./icons.js";
 
 export class ProxonFwtPanel extends ProxonFwtBase {
@@ -209,8 +210,10 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     if (!d) {
       body = `<ha-card><div class="empty">${this._t("none")}</div></ha-card>`;
     } else if (tab === "overview") {
+      // one grid, so that phones can put hints and controls first (CSS order)
+      const area = (cls, html) => (html ? `<div class="${cls}">${html}</div>` : "");
       body = `<div class="stack">${this._sec_alerts(d)}
-        <div class="ov"><div class="col">${this._sec_schema(d)}${this._sec_kpi(d)}</div><div class="col">${this._sec_operation(d)}${this._sec_pstatus(d)}</div></div></div>`;
+        <div class="ovx">${this._sec_tiles(d)}${area("ov-schema", this._sec_schema(d))}${area("ov-op", this._sec_operation(d))}${area("ov-att", this._sec_attention(d))}</div></div>`;
     } else if (tab === "rooms") {
       body = `<div class="stack">${this._sec_rooms(d)}</div>`;
     } else if (tab === "warm") {
@@ -218,8 +221,10 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     } else if (tab === "history") {
       body = `<div class="stack"><div class="hsurf">${this._sec_history(d)}${this._sec_runtime(d)}${this._sec_energy(d)}${this._sec_ptc(d)}</div></div>`;
     } else {
-      body = `<div class="stack">${this._sec_insights(d)}${this._diagTab(d)}</div>`;
+      body = `<div class="stack">${this._diagTab(d)}</div>`;
     }
     this._paint(`${this._styleTag()}<div class="panel">${head}${body}</div>`);
   }
 }
+
+mixin(ProxonFwtPanel, PanelOverviewMethods);

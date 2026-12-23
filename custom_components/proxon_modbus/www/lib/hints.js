@@ -58,18 +58,6 @@ export class HintsMethods {
     this._hass.callWS({ type: "frontend/set_user_data", key: "proxon_fwt_dismissed", value: this._dismissed }).catch(() => {});
   }
 
-  _sec_insights(d) {
-    const ins = this._insights(d).slice(0, 3), hidden = this._hiddenInsights(d);
-    const items = ins.map((i) => `<div class="ins ${i.lvl}">${this._icon(i.icon)}<div class="it${i.ent ? " lk" : ""}" ${i.ent ? `role="button" tabindex="0" data-act="more" data-v="${esc(i.ent)}"` : ""}><b>${i.title}</b><small>${i.text}</small></div>
-      ${i.tab ? `<button class="vbtn" data-act="tab" data-v="${i.tab}">${this._t(i.go)}</button>` : ""}
-      ${this._dismissable(i) ? `<button class="x" data-act="dismiss" data-v="${i.key}" title="${this._t("dismiss")}" aria-label="${this._t("dismiss")}">${this._icon("mdi:close")}</button>` : ""}</div>`).join("");
-    const more = hidden.length
-      ? `<div class="hid"><span title="${this._t("hidden_note")}">${this._t("hidden_n", String(hidden.length))}</span> · <button class="lnk" data-act="undismiss">${this._t("show_again")}</button></div>` : "";
-    if (!items && !more) return "";
-    if (!items) return `<div class="hid slim">${this._icon("mdi:lightbulb-outline")} ${more.replace(/^<div class="hid">/, "").replace(/<\/div>$/, "")}</div>`; // only dismissed notices: a slim line instead of an empty card
-    return `<ha-card>${this._header("mdi:lightbulb-on-outline", this._t("hints"))}<div class="alerts">${items}</div>${more}</ha-card>`;
-  }
-
   _boostMode(c) {
     if (c.boost && this._state(c.boost) && this._state(c.boost).state !== "unavailable") return "timer"; // handled by the integration, with automatic return
     if (c.fan_intensive && this._on(c.intensive_ventilation_selectable)) return "intensive";
@@ -79,11 +67,12 @@ export class HintsMethods {
   }
 
   // Boost ventilation: duration chips (timer in the integration) or one button for units without it.
-  // The default duration only gets a frame and a tooltip; text stays out of the buttons.
+  // The default duration gets a tooltip (and in the card a frame); text stays out of the buttons.
+  // The panel shows three equal buttons under "Start boost ventilation".
   _boostBlock(c, withTitle) {
     const mode = this._boostMode(c);
     if (!mode) return "";
-    let note, body;
+    let note, body, title = this._t("boost");
     if (mode === "timer") {
       const st = this._state(c.boost);
       if (st.state === "on") {
@@ -92,15 +81,16 @@ export class HintsMethods {
         body = `<button class="fchip a" data-act="boost">${this._icon("mdi:stop")}${this._t("boost_stop")}</button>`;
       } else {
         const dflt = Number(st.attributes.duration_minutes) || 30;
-        note = this._t("boost_d_t");
-        body = [15, 30, 60].map((m) => `<button class="fchip ${m === dflt ? "dflt" : ""}" data-act="boostmin" data-v="${m}"${m === dflt ? ` title="${this._t("boost_std")}"` : ""}>${this._t("boost_min", String(m))}</button>`).join("");
+        note = this._t(this._isPanel ? "boost_after" : "boost_d_t");
+        if (this._isPanel) title = this._t("boost_start");
+        body = [15, 30, 60].map((m) => `<button class="fchip ${m === dflt && !this._isPanel ? "dflt" : ""}" data-act="boostmin" data-v="${m}"${m === dflt ? ` title="${this._t("boost_std")}"` : ""}>${this._t("boost_min", String(m))}</button>`).join("");
       }
     } else {
       const active = mode === "intensive" ? this._on(c.fan_intensive) : !!this._boost && this._state(c.fan_stage).state === "stage_4";
       note = this._t(mode === "intensive" ? "boost_d_i" : "boost_d_s");
       body = `<button class="fchip ${active ? "a" : ""}" data-act="boost">${this._icon(active ? "mdi:stop" : "mdi:play")}${this._t(active ? "boost_stop" : "boost_go")}</button>`;
     }
-    return `<div ${withTitle ? 'class="bblk"' : ""}><div class="lbl2">${withTitle ? `<b>${this._t("boost")}</b>` : ""}<small>${note}</small></div><div class="bch">${body}</div></div>`;
+    return `<div ${withTitle ? 'class="bblk"' : ""}><div class="lbl2">${withTitle ? `<b>${title}</b>` : ""}<small>${note}</small></div><div class="bch${this._isPanel && mode === "timer" && this._state(c.boost).state !== "on" ? " three" : ""}">${body}</div></div>`;
   }
 
   _sec_measure(d) {

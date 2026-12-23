@@ -1,4 +1,4 @@
-import { BLUE, GREEN, BAD, esc, ink } from "./constants.js";
+import { BLUE, GREEN, BAD } from "./constants.js";
 
 export class PanelSectionsMethods {
   // ---- panel-only sections ---------------------------------------------
@@ -12,36 +12,6 @@ export class PanelSectionsMethods {
     const cool = this._on(c.heat_pump_cooling), heat = this._on(c.heat_pump_heating);
     const modeKey = mode && !BAD.includes(mode.state) ? mode.state : this._ok(c.operating_mode_state) ? this._state(c.operating_mode_state).state : null;
     return line(cool ? BLUE : heat ? GREEN : "#8a8f98", this._t(cool ? "hd_cool" : heat ? "hd_heat" : "hd_idle") + (modeKey ? ` · ${this._t(modeKey)}` : ""));
-  }
-
-  // Overview status block: one quiet row per topic (icon, label, value). The heat pump state stays in the header, the fan stage in the controls.
-  _sec_pstatus(d) {
-    const c = d.central, rows = [];
-    // The row opens its tab; the value opens the entity (a row without a tab opens the entity as a whole).
-    const row = (icon, col, label, value, go = "", id = "") => `<div class="srow2 ${go ? "go" : ""}" ${go ? `role="button" tabindex="0" data-act="tab" data-v="${go}"` : id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}>
-      <span class="ic" style="color:${col}">${this._icon(icon)}</span><span class="lb2">${label}</span>${id && go ? this._lk(id, `<b style="color:${ink(col)}">${value}</b>`) : `<b style="color:${ink(col)}">${value}</b>`}</div>`;
-    const MUTED = "var(--primary-text-color)", WARN = "#c98400", BADC = "#db4437";
-    if (this._ok(c.error_system)) {
-      const bad = this._on(c.error_system);
-      rows.push(row(bad ? "mdi:alert-circle-outline" : "mdi:check-circle-outline", bad ? BADC : GREEN, this._t("error"), this._t(bad ? "has_error" : "no_error"), bad ? "diag" : "", c.error_system));
-    }
-    const f = this._filterInfo(c);
-    if (this._ok(c.filter_device) || f.known) {
-      rows.push(row("mdi:air-filter", f.due ? WARN : GREEN, this._t("filter_device"), this._t(f.due ? "change_due" : "ok"), "diag", c.filter_device));
-    }
-    if (c.mode_change_possible && this._ok(c.mode_change_possible)) {
-      const ok = this._on(c.mode_change_possible);
-      rows.push(row("mdi:swap-horizontal", MUTED, this._t("mode_change"), this._t(ok ? "possible" : "not_possible"), "", c.mode_change_possible));
-    }
-    if (c.bypass_active && this._ok(c.bypass_active)) {
-      const kind = this._bypassKind(), txt = this._t(this._bpKey());
-      rows.push(row(kind === "defrost" ? "mdi:snowflake-melt" : "mdi:routes", kind ? BLUE : MUTED, txt.replace(/\s*\(.*\)$/, ""), "", "", c.bypass_active));
-    }
-    const ptc = d.rooms.filter((r) => this._on(r.ents.ptc_active)).length;
-    const ptcEna = d.rooms.filter((r) => r.ents.ptc_enable && this._on(r.ents.ptc_enable)).length;
-    if (d.rooms.length) rows.push(row("mdi:home-outline", ptc ? WARN : MUTED, `${this._t("rooms")} · ${this._t("rs_heat")}`, `${ptc} ${this._t("rs_active")} · ${ptcEna} ${this._t("rs_enabled")}`, "rooms"));
-    if (!rows.length) return "";
-    return `<ha-card>${this._header("mdi:clipboard-check-outline", this._t("status"))}<div class="srows2">${rows.join("")}</div></ha-card>`;
   }
 
   _insightsAll(d) {

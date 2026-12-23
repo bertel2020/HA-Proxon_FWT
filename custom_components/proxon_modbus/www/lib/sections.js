@@ -1,4 +1,5 @@
-import { MODE_META, FAN_STAGES, BLUE, CORAL, AMBER, GREEN, WRITE_ERROR_SHOWN_MS, BAD, DEFROST_MAX_FRESH, shows, esc, ink } from "./constants.js";
+import { MODE_META, FAN_STAGES, BLUE, CORAL, GREEN, WRITE_ERROR_SHOWN_MS, BAD, DEFROST_MAX_FRESH, shows, esc, ink } from "./constants.js";
+import { lineIcon } from "./icons.js";
 
 export class SectionsMethods {
   // ---- sections ---------------------------------------------------------
@@ -77,40 +78,7 @@ export class SectionsMethods {
     return `<div class="alerts">${out.map(([k, i, t, go]) => `<div class="banner ${k}${go ? " go" : ""}" ${go ? `data-act="tab" data-v="${go}" role="button" tabindex="0"` : ""}>${this._icon(i)}${t}${go ? `<span class="bgo">${this._t("tw_open")}${this._icon("mdi:chevron-right")}</span>` : ""}</div>`).join("")}</div>`;
   }
 
-  _sec_kpi(d) {
-    const c = d.central;
-    // In the panel a tile opens the matching history; the heat recovery tile also carries a 24 h sparkline.
-    const panel = this._isPanel;
-    const missing = (v) => v === null || v === undefined;
-    // A missing value shows a dash, so the four tiles are always the same and it is visible which one has no data.
-    // A missing value says why: no source at all (`src` false: nothing chosen or found) or a source without a value.
-    const tile = (icon, color, label, value, unit = "", metric = "", extra = "", src = true, ent = "") => missing(value)
-      ? tile0(icon, color, label, "–", "", "", `<div class="lb" title="${this._t(src ? "kpi_nodata" : "kpi_nosrc")}">${this._t(src ? "kpi_nodata" : "kpi_nosrc")}</div>`)
-      : tile0(icon, color, label, value, unit, metric, extra, ent);
-    const tile0 = (icon, color, label, value, unit, metric, extra, ent = "") =>
-      `<div class="k ${panel && metric ? "go" : !panel && ent ? "go lk" : ""}" style="--kc:${color}" ${panel && metric ? `data-act="kpi" data-v="${metric}" role="button" tabindex="0"` : !panel && ent ? `data-act="more" data-v="${esc(ent)}" role="button" tabindex="0"` : ""}><div class="ic">${this._icon(icon)}</div><div><div class="lb">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>${extra}</div></div>`;
-    const eff = this._efficiency();
-    const bypass = this._on(c.bypass_active);
-    const power = this._pnum(), rpm = this._ok(c.compressor_speed) ? this._num(c.compressor_speed) : null;
-    // Pairs read together (two columns on phones): supply / outside air, heat recovery / unit power, PTC (or compressor) / hot water.
-    const ptcId = this._ptcP(), ptcW = ptcId ? this._watts(ptcId) : null, [ptcOn, ptcN] = this._ptcRooms(d);
-    const ptcTile = tile("mdi:radiator", CORAL, this._t("ptc_short"), ptcW === null ? null : ptcW >= 1000 ? this._fmt(ptcW / 1000, 2) : this._fmt(ptcW, 0), ptcW !== null && ptcW >= 1000 ? "kW" : "W", "ptc",
-      `${this._kpiSpark(d, "ptc", this._t("ptc_power"), CORAL, { lo: 0, step: true })}${ptcN ? `<div class="lb">${this._t("ptc_rooms", ptcOn, ptcN)}</div>` : ""}`, true, ptcId);
-    const html = tile("mdi:thermometer", CORAL, this._t("supply_t"), this._temp(c.temp_supply_air), "", "temp", this._kpiSpark(d, "temp", this._t("supply_t"), CORAL), !!c.temp_supply_air, c.temp_supply_air) +
-      tile("mdi:weather-partly-cloudy", BLUE, this._t("outside"), this._temp(this._outdoorId()), "", "temp", this._kpiSpark(d, "temp", this._t("outside"), BLUE), !!this._outdoorId(), this._outdoorId()) +
-      tile("mdi:percent-circle-outline", GREEN, this._t("efficiency"), bypass ? this._t(this._bypassKind() === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? null : `${eff} % <span title="${this._t("eff_info")}">${this._icon("mdi:information-outline", 'class="info"')}</span>`, "", "eff", this._effSpark(d), true, c.heat_recovery) +
-      tile("mdi:flash", AMBER, this._t("power"), power === null ? null : this._fmt(power, power % 1 ? 1 : 0),
-        "W", "power", this._kpiSpark(d, "power", this._t("power"), AMBER, { lo: 0, step: true }), !!this._powerId(), this._powerId()) +
-      (ptcId ? ptcTile : (
-      tile("mdi:engine-outline", "#7e57c2", this._t("compressor"), rpm === null ? null : this._fmt(rpm, 0), "rpm", "drives",
-        this._kpiSpark(d, "drives", this._t("compressor"), "#7e57c2", { lo: 0 }), !!c.compressor_speed, c.compressor_speed)
-      )) +
-      (panel && d.twwp.length ? this._twKpi(d) : "");
-    if (![this._temp(c.temp_supply_air), power, rpm, this._temp(this._outdoorId()), bypass ? 1 : eff].some((v) => !missing(v))) return "";
-    return `<ha-card>${this._header("mdi:gauge", this._t("kpi"))}<div class="kpiw"><div class="kpi">${html}</div></div></ha-card>`;
-  }
-
-  // Small 24 h curve for a key figure tile (panel only). pts: [[time, value]]; o: { lo, hi } to widen the scale, step for a staircase.
+  // Small 24 h curve for an overview tile (panel only). pts: [[time, value]]; o: { lo, hi } to widen the scale, step for a staircase.
   // Without enough data an empty placeholder of the same height keeps all tiles equally tall.
   _sparkSvg(pts, color, o = {}) {
     if (!this._isPanel) return "";
@@ -122,24 +90,6 @@ export class SectionsMethods {
     if (hi - lo < 1e-9) hi = lo + 1;
     const line = (o.step ? this.constructor._stairs(pts) : pts).map(([t, v]) => `${(((t - t0) / (t1 - t0)) * W).toFixed(1)},${(H - ((v - lo) / (hi - lo)) * (H - 2) - 1).toFixed(1)}`).join(" ");
     return `<svg class="spk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="1.2" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${line}"/></svg>`;
-  }
-
-  // The 24 h curve of one curve of a history metric (shares its data with the history chart); label picks the curve.
-  _kpiSpark(d, metric, label, color, o) {
-    if (!this._isPanel) return "";
-    const defs = this._metricDefs(d, metric), i = defs.findIndex((x) => x[1] === label);
-    if (i < 0) return this._sparkSvg(null, color);
-    const ser = this._hget(`s|24h|${metric}`, () => this._loadSeries("24h", metric, defs));
-    return this._sparkSvg(ser && ser[i] ? ser[i].pts : null, color, o);
-  }
-
-  // Small 24 h curve of the heat recovery rate.
-  _effSpark(d) {
-    if (!this._isPanel) return "";
-    const defs = this._metricDefs(d, "eff");
-    if (!defs.length) return this._sparkSvg(null, GREEN);
-    const ser = this._hget("s|24h|eff", () => this._loadSeries("24h", "eff", defs));
-    return this._sparkSvg(ser && ser[0] ? ser[0].pts : null, GREEN, { lo: 50, hi: 90 });
   }
 
   _sec_air(d) {
@@ -310,7 +260,7 @@ export class SectionsMethods {
 
   // Panel only: operating mode and fan stages in one card (the dashboard card keeps them as separate sections).
   _sec_operation(d, o = {}) {
-    const c0 = d.central;
+    const c0 = d.central, panel = this._isPanel;
     if (!c0.operating_mode && !c0.fan_stage && !c0.fan_auto && !c0.fan_intensive) return "";
     // operation_items: the parts the card config chose (all by default); a part left out is drawn as if its entity were missing.
     const on = (k) => shows(this._config, "operation_items", k);
@@ -319,42 +269,50 @@ export class SectionsMethods {
     const c = { ...c0 };
     for (const [k, ids] of Object.entries(drop)) if (!on(k)) for (const id of ids) delete c[id];
     // operating mode
-    let modeHtml = "", desc = "";
+    let modeHtml = "", desc = "", change = "";
     if (c.operating_mode) {
       const m = this._modeState(c);
-      desc = m.desc;
+      // the panel says next to the title whether the mode can be changed, instead of describing the mode
+      desc = panel ? (m.readonly ? m.desc : "") : m.desc;
+      if (panel && c.mode_change_possible && this._ok(c.mode_change_possible)) change = `<span class="lr">${this._t(this._on(c.mode_change_possible) ? "chg_ok" : "chg_no")}</span>`;
       const buttons = this._modeButtons(m, (o, meta) => `${this._icon(meta.icon)}<span class="lf">${this._t(o)}</span><span class="ls">${this._t(`ms_${o}`)}</span>`);
       modeHtml = `${m.banner}<div class="seg cmp mo" style="grid-template-columns:repeat(${m.opts.length},1fr)">${buttons}</div>`;
     }
+    const rpm = (id, ic) => this._num(id) === null ? "" : this._lk(id, `${this._icon(ic, 'class="info"')} ${this._num(id).toLocaleString(this._hass.language)}`);
+    const rp = rpm(c.fan_speed_supply, "mdi:arrow-top-right") + rpm(c.fan_speed_extract, "mdi:arrow-bottom-left");
+    const speeds = rp ? `<span class="rp">${rp}<span>rpm</span></span>` : "";
     // fan stages
     let fanHtml = "", current = "";
     if (c.fan_stage || c.fan_auto) {
       const f = this._fanState(c);
       const buttons = this._fanButtons(c, f, (icon, label) => label);
       current = f.current;
-      fanHtml = `<div class="lbl2">${this._t("fan_stage_l")}${!f.stageOk && c.fan_stage ? `<span class="tag">${this._t("fan_note")}</span>` : ""}</div>
+      fanHtml = `<div class="lbl2">${this._t("fan_stage_l")}${!f.stageOk && c.fan_stage ? `<span class="tag">${this._t("fan_note")}</span>` : ""}${panel && speeds ? `<span class="lr">${speeds}</span>` : ""}</div>
         <div class="seg cmp fs" style="grid-template-columns:repeat(6,1fr)">${buttons}</div>`;
     }
-    const rpm = (id, ic) => this._num(id) === null ? "" : this._lk(id, `${this._icon(ic, 'class="info"')} ${this._num(id).toLocaleString(this._hass.language)}`);
-    const rp = rpm(c.fan_speed_supply, "mdi:arrow-top-right") + rpm(c.fan_speed_extract, "mdi:arrow-bottom-left");
-    const intensive = c.fan_intensive ? `<span class="tg">${this._t("intensive")}<ha-switch aria-label="${this._t('intensive')}" data-act="intensive" ${this._on(c.fan_intensive) ? "checked" : ""} ${this._ok(c.fan_intensive) ? "" : "disabled"}></ha-switch></span>` : "";
-    const inline = rp || intensive ? `<div class="oinline">${rp ? `<span class="rp">${rp}<span>rpm</span></span>` : ""}${intensive}</div>` : "";
+    const sw = c.fan_intensive ? `<ha-switch aria-label="${this._t('intensive')}" data-act="intensive" ${this._on(c.fan_intensive) ? "checked" : ""} ${this._ok(c.fan_intensive) ? "" : "disabled"}></ha-switch>` : "";
+    // the card keeps speeds and switch in one line; the panel has the speeds beside the stages and the switch as a row
+    const inline = panel
+      ? `${speeds && !fanHtml ? `<div class="oinline">${speeds}</div>` : ""}${sw ? `<div class="row oprow"><span class="opic">${lineIcon("wind")}</span>${this._t("intensive")}<span class="sp">${sw}</span></div>` : ""}`
+      : speeds || sw ? `<div class="oinline">${speeds}${sw ? `<span class="tg">${this._t("intensive")}${sw}</span>` : ""}</div>` : "";
     let restore = "";
-    if (c.fan_stage_restore) {
+    if (c.fan_stage_restore && !panel) {
       const { pref, prefLabel } = this._restoreState(c);
       restore = `<div class="row">${this._icon("mdi:fan-clock")}${this._t("fan_restore")}<span class="sp"><ha-switch aria-label="${this._t('fan_restore')}" data-act="restoresw" ${this._on(c.fan_stage_restore) ? "checked" : ""} ${this._ok(c.fan_stage_restore) ? "" : "disabled"}></ha-switch></span></div>
         <div class="note rsub prefrow"><span>${this._t("fan_pref")}${prefLabel ? "" : `: ${this._t("fan_pref_none")}`}</span>${this._prefSeg(c, pref)}</div>`;
     }
-    const ptcFan = c.ptc_fan_boost
+    const ptcFan = c.ptc_fan_boost && !panel
       ? `<div class="row">${this._icon("mdi:fan-plus")}${this._t("ptc_fan")}<span class="sp"><ha-switch aria-label="${this._t('ptc_fan')}" data-act="ptcfansw" ${this._on(c.ptc_fan_boost) ? "checked" : ""} ${this._ok(c.ptc_fan_boost) ? "" : "disabled"}></ha-switch></span></div>` : "";
     const hp = this._on(c.heat_pump_cooling) ? this._t("hp_cooling") : this._on(c.heat_pump_heating) ? this._t("hp_heating") : this._t("hp_idle");
     const right = [c.heat_pump_heating ? hp : "", current].filter(Boolean).join(" · ");
-    const cool = !this._isPanel && c.cooling_enable
+    const cool = !panel && c.cooling_enable
       ? `<div class="row">${this._icon("mdi:snowflake")}${this._t("cooling_enable")}<span class="sp"><ha-switch aria-label="${this._t('cooling_enable')}" data-act="coolsw" ${this._on(c.cooling_enable) ? "checked" : ""} ${this._ok(c.cooling_enable) ? "" : "disabled"}></ha-switch></span></div>` : "";
-    const body = `${c.operating_mode ? `<div class="lbl2">${this._t("mode")}</div>` : ""}${modeHtml}${fanHtml}${inline}
-      ${desc ? `<div class="note">${desc}</div>` : ""}${restore}${ptcFan}${on("boost") ? this._boostBlock(c0, true) : ""}${cool}`;
+    // one-off settings: the panel only says how they stand and leads to the settings page
+    const once = panel ? this._opSummary(c) : "";
+    const body = `${c.operating_mode ? `<div class="lbl2">${this._t("mode")}${change}</div>` : ""}${modeHtml}${fanHtml}${inline}
+      ${desc ? `<div class="note">${desc}</div>` : ""}${restore}${ptcFan}${once}${on("boost") ? this._boostBlock(c0, true) : ""}${cool}`;
     if (!body.trim()) return ""; // every chosen part is missing
-    const inner = `${o.bare ? "" : this._header("mdi:tune-variant", this._t("operation"), right)}${body}`;
+    const inner = `${o.bare ? "" : this._header("mdi:tune-variant", this._t("operation"), panel ? "" : right)}${body}`;
     return o.bare ? `<div class="opw bare">${inner}</div>` : `<ha-card class="opw">${inner}</ha-card>`;
   }
 

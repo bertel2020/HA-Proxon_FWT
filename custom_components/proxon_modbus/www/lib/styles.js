@@ -3,8 +3,6 @@ export const CSS = `
   :host([busy]) [data-act]:not([data-act="tab"]):not([data-act="view"]):not([data-act="room"]):not([data-act="rclose"]):not([data-act="noop"]):not([data-act="rstep"]):not([data-act="twstep"]):not([data-act="up"]):not([data-act="down"]) { opacity: .6; pointer-events: none; }
 :host { display: block; color: var(--primary-text-color); --pbd: color-mix(in srgb, var(--primary-text-color) 24%, transparent); --tp: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color)); }
 * { box-sizing: border-box; }
-.ov { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-@media (max-width: 1180px) { .ov { grid-template-columns: minmax(0, 1fr); } .ov > .col:last-child { order: -1; } }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 12px; align-items: start; }
@@ -62,33 +60,7 @@ ha-card { padding: 14px 16px; display: block; border: 1px solid var(--ha-card-bo
 .k .v { font-size: 18px; font-weight: 500; }
 .k .v.small { font-size: 15px; }
 .kgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kpiw { container-type: inline-size; }
-.kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); grid-auto-rows: 1fr; gap: 10px; } /* every row equally tall */
-@container (max-width: 900px) { .kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container (max-width: 640px) { .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container (max-width: 520px) { .kpi .ic { width: 28px; height: 28px; } .kpi .k { column-gap: 8px; } .kpi .v { font-size: 20px; } .kpi .v small { font-size: 12px; white-space: nowrap; } .kpi .lb { font-size: 12px; } }
-/* icon and text on top, the 24 h curve below over the full width of the tile (the inner div is dissolved so its children join the grid) */
-.kpi .k, .panel .kpi .k { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 12px; align-items: start; min-width: 0; padding: 14px; border-radius: 14px;
-  --kb: var(--kc, var(--divider-color));
-  background: color-mix(in srgb, var(--kb) 9%, var(--card-background-color));
-  border: 1px solid color-mix(in srgb, var(--kb) 38%, transparent);
-  box-shadow: inset 0 3px 0 var(--kb), 0 3px 10px color-mix(in srgb, var(--kb) 22%, transparent); } /* tinted, framed, with a bar on top: reads as a tile in the panel too */
-.kpi .k > div:last-child { display: contents; }
-.kpi .k .ic { grid-column: 1; grid-row: 1 / span 2; }
-.kpi .k .lb, .kpi .k .v { grid-column: 2; }
-.kpi .k:not(:has(.spk)) { grid-template-rows: auto auto; }
-@container (max-width: 360px) { .kpi .v { font-size: 18px; } }
-.kpi .k .spk { grid-column: 1 / -1; align-self: end; margin-top: 8px; }
-.kpi .k .v ~ .lb { grid-column: 1 / -1; margin-top: 4px; }
-.kpi .k.go { cursor: pointer; transition: transform .12s, box-shadow .12s; } .kpi .k.go:hover { transform: translateY(-1px); } .kpi .k.go:hover .ic { filter: brightness(.95); outline: 1px solid color-mix(in srgb, var(--kc) 50%, transparent); }
 .spk { display: block; width: 110px; max-width: 100%; height: 22px; margin-top: 2px; }
-.kpi .spk { width: 100%; height: 30px; }
-.kpi .lb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpi .ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none;
-  background: color-mix(in srgb, var(--kc) 18%, transparent); color: var(--kc); }
-.kpi .ic ha-icon { --mdc-icon-size: 20px; }
-.kpi .v { font-size: 22px; font-weight: 500; line-height: 1.15; }
-.kpi .v small { font-size: 13px; color: var(--secondary-text-color); font-weight: 400; }
 .rsub { margin: 0 0 4px; padding-left: 26px; }
 .prefrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pseg { padding: 2px; border-radius: 9px; } .pseg button { padding: 3px 11px; font-size: 13px; min-width: 30px; justify-content: center; }
@@ -413,11 +385,63 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .dt { padding: 14px; }
 .panel .rseg, .panel .seg.cmp { border: 0; }
 .panel .ins { border-left-width: 3px; border-radius: 10px; }
-.srows2 { display: grid; }
-.srow2 { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }
-.srow2:first-child { border-top: 0; padding-top: 0; } .srow2:last-child { padding-bottom: 0; }
-.srow2 .ic { --mdc-icon-size: 20px; display: inline-flex; flex: none; } .srow2 .lb2 { min-width: 0; } .srow2 b { margin-left: auto; font-weight: 500; text-align: right; }
-.srow2.go { cursor: pointer; } .srow2 > .lk { margin-left: auto; }
+/* Overview: tiles on top, the diagram beside the controls, hints below. */
+.panel .ovx { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; }
+.panel .ovx > * { min-width: 0; }
+.panel .ov-schema, .panel .ov-op, .panel .ov-att { display: grid; grid-template-columns: minmax(0, 1fr); }
+.panel .ktiles, .panel .ov-att { grid-column: 1 / -1; }
+.panel .ktiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.panel .ktile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px; border-radius: 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--kc) 5%, var(--ha-card-background, var(--card-background-color))); box-shadow: var(--ha-card-box-shadow, none); border: 1px solid color-mix(in srgb, var(--kc) 22%, var(--divider-color)); }
+.panel .ktile:hover { border-color: var(--kc); }
+.panel .kh { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.panel .kl { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--secondary-text-color); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel .ki { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: color-mix(in srgb, var(--kc) 75%, var(--primary-text-color)); background: color-mix(in srgb, var(--kc) 17%, transparent); }
+.panel .ki .li { width: 18px; height: 18px; }
+.panel .kv { margin-top: -10px; white-space: nowrap; }
+.panel .kv b { font-size: 26px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.panel .kv small { font-size: 13px; color: var(--secondary-text-color); margin-left: 4px; }
+.panel .kbar { height: 4px; border-radius: 2px; margin: 4px 0; background: color-mix(in srgb, var(--primary-text-color) 14%, transparent); overflow: hidden; }
+.panel .kbar i { display: block; height: 100%; background: var(--kc); }
+.panel .ktile .spk { width: 100%; height: 26px; margin: 0; }
+.panel .km { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--secondary-text-color); }
+.panel .km > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel .lr { margin-left: auto; font-size: 12px; display: inline-flex; gap: 8px; align-items: center; }
+.panel .lr .rp { display: inline-flex; gap: 8px; align-items: center; }
+.panel .oprow { margin-top: 12px; padding: 10px 0 0; }
+.panel .opic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; color: var(--tp); background: color-mix(in srgb, var(--primary-color) 12%, transparent); }
+.panel .opic .li { width: 18px; height: 18px; }
+.panel .opsum { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); text-align: left; cursor: pointer; }
+.panel .opsum .ot { flex: 1; min-width: 0; } .panel .opsum small { display: block; font-size: 12px; color: var(--secondary-text-color); }
+.panel .opsum > .li { color: var(--secondary-text-color); }
+.panel .bch.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel .bch.three .fchip { justify-content: center; border-radius: 10px; min-height: 44px; }
+.panel .cnt { padding: 1px 9px; border-radius: 99px; background: var(--secondary-background-color); color: var(--primary-text-color); font-size: 12px; }
+.panel .att .ins { display: flex; gap: 12px; align-items: center; padding: 6px 0; border: 0; border-radius: 0; background: none; }
+.panel .att .ins + .ins { border-top: 1px solid var(--divider-color); }
+.panel .att .ins > ha-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; --mdc-icon-size: 20px; margin: 0; color: color-mix(in srgb, var(--ic) 65%, var(--primary-text-color)); background: color-mix(in srgb, var(--ic) 15%, transparent); }
+.panel .alink { font: inherit; font-size: 14px; border: 0; background: none; color: var(--tp); cursor: pointer; padding: 0 4px; min-height: 32px; white-space: nowrap; }
+.panel .schips { display: flex; gap: 8px; flex-wrap: wrap; }
+.panel .att .ins ~ .schips, .panel .att .hid ~ .schips { border-top: 1px solid var(--divider-color); padding-top: 12px; margin-top: 8px; }
+.panel .att .hid { margin-top: 4px; }
+.panel .schip { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border: 0; border-radius: 99px; cursor: pointer;
+  color: color-mix(in srgb, var(--c) 50%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.panel .schip .li { width: 14px; height: 14px; }
+@media (max-width: 1180px) {
+  .panel .ovx { grid-template-columns: minmax(0, 1fr); }
+  .panel .ov-op { order: 1; } .panel .ov-schema { order: 2; } .panel .ov-att { order: 3; }
+}
+@media (max-width: 640px) {
+  .panel .ov-att { order: 1; } .panel .ov-op { order: 2; } .panel .ktiles { order: 3; } .panel .ov-schema { order: 4; }
+  .panel .ktiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .panel .ktile { padding: 12px 10px; }
+  .panel .kh { gap: 4px; } .panel .kl { letter-spacing: 0; font-size: 11px; }
+  .panel .km { align-items: baseline; } .panel .km > span:last-child { white-space: normal; }
+  .panel .ktile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .panel .alink, .panel .schip, .panel .att .hid .lnk { min-height: 44px; }
+  .panel .att .ins .x { width: 44px; height: 44px; margin: 0; }
+  .panel .seg.cmp button, .panel .fchip { min-height: 44px; }
+}
 /* History tab: the sections share one surface, separated by lines. */
 .panel .hsurf { background: var(--ha-card-background, var(--card-background-color)); border-radius: 12px; padding: 0 18px; box-shadow: var(--ha-card-box-shadow, none); }
 .panel .hsurf ha-card { background: none; box-shadow: none; border-radius: 0; padding: 16px 0; }
