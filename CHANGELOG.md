@@ -11,6 +11,7 @@
   - **Auswahl:** Ozean (Standard), Wald und Graphit, dazu „Wie HA“, Hell oder Dunkel unter „Einstellungen → Darstellung“.
   - **Gespeichert:** je Home-Assistant-Benutzer. Die Dashboard-Karte folgt weiter dem Theme.
 - **Eigene Sensoren je Raum (Panel):** Die Einstellungen zeigen sie als Tabelle mit je einer Spalte für CO₂ und Feuchte, am Handy als Block je Raum.
+- **Warmwasser (Panel):** Der Speicher ist höher gezeichnet und nutzt den Platz in der Karte besser.
 - **Einstellungen (Panel):** Werte stehen direkt neben ihrer Bezeichnung statt am rechten Rand.
 - **Oberfläche neu:** Das Seitenpanel „Proxon FWT“ hat einen neuen Aufbau und eine neue Bedienung. Die Dashboard-Karte behält ihren Aufbau.
   - **Kopfzeile:** eine Zeile mit Zustand unter dem Namen (z. B. „Heizt · Eco Winter“), Reitern mit Linien-Icons sowie Lupe und Zahnrad am rechten Ende. In schmaleren Fenstern am Desktop stehen die Reiter in einer zweiten Zeile, am Handy bleiben sie als Leiste am unteren Rand.

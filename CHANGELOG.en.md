@@ -11,6 +11,7 @@
   - **Choice:** Ocean (default), Forest and Graphite, plus “Like HA”, light or dark under “Settings → Appearance”.
   - **Stored:** per Home Assistant user. The dashboard card still follows the theme.
 - **Own sensors per room (panel):** The settings show them as a table with one column each for CO₂ and humidity, on phones as one block per room.
+- **Hot water (panel):** The tank is drawn taller and makes better use of the space in its card.
 - **Settings (panel):** Values sit right next to their label instead of at the right edge.
 - **New interface:** The "Proxon FWT" side panel has a new layout and new controls. The dashboard card keeps its layout.
   - **Header:** one row with the state below the name (e.g. "Heating · Eco Winter"), tabs with line icons, and a magnifier and gear at the right end. In narrower desktop windows the tabs move to a second row; on phones they stay as a bar at the bottom.

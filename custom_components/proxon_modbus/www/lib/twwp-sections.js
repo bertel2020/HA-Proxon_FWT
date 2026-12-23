@@ -162,9 +162,9 @@ export class TwwpSectionsMethods {
     const heats = pw !== null && pw > 100, prog = this._ok(t.ents.twwp_program) ? this._state(t.ents.twwp_program).state : null, night = prog === "night";
     const bad = this._on(t.ents.twwp_sensor_problem), outer = c.outer_temp ? this._num(c.outer_temp) : null;
     const col = w === null ? "var(--divider-color)" : tn !== null && w >= tn ? CORAL : tm !== null && w >= tm ? AMBER : BLUE;
-    // Fill level: the water temperature on the 30 to 65 degree scale, drawn into the water part of the tank (y 72 to 200).
-    const yv = (v) => 72 + (1 - (Math.max(S_LO, Math.min(S_HI, v)) - S_LO) / (S_HI - S_LO)) * 128;
-    const lvl = w === null ? 200 : yv(w);
+    // Fill level: the water temperature on the 30 to 65 degree scale, drawn into the water part of the tank (y 72 to 250).
+    const yv = (v) => 72 + (1 - (Math.max(S_LO, Math.min(S_HI, v)) - S_LO) / (S_HI - S_LO)) * 178;
+    const lvl = w === null ? 250 : yv(w);
     // The three targets as small marks at the right edge of the tank, so the state reads without the scale.
     let lastY = -1e9;
     const marks = [[tm, "tw_ref_min"], [tn, "tw_ref_n"], [t.ents.twwp_target_pv ? this._num(t.ents.twwp_target_pv) : null, "tw_pv_line"]]
@@ -178,21 +178,21 @@ export class TwwpSectionsMethods {
       ? `<path transform="translate(10,28) scale(1.05)" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="${NIGHT}"/>`
       : `<g opacity="${sunOn ? 1 : 0.4}"><circle cx="22" cy="40" r="9" fill="${AMBER}"/><g stroke="${AMBER}" stroke-width="2.4" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="22" y1="26" x2="22" y2="22" transform="rotate(${a} 22 40)"/>`).join("")}</g></g>
       <path class="twflow" d="M40 40 H 52" fill="none" stroke="${flow}" stroke-width="2.5"/><path d="M47 35 L53 40 L47 45" fill="none" stroke="${flow}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const svg = `<svg class="twhsvg ${heats ? "heat" : ""}" viewBox="0 0 300 226" role="img" aria-label="${this._t("tw_tank")} ${w === null ? "" : this._fmt(w) + "°"}">
-      <title>${this._t("tw_tank_note")}</title><defs><clipPath id="twc${i}"><rect x="0" y="0" width="112" height="200" rx="28"/></clipPath>
+    const svg = `<svg class="twhsvg ${heats ? "heat" : ""}" viewBox="0 0 300 276" role="img" aria-label="${this._t("tw_tank")} ${w === null ? "" : this._fmt(w) + "°"}">
+      <title>${this._t("tw_tank_note")}</title><defs><clipPath id="twc${i}"><rect x="0" y="0" width="112" height="250" rx="28"/></clipPath>
         <linearGradient id="twg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.6"/><stop offset="1" style="stop-color:${col};stop-opacity:.92"/></linearGradient>
         <linearGradient id="twh${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--secondary-background-color)"/><stop offset="1" style="stop-color:color-mix(in srgb, var(--primary-text-color) 16%, var(--secondary-background-color))"/></linearGradient></defs>
       ${scene}
       <g transform="translate(58,10)">
-        <ellipse cx="56" cy="205" rx="54" ry="5" fill="var(--primary-text-color)" opacity=".12"/>
-        <rect x="14" y="196" width="22" height="9" rx="3" fill="var(--primary-text-color)" opacity=".4"/><rect x="76" y="196" width="22" height="9" rx="3" fill="var(--primary-text-color)" opacity=".4"/>
-        <rect width="112" height="200" rx="28" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-opacity=".3" stroke-width="2"/>
+        <ellipse cx="56" cy="255" rx="54" ry="5" fill="var(--primary-text-color)" opacity=".12"/>
+        <rect x="14" y="246" width="22" height="9" rx="3" fill="var(--primary-text-color)" opacity=".4"/><rect x="76" y="246" width="22" height="9" rx="3" fill="var(--primary-text-color)" opacity=".4"/>
+        <rect width="112" height="250" rx="28" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-opacity=".3" stroke-width="2"/>
         <g clip-path="url(#twc${i})">
-          <rect x="0" y="70" width="112" height="130" fill="var(--secondary-background-color)" opacity=".55"/>
-          <rect x="0" y="${lvl.toFixed(1)}" width="112" height="${(200 - lvl).toFixed(1)}" fill="url(#twg${i})"/>
+          <rect x="0" y="70" width="112" height="180" fill="var(--secondary-background-color)" opacity=".55"/>
+          <rect x="0" y="${lvl.toFixed(1)}" width="112" height="${(250 - lvl).toFixed(1)}" fill="url(#twg${i})"/>
           <path d="M0 ${lvl.toFixed(1)} q14 -5 28 0 t28 0 t28 0 t28 0 v6 h-112 z" fill="#fff" opacity=".35"/>
-          ${heats && lvl < 170 ? [22, 48, 74, 96].map((x, k) => `<circle class="bub" cx="${x}" cy="192" r="${k % 2 ? 2 : 3}" fill="#fff" style="animation-delay:${k * 0.7}s"/>`).join("") : ""}
-          <rect x="95" y="80" width="6" height="108" rx="3" fill="#fff" opacity=".22"/>
+          ${heats && lvl < 220 ? [22, 48, 74, 96].map((x, k) => `<circle class="bub" cx="${x}" cy="242" r="${k % 2 ? 2 : 3}" fill="#fff" style="animation-delay:${k * 0.7}s"/>`).join("") : ""}
+          <rect x="95" y="80" width="6" height="158" rx="3" fill="#fff" opacity=".22"/>
           <rect x="0" y="0" width="112" height="70" fill="url(#twh${i})"/>
           <rect x="0" y="68" width="112" height="4" fill="var(--primary-text-color)" opacity=".22"/>
         </g>
@@ -202,10 +202,10 @@ export class TwwpSectionsMethods {
         <g fill="var(--primary-text-color)" opacity=".4">${[14, 23, 32, 41].map((y) => `<rect x="68" y="${y}" width="30" height="4" rx="2"/>`).join("")}</g>
         <circle cx="92" cy="58" r="4.5" fill="${heats ? GREEN : "var(--divider-color)"}" stroke="var(--primary-text-color)" stroke-opacity=".25"/>
         ${this._lk(c.outer_temp, `<text x="36" y="66" font-size="14" font-weight="700" text-anchor="middle" fill="var(--primary-text-color)">${outer === null ? "" : this._fmt(outer) + "°"}</text>`, "g")}
-        <rect x="2" y="124" width="108" height="52" rx="14" fill="var(--card-background-color)" opacity=".92"/>
-        <circle cx="18" cy="146" r="5" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-width="1.8"/>
-        ${this._lk(c.water_temp || t.heater, `<text x="64" y="153" text-anchor="middle" font-size="27" font-weight="700" fill="var(--primary-text-color)">${w === null ? "–" : this._fmt(w) + "°"}</text>`, "g")}
-        <text x="58" y="170" text-anchor="middle" font-size="10.5" fill="var(--secondary-text-color)">${this._t("tw_mp")}</text>
+        <rect x="2" y="174" width="108" height="52" rx="14" fill="var(--card-background-color)" opacity=".92"/>
+        <circle cx="18" cy="196" r="5" fill="var(--card-background-color)" stroke="var(--primary-text-color)" stroke-width="1.8"/>
+        ${this._lk(c.water_temp || t.heater, `<text x="64" y="203" text-anchor="middle" font-size="27" font-weight="700" fill="var(--primary-text-color)">${w === null ? "–" : this._fmt(w) + "°"}</text>`, "g")}
+        <text x="58" y="220" text-anchor="middle" font-size="10.5" fill="var(--secondary-text-color)">${this._t("tw_mp")}</text>
         ${marks}
       </g></svg>`;
     // One row per value; a value with an entity opens its dialog and shows a chevron.

@@ -617,7 +617,7 @@ test("the housing in the main picture is clearly taller than wide, and everythin
   const m = /<rect width="(\d+)" height="(\d+)" rx="\d+" fill="var\(--card-background-color\)"/.exec(html);
   assert.ok(m, "housing outline");
   const [w, h] = [Number(m[1]), Number(m[2])];
-  assert.ok(h / w >= 1.3 && h / w <= 1.9, `aspect ${(h / w).toFixed(2)} looks like a standing unit`);
+  assert.ok(h / w >= 1.3 && h / w <= 2.3, `aspect ${(h / w).toFixed(2)} looks like a standing unit`);
   const vb = /viewBox="0 0 (\d+) (\d+)" role="img" aria-label="Speicher/.exec(html);
   assert.ok(vb && Number(vb[2]) >= h + 10, "the picture is high enough for the housing");
   assert.ok(Number(vb[1]) >= 8 + w + 120, "and wide enough, with room for the target labels");

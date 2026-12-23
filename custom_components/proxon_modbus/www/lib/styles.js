@@ -744,7 +744,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .twm b { font-size: 22px; font-weight: 500; }
 .twflow { stroke-dasharray: 7 6; }
 .twhsvg .bub { opacity: 0; animation: twrise 3.2s ease-in infinite; }
-@keyframes twrise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .7; } 100% { transform: translateY(-100px); opacity: 0; } }
+@keyframes twrise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .7; } 100% { transform: translateY(-135px); opacity: 0; } }
 .twhsvg.heat .twflow { animation: twdash 1s linear infinite; }
 .twhsvg .fan { transform-box: view-box; transform-origin: 36px 30px; } /* the hub, not the middle of the blades */
 .twhsvg.heat .fan { animation: twspin 1.4s linear infinite; }
