@@ -306,7 +306,11 @@ Die **Rückwärmzahl** (auch als Sensor `Rückwärmzahl` mit Langzeitstatistik v
 ![Seitenpanel (hell)](docs/panel-light.png)
 ![Seitenpanel (dunkel)](docs/panel-dark.png)
 
-*Die Bilder zeigen das Panel mit Beispieldaten.*
+![Räume](docs/panel-rooms.png)
+![Warmwasser](docs/panel-hotwater.png)
+![Einstellungen: Darstellung](docs/panel-settings.png)
+
+*Die Bilder zeigen das Panel mit Beispieldaten: Übersicht (hell und dunkel), Räume, Warmwasser und Einstellungen.*
 
 ## Blueprints
 

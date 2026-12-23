@@ -304,7 +304,11 @@ The **heat recovery rate** (also available as a "Heat recovery rate" sensor with
 ![Side panel (light)](docs/panel-light.png)
 ![Side panel (dark)](docs/panel-dark.png)
 
-*The images show the panel with sample data.*
+![Rooms](docs/panel-rooms.png)
+![Hot water](docs/panel-hotwater.png)
+![Settings: Appearance](docs/panel-settings.png)
+
+*The images show the panel with sample data (German interface): overview (light and dark), rooms, hot water and settings.*
 
 ## Blueprints
 
