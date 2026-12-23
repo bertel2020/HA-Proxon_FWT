@@ -38,13 +38,28 @@ def main() -> int:
         )
 
         show("overview")
-        # five figures of the ventilation unit (supply and outside air, heat recovery, power, compressor) plus one hot water tile per heat pump (the sample data has one)
-        check(js("return root.querySelectorAll('.kpi .k').length") == 6, "overview shows five key figures and the hot water tile")
+        # heat pump, heat recovery, rooms, device filter and one hot water tile per heat pump (the sample data has one)
+        check(js("return root.querySelectorAll('.ktile').length") == 5, "overview shows its five tiles")
 
-        # a key figure without a value says why (the sample data has no power entity configured here)
+        # a tile with a source but without a value shows a dash
         js("window.__hass.states['sensor.power_consumption'] = { ...window.__hass.states['sensor.power_consumption'], state: 'unavailable' }; el.hass = { ...window.__hass }; el._sig = ''; el._update(); await new Promise(r => setTimeout(r, 200));")
-        check("kein Wert" in js("return [...root.querySelectorAll('.kpi .k')].map((k) => k.textContent).join('|')"), "a key figure without a value says so")
+        check(js("return root.querySelector('.ktile .kv b').textContent") == "–", "a tile without a value shows a dash")
         js("window.__hass.states['sensor.power_consumption'] = { ...window.__hass.states['sensor.power_consumption'], state: '450' }; el.hass = { ...window.__hass };")
+
+        # search: Ctrl+K, type a page name, Enter
+        page.keyboard.press("Control+k")
+        page.wait_for_timeout(200)
+        check(js("return root.activeElement?.id") == "pal-q", "Ctrl+K opens the search with the field focused")
+        page.keyboard.type("Verlauf")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        check(js("return el._tab === 'history' && !root.querySelector('.pal')"), "Enter opens the chosen page and closes the search")
+
+        # settings: the gear opens the default page beside the sidebar, a row opens its page
+        js("root.querySelector('.hbtn[data-act=settings]').click(); await new Promise(r => setTimeout(r, 200));")
+        check(js("return root.querySelectorAll('.setnav .setitem').length") == 7, "the sidebar has six pages and the integration link")
+        js("root.querySelector('.setitem[data-v=help]').click(); await new Promise(r => setTimeout(r, 200));")
+        check(js("return !!root.querySelector('.helphead') && root.querySelectorAll('.helpbtns a').length === 4"), "help and info has the head card and the support buttons")
 
         show("rooms", rview="cards")
         check(js("return root.querySelectorAll('input.soll').length") == 7, "every room card has a target slider")
@@ -82,6 +97,16 @@ def main() -> int:
         check("pro Monat" in sub, "the range switch applies to the cards below the chart")
         show("history", histRange="24h")
         check("pro Stunde" in js("return [...root.querySelectorAll('.h')].map((x) => x.textContent).join('|')"), "switching the range updates them again")
+
+        # phones: no view scrolls sideways
+        page.set_viewport_size({"width": 390, "height": 844})
+        fits = "return document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+        for tab in ("overview", "rooms", "warm", "history", "diag"):
+            show(tab)
+            check(js(fits), f"390 px: {tab} does not scroll sideways")
+        for name in (None, "connection", "rooms", "ventilation", "measures", "warm", "help"):
+            show("settings", setPage=name or "")
+            check(js(fits), f"390 px: settings {name or 'list'} does not scroll sideways")
 
         check(not errors, "no page errors" + (f": {errors[0]}" if errors else ""))
         browser.close()

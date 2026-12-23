@@ -4,7 +4,18 @@
 
 ## Unveröffentlicht
 
+**Geändert**
+- **Oberfläche neu:** Das Seitenpanel „Proxon FWT“ hat einen neuen Aufbau und eine neue Bedienung. Die Dashboard-Karte behält ihren Aufbau.
+  - **Kopfzeile:** eine Zeile mit Zustand unter dem Namen (z. B. „Heizt · Eco Winter“), Reitern mit Linien-Icons sowie Lupe und Zahnrad am rechten Ende. In schmaleren Fenstern stehen die Reiter in einer zweiten Zeile.
+  - **Übersicht:** Kacheln für Wärmepumpe, Rückwärmzahl, Räume, Warmwasser und Gerätefilter, jede führt zu ihrer Ansicht. „Auffälligkeiten“ zeigt höchstens drei Hinweise und darunter Systemfehler und Filter als Chips. Die Karte „Betrieb“ ist ruhiger.
+  - **Räume:** Karten mit großer Ist-Temperatur, Balken und Soll-Regler statt Ring; der Ring bleibt im Raum-Dialog. Darüber die Zusammenfassung und Filter mit Anzahl der Räume.
+  - **Warmwasser:** Kopfkarte mit Zustand, Begründung, Freigaben, PV-Status und den Programmen der letzten 24 Stunden. Die Messwerte am Speicher stehen als Zeilen, die Sollwerte mit „−“ und „+“ untereinander. Verlauf und Diagnose nutzen dieselben Karten.
+  - **Suche:** Strg/⌘ K oder die Lupe findet Räume, Messwerte, Seiten und Aktionen (Stoßlüften, Intensivlüftung, Betriebsart, „Filter getauscht“), bedienbar mit ↑↓, Enter, Tab und Esc.
+  - **Einstellungen:** eigene Seite hinter dem Zahnrad mit Seitenleiste (am Handy als Liste): Verbindung, Räume und Sensoren, Lüftung und Filter, Eigene Messwerte, Warmwasser sowie „Hilfe und Info“. „Stufe nach Wärmepumpe wiederherstellen“ mit Wunschstufe und „Stufe 4 bei aktivem PTC“ sind aus „Betrieb“ hierher gezogen. Die Optionen der Integration werden angezeigt und dort geändert; ohne Administratorrechte gibt es keine Links zur Integration.
+  - **Handy:** Statt des breiten Anlagenschemas zwei Luftwege mit vier Temperaturen, das ganze Schema öffnet in einem Dialog. Kein Querscrollen, größere Bedienziele.
+
 **Behoben**
+- **Kontrast (Panel und Karte):** Farbige Schrift ist in Hell und Dunkel besser lesbar (vorher teils 2,25:1). Ringe, Icons und getönte Flächen behalten ihre Farben.
 - **Wunschstufe:** Eine von Hand gewählte Wunschstufe bleibt stehen. Bisher wurde sie bei stehender Wärmepumpe nach wenigen Sekunden durch die aktuelle Lüfterstufe überschrieben. Gelernt wird jetzt nur noch, wenn sich die Lüfterstufe ändert.
 
 ## 2.6.7 – 2026-12-14

@@ -78,7 +78,8 @@ async def test_websocket_settings(hass, hass_ws_client, setup_integration):
         "cooling_available": True,
     }
     # the command is open to every user: neither the gateway's address nor its port leave the server
-    sent = json.dumps(result)
+    # the random 32 hex device ids are left out: their digits can contain the port
+    sent = re.sub(r"\b[0-9a-f]{32}\b", "", json.dumps(result))
     for secret in (entry.data[CONF_HOST], str(entry.data[CONF_PORT]), f'"{CONF_HOST}"', f'"{CONF_PORT}"'):
         assert secret not in sent, secret
 

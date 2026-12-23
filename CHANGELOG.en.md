@@ -4,7 +4,18 @@
 
 ## Unreleased
 
+**Changed**
+- **New interface:** The "Proxon FWT" side panel has a new layout and new controls. The dashboard card keeps its layout.
+  - **Header:** one row with the state below the name (e.g. "Heating · Eco Winter"), tabs with line icons, and a magnifier and gear at the right end. In narrower windows the tabs move to a second row.
+  - **Overview:** tiles for heat pump, heat recovery, rooms, hot water and device filter, each leading to its view. "Needs attention" shows at most three hints, with system error and filters as chips below. The "Operation" card is calmer.
+  - **Rooms:** cards with a large actual temperature, a bar and a target slider instead of the ring; the ring stays in the room dialog. Above them the summary and filters with room counts.
+  - **Hot water:** a head card with state, reason, releases, PV status and the programs of the last 24 hours. The values at the tank are rows, the targets with "−" and "+" are stacked. History and diagnostics use the same cards.
+  - **Search:** Ctrl/⌘ K or the magnifier finds rooms, readings, pages and actions (boost ventilation, intensive ventilation, operating mode, "Filter changed"), operated with ↑↓, Enter, Tab and Esc.
+  - **Settings:** a page of its own behind the gear with a sidebar (a list on phones): Connection, Rooms and sensors, Ventilation and filters, Own measurements, Hot water and "Help and info". "Restore stage after heat pump" with the preferred stage and "Stage 4 while PTC heats" moved here from "Operation". The integration's options are shown and changed there; without administrator rights there are no links to the integration.
+  - **Phones:** instead of the wide unit diagram two air paths with four temperatures; the full diagram opens in a dialog. No sideways scrolling, larger touch targets.
+
 **Fixed**
+- **Contrast (panel and card):** Coloured text is easier to read in light and dark (partly 2.25:1 before). Rings, icons and tinted areas keep their colours.
 - **Preferred stage:** A preferred stage you pick now stays. Before, while the heat pump was idle, it was overwritten with the current fan stage within seconds. A stage is now only learned when the fan stage changes.
 
 ## 2.6.7 – 2026-12-14
