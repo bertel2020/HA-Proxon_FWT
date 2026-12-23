@@ -424,6 +424,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .schips { display: flex; gap: 8px; flex-wrap: wrap; }
 .panel .att .ins ~ .schips, .panel .att .hid ~ .schips { border-top: 1px solid var(--divider-color); padding-top: 12px; margin-top: 8px; }
 .panel .att .hid { margin-top: 4px; }
+.panel .hid .lnk { color: var(--tp); }
 .panel .schip { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border: 0; border-radius: 99px; cursor: pointer;
   color: color-mix(in srgb, var(--c) 50%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .panel .schip .li { width: 14px; height: 14px; }
@@ -439,7 +440,13 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .panel .km { align-items: baseline; } .panel .km > span:last-child { white-space: normal; }
   .panel .ktile:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .panel .alink, .panel .schip, .panel .att .hid .lnk { min-height: 44px; }
-  .panel .att .ins .x { width: 44px; height: 44px; margin: 0; }
+  .panel .att .ins { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: start; }
+  .panel .att .ins .it { grid-column: 2; grid-row: 1; }
+  .panel .att .ins .x { grid-column: 3; grid-row: 1; width: 44px; height: 44px; margin: 0; }
+  .panel .att .ins .alink { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
+  .panel .lbl2 { flex-wrap: wrap; }
+  .panel .lr .rp, .panel .oinline .rp { white-space: nowrap; }
+  .panel .lr .lk, .panel .oinline .rp .lk { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
   .panel .seg.cmp button, .panel .fchip { min-height: 44px; }
 }
 /* History tab: the sections share one surface, separated by lines. */
