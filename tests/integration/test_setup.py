@@ -8,6 +8,7 @@ from pathlib import Path
 
 from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.proxon_modbus import const
@@ -67,6 +68,19 @@ async def test_websocket_settings(hass, hass_ws_client, setup_integration):
     assert result[0]["device_id"] == central.id
     assert result[0]["outdoor_side"] == "left"
     assert result[0]["version"] == VERSION
+    assert result[0]["info"] == {
+        "connection": "tcp",
+        "scan_interval": 30,
+        "boost_minutes": 30,
+        "num_rooms": 2,
+        "num_co2_sensors": 1,
+        "num_rf_sensors": 1,
+        "cooling_available": True,
+    }
+    # the command is open to every user: neither the gateway's address nor its port leave the server
+    sent = json.dumps(result)
+    for secret in (entry.data[CONF_HOST], str(entry.data[CONF_PORT]), f'"{CONF_HOST}"', f'"{CONF_PORT}"'):
+        assert secret not in sent, secret
 
 
 async def test_reload_keeps_the_panel_and_saves_the_statistics(hass, setup_integration, hass_storage):

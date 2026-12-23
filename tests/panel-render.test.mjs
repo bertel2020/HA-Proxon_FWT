@@ -1969,3 +1969,86 @@ test("settings: navigation stays usable while a write runs, the focus ring stays
   for (const act of ["settings", "setback", "integration"]) assert.ok(busy.includes(`:not([data-act="${act}"])`), act);
   assert.match(css, /\.panel \.setitem:focus-visible \{ outline-offset: -2px; \}/);
 });
+
+const info = { connection: "tcp", scan_interval: 45, boost_minutes: 25, num_rooms: 3, num_co2_sensors: 2, num_rf_sensors: 0, cooling_available: false };
+const button = /<button[^>]*data-act="integration"/;
+const body = (html) => html.slice(html.indexOf('class="setbody"'));
+const withSettings = (base, options) => ({ ...base, callWS: async (m) => (m.type === "proxon_modbus/settings" ? [{ device_id: "central", ...options }] : m.type === "frontend/get_user_data" ? { value: null } : {}) });
+const page = (panel, id) => render(panel, () => { panel._tab = "settings"; panel._setPage = id; });
+
+test("settings pages show the options and keep the switches working; without info they show dashes", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const html = body(await page(panel, "ventilation"));
+  for (const act of ["restoresw", "prefstage", "ptcfansw"]) assert.ok(html.includes(`data-act="${act}"`), act);
+  assert.match(html, button);
+  assert.ok(!/speichern/i.test(html));
+  const connection = await page(panel, "connection");
+  check(connection);
+  assert.match(body(connection), /Abfrageintervall<\/span><b>–<\/b>/);
+  for (const id of ["rooms", "measures"]) check(await page(panel, id));
+  assert.match(body(await page(panel, "measures")), /Leistung<\/span><b>–<\/b>/, "options not loaded: nothing is called unset");
+});
+
+test("settings pages: connection, ventilation and own measurements follow the options", async () => {
+  const panel = new X.ProxonFwtPanel();
+  const states7 = { ...states, "sensor.own": { state: "1", attributes: { friendly_name: 'Zähler <"A&B">' } } };
+  panel.hass = withSettings({ ...hass, states: states7 }, { info, filter_interval: 90, recirc_filter: true, outdoor_side: "right", power_entity: "sensor.own", energy_entity: "sensor.gone" });
+  const row = (html, label, value) => assert.ok(body(html).includes(`<span>${label}</span><b>${value}</b>`), `${label}: ${value}`);
+  const connection = await page(panel, "connection");
+  row(connection, "Art", "Netzwerk (TCP)"); row(connection, "Abfrageintervall", "45 s"); row(connection, "Kühlen verfügbar", "Nein");
+  assert.match(body(connection), button);
+  const vent = await page(panel, "ventilation");
+  row(vent, "Stoßlüften, Standarddauer", "25 min"); row(vent, "Filterintervall", "90 Tage"); row(vent, "Umluftfilter", "Eingebaut"); row(vent, "Außenseite des Wärmetauschers", "Rechts");
+  const own = await page(panel, "measures");
+  row(own, "Leistung", "Zähler &lt;&quot;A&amp;B&quot;&gt;"); row(own, "Energie", "sensor.gone"); row(own, "PTC-Leistung", "nicht gesetzt"); row(own, "Außentemperatur", "nicht gesetzt");
+  for (const html of [connection, vent, own]) check(html);
+});
+
+test("settings pages: every room names its own sensors, masked", async () => {
+  const panel = new X.ProxonFwtPanel();
+  const states7 = { ...states, "sensor.own": { state: "1", attributes: { friendly_name: "CO2 <Bad>" } } };
+  panel.hass = withSettings({ ...hass, states: states7 }, { info, room_sensors: [{ device_id: "room2", co2: "sensor.own" }] });
+  const html = body(await page(panel, "rooms"));
+  for (const [label, value] of [["Anzahl Räume", "3"], ["CO₂-Fühler", "2"], ["Feuchtefühler", "0"], ["Wohnen", "nicht gesetzt"], ["Bad &amp; &lt;WC&gt;", "CO₂: CO2 &lt;Bad&gt;"]]) {
+    assert.ok(html.includes(`<span>${label}</span><b>${value}</b>`), `${label}: ${value}`);
+  }
+  assert.ok(!html.includes("<WC>") && !html.includes("<Bad>"));
+});
+
+test("settings pages: hot water lists sensors, PV and releases of each heat pump", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...twHass, user: { is_admin: false } };
+  const html = body(await page(panel, "warm"));
+  assert.ok(html.includes("<h3>Warmwasser &lt;TWWP&gt;</h3>"));
+  for (const [label, value] of [["Regelung", "Probelauf"], ["Wasser", "sensor.tw_water"], ["Oberteil", "sensor.tw_outer"], ["PV-Leistung", "sensor.tw_pv"], ["Freigabe Normal", "switch.freigabe"], ["Freigabe PV", "switch.freigabe_pv"], ["Helligkeit", "nicht gesetzt"]]) {
+    assert.ok(html.includes(`<span>${label}</span><b>${value}</b>`), `${label}: ${value}`);
+  }
+  assert.ok(!button.test(html) && html.includes("Ein Administrator"));
+  check(html);
+});
+
+test("settings pages: the switches stay for every user, are locked when unavailable and write nothing then or while busy", async () => {
+  const panel = new X.ProxonFwtPanel();
+  const gone = { ...states };
+  for (const id of ["switch.fan_stage_restore", "switch.ptc_fan_boost"]) gone[id] = { state: "unavailable", attributes: {} };
+  panel.hass = { ...hass, states: gone, user: { is_admin: false } };
+  const locked = body(await page(panel, "ventilation"));
+  for (const act of ["restoresw", "ptcfansw"]) assert.match(locked, new RegExp(`<ha-switch[^>]*data-act="${act}"[^>]*disabled`), act);
+  assert.match(locked, /data-act="prefstage"[^>]*disabled/);
+  assert.ok(!button.test(locked));
+
+  const written = [];
+  panel.hass = { ...hass, callService: async (...a) => { written.push(a); } };
+  const open = body(await page(panel, "ventilation"));
+  for (const act of ["restoresw", "ptcfansw"]) assert.ok(!new RegExp(`data-act="${act}"[^>]*disabled`).test(open), act);
+  panel._wbusy = true;
+  for (const act of ["restoresw", "prefstage", "ptcfansw"]) click(panel, act, "stage_3");
+  panel._click({ composedPath: () => [{ dataset: { act: "restoresw" }, disabled: true }] });
+  panel._wbusy = false;
+  await tick();
+  assert.deepEqual(written, []);
+  click(panel, "restoresw");
+  await tick();
+  assert.deepEqual(written, [["switch", "toggle", { entity_id: "switch.fan_stage_restore" }]]);
+});

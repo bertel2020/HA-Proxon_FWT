@@ -7,7 +7,10 @@ const REPO = "https://github.com/bertel2020/HA-Proxon_FWT";
 const INTEGRATION = "/config/integrations/integration/proxon_modbus";
 // without a chosen page the desktop shows this one (phones show the list)
 const DEFAULT_PAGE = "ventilation";
-const OWN_VALUES = ["power_entity", "outdoor_entity", "energy_entity", "ptc_power_entity", "ptc_energy_entity"];
+// option key -> text key of its label
+const OWN_VALUES = [["power_entity", "power"], ["energy_entity", "set_energy"], ["ptc_power_entity", "set_ptc_power"], ["ptc_energy_entity", "set_ptc_energy"], ["outdoor_entity", "set_outdoor_temp"]];
+const TWWP_VALUES = [["water_temp", "tw_m_water"], ["outer_temp", "tw_outer_short"], ["brightness", "set_brightness"], ["pv_power", "tw_pv_power"], ["pv_power_avg", "set_pv_avg"],
+  ["enable_switch", "set_release"], ["enable_pv_switch", "set_release_pv"], ["power_entity", "power"], ["energy_entity", "set_energy"]];
 
 const link = (url, icon, text, cls) => `<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer">${icon ? lineIcon(icon) : ""}<span>${text}</span></a>`;
 
@@ -27,7 +30,7 @@ export class SettingsMethods {
     // before the options are read (or without them) nothing is claimed about them
     const loaded = !!(this._settings && Object.keys(this._settings).length);
     const mode = this._state(c.operating_mode), offline = !mode || mode.state === "unavailable";
-    const n = d.rooms.length, own = OWN_VALUES.filter((k) => this._opt(k)).length;
+    const n = d.rooms.length, own = OWN_VALUES.filter(([k]) => this._opt(k)).length;
 
     const vent = [], restore = this._state(c.fan_stage_restore);
     if (restore && !BAD.includes(restore.state)) {
@@ -65,14 +68,88 @@ export class SettingsMethods {
     return `<div class="settings" data-open="${chosen ? 1 : 0}"><h2 class="sethead">${this._t("settings")}</h2>
       <nav class="setnav" aria-label="${this._t("settings")}">${group("unit", of("unit"))}${this._noAdmin() ? "" : group("ha", integration)}${group("panel", of("panel"))}</nav>
       <div class="setbody"><button class="setback" data-act="setback">${lineIcon("back")}${this._t("settings")}</button>
-        <h2 class="settitle">${shown.label}</h2>${shown.id === "help" ? this._setHelp() : this._setSummary(shown)}</div></div>`;
+        <h2 class="settitle">${shown.label}</h2>${shown.id === "help" ? this._setHelp() : this._setContent(d, shown)}</div></div>`;
   }
 
   // A page of options: what is set now, and the way to the integration where it is changed.
-  _setSummary(p) {
-    return `<ha-card class="setcard"><div class="setnow"><span>${p.line}</span>${p.chip ? `<span class="setchip">${p.chip}</span>` : ""}</div>
-      ${this._noAdmin() ? `<p class="setnote">${this._t("set_by_admin")}</p>` : `<p class="setnote">${this._t("set_in_integration")}</p>
-      <button class="setbtn" data-act="integration">${lineIcon("external")}<span>${this._t("set_change")}</span></button>`}</ha-card>`;
+  _setContent(d, p) {
+    if (p.id === "connection") return this._setConnection(p);
+    if (p.id === "rooms") return this._setRooms(d);
+    if (p.id === "ventilation") return this._setVentilation(d.central);
+    if (p.id === "measures") return this._setMeasures();
+    return this._setHotWater(d, p);
+  }
+
+  _setCard(title, rows, more = "") {
+    return `<ha-card class="setcard">${title ? `<h3>${title}</h3>` : ""}<div class="setrows">${rows.map(([label, value]) => `<div class="setrow"><span>${label}</span><b>${value}</b></div>`).join("")}</div>${more}</ha-card>`;
+  }
+
+  // Below the last card of a page: only an administrator gets the button.
+  _setChange() {
+    return this._noAdmin() ? `<p class="setnote">${this._t("set_by_admin")}</p>` : `<p class="setnote">${this._t("set_in_integration")}</p>
+      <button class="setbtn" data-act="integration">${lineIcon("external")}<span>${this._t("set_change")}</span></button>`;
+  }
+
+  // A value of the options; "–" while they are not loaded (or lack it).
+  _setValue(value, show = String) {
+    return value === undefined || value === null ? "–" : show(value);
+  }
+
+  // The name of a chosen entity; "not set" only once the options are read.
+  _setEntity(id, loaded = !!(this._settings && Object.keys(this._settings).length)) {
+    if (!id) return loaded ? this._t("set_unset") : "–";
+    return esc(this._state(id)?.attributes.friendly_name || id);
+  }
+
+  _setConnection(p) {
+    const info = this._settings?.info || {};
+    return this._setCard("", [
+      [this._t("set_status"), p.line],
+      [this._t("set_kind"), this._setValue(info.connection, (v) => this._t(v === "serial" ? "set_serial" : "set_tcp"))],
+      [this._t("set_interval"), this._setValue(info.scan_interval, (v) => `${esc(v)} s`)],
+      [this._t("cooling_available"), this._setValue(info.cooling_available, (v) => this._t(v ? "tw_yes" : "set_no"))],
+    ], this._setChange());
+  }
+
+  _setRooms(d) {
+    const info = this._settings?.info || {}, count = (v) => this._setValue(v, esc);
+    const own = (r) => [["co2", r.ownCo2], ["humidity", r.ownRf]].filter(([, id]) => id).map(([k, id]) => `${this._t(`set_short_${k}`)}: ${this._setEntity(id)}`).join(" · ");
+    const rooms = (d.allRooms || d.rooms).map((r) => [r.name, own(r) || this._setEntity(null)]);
+    return this._setCard("", [[this._t("set_num_rooms"), count(info.num_rooms)], [this._t("set_num_co2"), count(info.num_co2_sensors)], [this._t("set_num_rf"), count(info.num_rf_sensors)]],
+      rooms.length ? "" : this._setChange())
+      + (rooms.length ? this._setCard(this._t("set_own_sensors"), rooms, this._setChange()) : "");
+  }
+
+  // The one-off switches are entities: they work at once, for every user.
+  _setVentilation(c) {
+    const toggle = (id, act, key) => `<div class="row">${this._t(key)}<span class="sp"><ha-switch aria-label="${this._t(key)}" data-act="${act}" ${this._on(id) ? "checked" : ""} ${this._ok(id) ? "" : "disabled"}></ha-switch></span></div>`;
+    let now = "";
+    if (c.fan_stage_restore) {
+      const preferred = c.fan_stage_preferred && this._ok(c.fan_stage_preferred) && this._state(c.fan_stage_preferred).state;
+      const { pref, prefLabel } = this._restoreState(c);
+      now += `${toggle(c.fan_stage_restore, "restoresw", "fan_restore")}<div class="row prefrow"><span>${this._t("fan_pref")}${preferred || prefLabel ? "" : `: ${this._t("fan_pref_none")}`}</span>${this._prefSeg(c, preferred || pref)}</div>`;
+    }
+    if (c.ptc_fan_boost) now += toggle(c.ptc_fan_boost, "ptcfansw", "ptc_fan");
+    const info = this._settings?.info || {}, loaded = !!(this._settings && Object.keys(this._settings).length);
+    return `${now ? `<ha-card class="setcard setsw"><h3>${this._t("set_now")}</h3>${now}</ha-card>` : ""}${this._setCard(this._t("set_options"), [
+      [this._t("set_boost_minutes"), this._setValue(info.boost_minutes, (v) => `${esc(v)} min`)],
+      [this._t("set_filter_interval"), loaded ? this._t("set_days", String(this._filterInfo(c).iv)) : "–"],
+      [this._t("filter_recirc"), loaded ? this._t(this._recirc() ? "set_fitted" : "set_not_fitted") : "–"],
+      [this._t("ed_outdoor_side"), loaded ? this._t(this._opt("outdoor_side", "left") === "right" ? "ed_right" : "ed_left") : "–"],
+    ], this._setChange())}`;
+  }
+
+  _setMeasures() {
+    return this._setCard("", OWN_VALUES.map(([k, label]) => [this._t(label), this._setEntity(this._opt(k))]), this._setChange());
+  }
+
+  _setHotWater(d, p) {
+    return d.twwp.map((t, i) => {
+      const cfg = this._twCfg(t), loaded = Object.keys(cfg).length > 0, ctl = this._state(t.ents.twwp_control);
+      const how = !ctl || BAD.includes(ctl.state) ? "–" : ctl.state !== "on" ? this._t("tw_dry") : this._t("tw_reg_on");
+      return this._setCard(t.name, [[this._t("tw_reg"), how], ...TWWP_VALUES.map(([k, label]) => [this._t(label), this._setEntity(cfg[k], loaded)])],
+        i === d.twwp.length - 1 ? this._setChange() : "");
+    }).join("");
   }
 
   _setHelp() {

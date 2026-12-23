@@ -534,7 +534,16 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .settitle { margin: 0; font-size: 20px; font-weight: 500; }
 .panel .setcard { display: block; min-width: 0; padding: 20px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid var(--divider-color); border-radius: 12px; box-shadow: var(--ha-card-box-shadow, none); }
 .panel .setcard h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
-.panel .setnow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 16px; }
+.panel .setrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }
+.panel .setrow:first-child { border-top: 0; padding-top: 0; }
+.panel .setrow span { color: var(--secondary-text-color); }
+.panel .setrow b { min-width: 0; margin-left: auto; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.panel .setrows + .setnote { padding-top: 10px; border-top: 1px solid var(--divider-color); }
+.panel .setsw .row { min-height: 44px; }
+.panel .setsw .prefrow { flex-wrap: wrap; }
+.panel .setsw .sp { flex: none; }
+.panel .setsw h3 + .row { border-top: 0; }
+.panel .setsw .pseg { margin-top: 0; }
 .panel .setnote { margin: 8px 0 0; font-size: 14px; color: var(--secondary-text-color); }
 .panel .setbtn { font: inherit; font-size: 14px; font-weight: 500; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--pbd); border-radius: 10px; background: none; color: var(--primary-text-color); text-decoration: none; cursor: pointer; }
 .panel .setbtn:hover, .panel .helprow:hover { background: var(--secondary-background-color); }
@@ -567,6 +576,8 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
   .panel .helplink { min-height: 44px; }
   .panel .helpbtns { max-width: none; }
   .panel .helpbtns .setbtn { justify-content: center; }
+  .panel .setsw ha-switch { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .panel .setsw .pseg button { min-width: 44px; min-height: 44px; }
 }
 /* Global search: a dialog over the page, the whole screen on phones. */
 .panel .palscrim { position: fixed; inset: 0; z-index: 20; padding: 10vh 16px 16px; background: rgba(0, 0, 0, .45); }

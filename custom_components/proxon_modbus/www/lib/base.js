@@ -193,7 +193,8 @@ export class ProxonFwtBase extends HTMLElement {
       }
       // own sensors chosen per room in the integration options win over the unit's inputs
       const own = ((this._settings && this._settings.room_sensors) || []).filter((x) => x.device_id === id);
-      for (const x of own) { if (x.co2) room.co2 = x.co2; if (x.rf) room.rf = x.rf; }
+      // (ownCo2 / ownRf: the settings page names what was chosen)
+      for (const x of own) { if (x.co2) room.co2 = room.ownCo2 = x.co2; if (x.rf) room.rf = room.ownRf = x.rf; }
       if (room.climate) rooms.push(room);
     }
     if (rooms.length && rooms.every((r) => r.idx !== undefined)) rooms.sort((a, b) => a.idx - b.idx);

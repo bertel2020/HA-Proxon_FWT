@@ -21,6 +21,9 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration, async_get_loaded_integration
 
 from .const import (
+    CONF_BOOST_MINUTES,
+    CONF_CONNECTION_TYPE,
+    CONF_COOLING_AVAILABLE,
     CONF_NUM_CO2_SENSORS,
     CONF_ROOM_CO2_ENTITIES,
     CONF_ROOM_RF_ENTITIES,
@@ -40,6 +43,8 @@ from .const import (
     CONF_ROOM_NAMES,
     CONF_SCAN_INTERVAL,
     CONF_UNIT_ID,
+    DEFAULT_BOOST_MINUTES,
+    DEFAULT_COOLING_AVAILABLE,
     DEFAULT_NUM_CO2_SENSORS,
     DEFAULT_NUM_ROOMS,
     DEFAULT_NUM_RF_SENSORS,
@@ -144,6 +149,21 @@ def _ws_settings(
             {
                 "device_id": device.id if device else None,
                 "version": version,
+                # what the settings pages show; the command is open to every user, so no host, port or serial port
+                "info": {
+                    "connection": entry.data[CONF_CONNECTION_TYPE],
+                    **{
+                        key: entry.options.get(key, default)
+                        for key, default in (
+                            (CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                            (CONF_BOOST_MINUTES, DEFAULT_BOOST_MINUTES),
+                            (CONF_NUM_ROOMS, DEFAULT_NUM_ROOMS),
+                            (CONF_NUM_CO2_SENSORS, DEFAULT_NUM_CO2_SENSORS),
+                            (CONF_NUM_RF_SENSORS, DEFAULT_NUM_RF_SENSORS),
+                            (CONF_COOLING_AVAILABLE, DEFAULT_COOLING_AVAILABLE),
+                        )
+                    },
+                },
                 "twwp": twwp,
                 "room_sensors": rooms,
                 "outdoor_side": entry.options.get(CONF_OUTDOOR_SIDE, "left"),
