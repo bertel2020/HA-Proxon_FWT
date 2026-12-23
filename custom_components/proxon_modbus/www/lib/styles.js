@@ -457,10 +457,11 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .apg > span { font-size: 13px; color: var(--secondary-text-color); align-self: center; }
 .panel .apg > span .lk { display: inline-flex; align-items: center; min-height: 44px; }
 .panel .apb { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c) 13%, transparent); }
-.panel .apb small { font-size: 13px; color: var(--secondary-text-color); }
+.panel .apb small { font-size: 13px; color: var(--primary-text-color); }
 .panel .apb b { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .panel .apar { width: 100%; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.panel .apm { grid-column: 1 / -1; justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
+.panel .apm { grid-column: 1 / -1; justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 88px; min-height: 44px; }
+.panel .apm[data-act] { cursor: pointer; }
 .panel .apm b { font-size: 18px; font-weight: 600; white-space: nowrap; }
 .panel .apm small { font-size: 13px; color: var(--secondary-text-color); }
 .panel .apc { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: var(--secondary-background-color); color: var(--primary-text-color); }
