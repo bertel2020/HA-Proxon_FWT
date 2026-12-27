@@ -4,6 +4,8 @@
 
 <h1 align="center">Proxon FWT (Modbus)</h1>
 
+<p align="center"><a href="https://bertel2020.github.io/projects/proxon-fwt.html">Projektseite</a> · <a href="https://bertel2020.github.io/">Alle Home-Assistant-Projekte</a></p>
+
 <p align="center">
   Home-Assistant-Integration für die Proxon FWT Frischluftwärmetechnik – per Modbus TCP oder RTU, komplett über die Oberfläche einrichtbar.
 </p>
