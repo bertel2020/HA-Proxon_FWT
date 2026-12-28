@@ -40,6 +40,7 @@ class LegionellaState:
     hold_since: float | None = None
     hold_seen: float | None = None  # last reading that belonged to the hold
     run_since: float | None = None
+    run_begun: bool = False  # the run (or the last one) got as far as switching on; set by the controller
     peak: float | None = None  # highest water temperature of the run
     not_before: float | None = None  # no automatic start before this
     failed: bool = False
@@ -144,6 +145,7 @@ def start(state: LegionellaState, now: float) -> None:
 
 def _begin(state: LegionellaState, now: float) -> None:
     state.run_since = now
+    state.run_begun = False
     state.peak = None
 
 
@@ -214,6 +216,8 @@ def load(data: object) -> LegionellaState:
                 state.settings[key] = min(max(value, float(low)), float(high))
     for key in ("last_reached", "due_since", "hold_since", "hold_seen", "run_since", "peak", "not_before"):
         setattr(state, key, _number(data.get(key)))
+    # A stored run without the mark counts as begun: its time limit then keeps counting.
+    state.run_begun = data.get("run_begun", state.run_since is not None) is True
     if data.get("status") in STATUSES:
         state.status = data["status"]
     return state

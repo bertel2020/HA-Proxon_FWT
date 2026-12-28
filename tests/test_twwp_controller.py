@@ -468,9 +468,9 @@ def test_legionella_off_changes_nothing(twwp_controller, twwp_pure):
         """The controller without the legionella steps."""
 
         def _legionella_decision(self, inp):
-            return None
+            return None, False
 
-        def _release_pv_after_run(self, decision):
+        def _release_pv_after_run(self, decision, ended):
             return decision
 
     rnd = random.Random(1)
@@ -757,6 +757,119 @@ def test_hold_survives_a_restart_with_a_late_sensor(twwp_controller):
     home2.states["sensor.wasser"] = "60"
     minutes(other, now2, 1)
     assert hold_since is not None and other.state.legionella.hold_since == hold_since
+
+
+def test_a_sensor_failure_does_not_restart_the_time_limit(twwp_controller):
+    for restart in (False, True):
+        store = FakeStore()
+        ctl, home, now = running(twwp_controller, store=store)
+        began = ctl.state.legionella.run_since
+        home.states["sensor.wasser"] = "unavailable"
+        minutes(ctl, now, 5)
+        assert ctl.state.program == "off"  # the fail-safe, while the run goes on
+        if restart:
+            data, at = store.saved[-1], now[0]
+            ctl, home, now = make_legionella(twwp_controller, states=home.states, store=FakeStore(data))
+            asyncio.run(ctl.async_load())
+            now[0] = at
+        home.states.update({"switch.freigabe": "off", "sensor.wasser": "50"})  # switched off by somebody else
+        minutes(ctl, now, 1)
+        assert ctl.state.reason == "locked" and ctl.state.legionella.run_since == began
+        minutes(ctl, now, 12 * 60 - 8)
+        assert now[0] == began + 12 * 3600 - 60 and ctl.state.program == "legionella"
+        minutes(ctl, now, 1)
+        assert ctl.state.legionella.run_since is None and ctl.state.legionella.failed
+
+
+def test_a_stored_run_without_the_begun_mark_counts_as_begun(twwp_controller):
+    store = FakeStore()
+    held_back(twwp_controller, store)
+    for old, begun in ((False, False), (True, True)):
+        data = {**store.saved[-1], "legionella": dict(store.saved[-1]["legionella"])}
+        if old:
+            del data["legionella"]["run_begun"]
+        ctl, _, _ = make_legionella(twwp_controller, store=FakeStore(data))
+        asyncio.run(ctl.async_load())
+        assert ctl.state.legionella.run_since is not None and ctl.state.legionella.run_begun is begun
+
+
+class LateHome(Home):
+    """Switches whose new state only shows after `report`, like polled ones."""
+
+    def __init__(self, states):
+        super().__init__(states)
+        self.real = {}
+
+    async def call(self, entity_id, target):
+        self.calls.append((entity_id, target))
+        self.real[entity_id] = target
+
+    def report(self):
+        self.states.update(self.real)
+
+
+def make_late(twwp_controller, states=None):
+    ctl, home, now = make_legionella(twwp_controller, states=states)
+    late = LateHome(home.states)
+    ctl._read, ctl._call = late.read, late.call
+    asyncio.run(ctl.async_run())
+    assert late.calls == BOTH_ON and ctl.state.program == "legionella"
+    late.calls.clear()
+    return ctl, late, now
+
+
+def test_cancel_before_the_switches_report_on(twwp_controller):
+    ctl, home, now = make_late(twwp_controller, {"sensor.wasser": "49"})
+    home.states.update(NO_PV)
+    now[0] += 2
+    asyncio.run(ctl.async_cancel_legionella())
+    assert home.calls == [("switch.freigabe", "off"), ("switch.freigabe_pv", "off")]
+    home.states.update({"switch.freigabe": "on", "switch.freigabe_pv": "on"})  # the start shows up only now
+    minutes(ctl, now, 1)
+    assert home.calls[2:] == [("switch.freigabe_pv", "off")]  # the marker is still there
+    home.report()
+    minutes(ctl, now, 60)
+    assert home.real == {"switch.freigabe": "off", "switch.freigabe_pv": "off"} and len(home.calls) == 3
+
+
+def test_regular_end_before_the_switches_report_on(twwp_controller):
+    ctl, home, now = make_late(twwp_controller, {"sensor.wasser": "50"})
+    home.states.update({**NO_PV, "sensor.wasser": "60"})
+    ctl.state.legionella.hold_since, ctl.state.legionella.hold_seen = now[0] - 3590, now[0]
+    now[0] += 10
+    asyncio.run(ctl.async_run())
+    assert ctl.state.reason == "legionella_end"
+    assert home.calls == [("switch.freigabe", "off"), ("switch.freigabe_pv", "off")]
+    home.report()
+    minutes(ctl, now, 5)
+    assert len(home.calls) == 2
+
+
+def test_control_off_during_a_real_run_releases_pv_once_it_is_on_again(twwp_controller):
+    store = FakeStore()
+    ctl, home, now = running(twwp_controller, store=store)
+    home.states.update({"sensor.wasser": "49", **NO_PV})
+    asyncio.run(ctl.async_set_control(False))
+    minutes(ctl, now, 30)
+    assert home.calls == [] and ctl.state.planned == []
+    other, home2, now2 = make_legionella(twwp_controller, states=home.states, store=FakeStore(store.saved[-1]))
+    asyncio.run(other.async_load())  # kept across a restart, too
+    now2[0] = now[0]
+    asyncio.run(other.async_set_control(True))
+    minutes(other, now2, 5)
+    assert home2.calls == [("switch.freigabe_pv", "off")]
+
+
+def test_a_simulated_run_leaves_no_marker(twwp_controller):
+    for finish in ("cancel", "control"):
+        ctl, home, now = make_legionella(twwp_controller, {"control": False}, {"sensor.wasser": "49"})
+        asyncio.run(ctl.async_run())
+        home.states.update({"switch.freigabe_pv": "on", **NO_PV})
+        if finish == "cancel":
+            asyncio.run(ctl.async_cancel_legionella())
+        asyncio.run(ctl.async_set_control(True))
+        minutes(ctl, now, 5)
+        assert home.calls == [], finish
 
 
 def test_old_store_loads(twwp_controller):
