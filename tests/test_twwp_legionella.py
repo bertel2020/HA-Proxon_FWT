@@ -35,8 +35,36 @@ def test_hold_restarts_below_tolerance_and_after_gap(legionella):
     assert s.hold_since == T0 + 1860
     legionella.track(s, inp(legionella, T0 + 1860 + 301, 60.0))
     assert s.hold_since == T0 + 1860 + 301
-    legionella.track(s, inp(legionella, T0 + 2220, None))
-    assert s.hold_since is None
+
+
+def test_hold_survives_a_short_gap_in_the_readings(legionella):
+    for gap, kept in ((300, True), (301, False)):
+        s = legionella.LegionellaState()
+        legionella.track(s, inp(legionella, T0, 60.0))
+        legionella.track(s, inp(legionella, T0 + 60, None))
+        assert s.hold_since == T0 and s.hold_seen == T0  # a missing reading is not a sighting
+        legionella.track(s, inp(legionella, T0 + gap, 60.0))
+        assert s.hold_since == (T0 if kept else T0 + gap)
+
+
+def test_hold_ends_during_a_long_gap_without_waiting_for_a_reading(legionella):
+    s = legionella.LegionellaState()
+    legionella.track(s, inp(legionella, T0, 60.0))
+    legionella.track(s, inp(legionella, T0 + 300, None))
+    assert s.hold_since == T0
+    legionella.track(s, inp(legionella, T0 + 301, None))
+    assert s.hold_since is None and s.hold_seen is None
+
+
+def test_hold_is_only_completed_by_a_reading(legionella):
+    s = legionella.LegionellaState()
+    for m in range(59):
+        legionella.track(s, inp(legionella, T0 + m * 60, 60.0))
+    for m in (59, 60, 61):
+        assert not legionella.track(s, inp(legionella, T0 + m * 60, None))
+    assert s.last_reached is None and s.hold_since == T0
+    assert legionella.track(s, inp(legionella, T0 + 62 * 60, 60.0))
+    assert s.last_reached == T0 + 62 * 60
 
 
 def test_hold_survives_a_clock_step_back(legionella):

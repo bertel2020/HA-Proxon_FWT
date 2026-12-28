@@ -742,6 +742,23 @@ def test_state_survives_restart(twwp_controller):
         assert other.state.legionella.hold_since == hold_since
 
 
+def test_hold_survives_a_restart_with_a_late_sensor(twwp_controller):
+    store = FakeStore()
+    ctl, home, now = running(twwp_controller, store=store)
+    home.states["sensor.wasser"] = "60"
+    minutes(ctl, now, 20)
+    asyncio.run(ctl.async_save_now())
+    hold_since = ctl.state.legionella.hold_since
+    other, home2, now2 = make_legionella(
+        twwp_controller, states={**home.states, "sensor.wasser": "unavailable"}, store=FakeStore(store.saved[-1]))
+    asyncio.run(other.async_load())
+    now2[0] = now[0] + 120
+    asyncio.run(other.async_run())
+    home2.states["sensor.wasser"] = "60"
+    minutes(other, now2, 1)
+    assert hold_since is not None and other.state.legionella.hold_since == hold_since
+
+
 def test_old_store_loads(twwp_controller):
     ctl, _, _ = make_legionella(twwp_controller, store=FakeStore({"control": True, "program": "night"}))
     asyncio.run(ctl.async_load())

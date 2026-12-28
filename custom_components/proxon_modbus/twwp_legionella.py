@@ -61,12 +61,14 @@ class LegionellaInput:
 
 
 def track(state: LegionellaState, inp: LegionellaInput) -> bool:
-    """Follow the hold time, in every program; True when one has just been completed."""
+    """Follow the hold time, in every program; True when one has just been completed.
+
+    A missing reading neither completes the hold nor counts as seen; the hold goes on after a gap of up to HOLD_GAP.
+    """
     target = state.settings[KEY_TEMP]
     if state.hold_since is not None and (
-        inp.water is None
-        or inp.water < target - HOLD_TOLERANCE
-        or state.hold_seen is None
+        state.hold_seen is None
+        or (inp.water is not None and inp.water < target - HOLD_TOLERANCE)
         or inp.now - state.hold_seen > HOLD_GAP
     ):
         state.hold_since = state.hold_seen = None
