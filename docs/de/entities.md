@@ -139,3 +139,18 @@ Die Tabellen unten gehen vom Standard-Gerätenamen **"Proxon FWT"** (→ `proxon
 | Solltemperatur (bestätigt) | `sensor.wohnen_solltemperatur_bestatigt` | Diagnose: vom Gerät bestätigter Sollwert (Register 180+n), derselbe wie am Thermostat |
 | Mittentemperatur | `sensor.wohnen_mittentemperatur` | Rückmeldung vom Bedienteil des Raums (Register 220+n, nur Raum 2–N) |
 | *(benutzerdefinierter Name)* | `sensor.wohnen_<name>` | CO₂- bzw. Feuchtesensor, wenn diesem Raum im Options-Flow zugewiesen |
+
+**Trinkwasser-Wärmepumpe: Legionellenschutz** (Beispiel Name "Warmwasser"; siehe [Betrieb](betrieb.md#legionellenschutz-trinkwasser-wärmepumpe))
+
+| Friendly Name | Entity-ID | Beschreibung |
+|---|---|---|
+| Legionellenschutz | `switch.warmwasser_legionellenschutz` | Schaltet die Funktion ein oder aus (standardmäßig aus) |
+| Legionellenschutz Abstand | `number.warmwasser_legionellenschutz_abstand` | 7–90 Tage, Standard 30 |
+| Legionellenschutz Temperatur | `number.warmwasser_legionellenschutz_temperatur` | 55–65 °C, Standard 60 |
+| Legionellenschutz Haltezeit | `number.warmwasser_legionellenschutz_haltezeit` | 10–180 min, Standard 60 |
+| Legionellenschutz starten | `button.warmwasser_legionellenschutz_starten` | Startet jetzt einen Lauf; nur bei eingeschalteter Funktion und aktiver Regelung, nicht unter der Frostgrenze |
+| Legionellenschutz abbrechen | `button.warmwasser_legionellenschutz_abbrechen` | Beendet den laufenden Lauf |
+| Legionellenschutz Status | `sensor.warmwasser_legionellenschutz_status` | Aus, Bereit, Fällig, Zu kalt, Heizt auf, Hält die Temperatur oder Nicht erreicht |
+| Legionellenschutz zuletzt erreicht | `sensor.warmwasser_legionellenschutz_zuletzt_erreicht` | Wann die Temperatur zuletzt lange genug gehalten wurde, egal in welchem Programm; auch bei ausgeschalteter Funktion |
+
+Während eines Laufs zeigen auch der Wasserheizer und das Programm der Wärmepumpe „Legionellenschutz“.

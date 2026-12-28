@@ -12,6 +12,13 @@
   - **Diagnose:** Die Messwerte stehen in einer schlichten Karte ohne farbige Kästen. Laufzeit, Starts und PTC-Verbrauch sind eine Tabelle mit „Heute“ und „Gesamt“.
   - **Helle Farbschemas kräftiger:** Der Seitengrund ist dunkler, die Karten haben Rahmen und Schatten, die Kacheln der Übersicht mehr Farbe. Das gilt für Ozean, Wald und Graphit; die dunklen Farben bleiben.
 
+**Neu**
+- **Legionellenschutz für die Trinkwasser-Wärmepumpe:**
+  - **Einstellungen:** unter „Einstellungen → Warmwasser“ einschaltbar (standardmäßig aus): Abstand 30 Tage (7–90), Temperatur 60 °C (55–65), Haltezeit 60 min (10–180). Dazu neue Entitäten für Schalter, Werte, Starten, Abbrechen, Status und „zuletzt erreicht“.
+  - **Ablauf:** War das Wasser länger als der Abstand nicht heiß genug, heizt die Wärmepumpe den Speicher auf. Ein fälliger Lauf wartet bis zu 3 Tage auf PV-Überschuss, danach startet er tagsüber auch ohne; unter der Frostgrenze startet keiner. Er hat Vorrang vor den anderen Programmen. Wurde das Wasser ohnehin heiß genug, verschiebt sich der nächste Lauf. Direkt nach dem Einschalten ist der letzte Zeitpunkt meist unbekannt, dann ist sofort ein Lauf fällig.
+  - **Anzeige:** eigene Karte im Reiter „Warmwasser“ mit letztem und nächstem Termin, Fortschritt, „Jetzt starten“ und „Abbrechen“. Gelingt ein Lauf in 12 Stunden nicht, kommt ein Hinweis in der Glocke und unter „Reparaturen“, und frühestens am nächsten Tag folgt ein neuer Versuch.
+  - **Grenzen:** Die Leitungen werden nicht desinfiziert, es gibt nur einen Messpunkt, an der Zapfstelle besteht Verbrühungsgefahr (über 60 °C), und die Wärmepumpe muss die Temperatur selbst erreichen; die Integration schaltet nur die Freigaben. Ohne „Regelung aktiv“ wird nichts geschaltet.
+
 **Behoben**
 - **Verbindung neu konfigurieren:** Die Integration lädt danach nur noch einmal statt doppelt neu, die Warnung dazu im Home-Assistant-Protokoll entfällt.
 - **Hinweise im Seitenpanel:** Sie folgen jetzt den aktuellen Werten. Bisher blieben sie auf dem Stand, den sie beim Öffnen der Seite hatten.

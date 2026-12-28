@@ -18,6 +18,46 @@ Die Zähler laufen in der Integration und überstehen Neustarts. Beim ersten Sta
 
 Der Schalter **Stoßlüften** schaltet auf die höchste Stufe (Intensivlüftung im Komfort-Betrieb, sonst Lüfterstufe 4) und stellt nach der gewählten Dauer **automatisch** den vorherigen Zustand wieder her, einschließlich Lüfter-Automatik. Der Timer läuft in der Integration, braucht also weder das Panel noch eine Automation und überlebt einen Neustart von Home Assistant. Der Schalter selbst nutzt die Standarddauer aus den Optionen (30 Minuten). Mit dem Dienst `proxon_modbus.start_boost` und dem Feld `minutes` (5–120) lässt sich die Dauer pro Aufruf wählen; das Panel bietet dafür die Knöpfe 15, 30 und 60 Minuten. Erneutes Einschalten verlängert die Zeit. Das Attribut `until` nennt das Ende. Der Schalter ist nicht verfügbar, wenn die Anlage in ihrer aktuellen Betriebsart keine höchste Stufe zulässt. Im Panel steht er in der Karte „Betrieb“.
 
+## Legionellenschutz (Trinkwasser-Wärmepumpe)
+
+Der Legionellenschutz heizt den Speicher auf, wenn das Wasser länger als einen einstellbaren Abstand nicht heiß genug war. Er gilt nur für eine Trinkwasser-Wärmepumpe, die in der Integration angelegt ist (nicht für den Blueprint), und ist **zunächst ausgeschaltet**.
+
+**Grenzen**
+
+- Die **Leitungen werden nicht desinfiziert**, es geht nur um das Wasser im Speicher.
+- Es gibt **nur einen Messpunkt**. An anderen Stellen im Speicher kann das Wasser kälter sein.
+- **Verbrühungsgefahr:** An der Zapfstelle kann das Wasser über 60 °C heiß sein.
+- Die Wärmepumpe **muss die eingestellte Temperatur selbst erreichen** (mit ihrem eigenen Sollwert). Die Integration schaltet nur die beiden Freigaben (normal und PV), sie verstellt nichts am Gerät.
+
+**Einschalten und einstellen:** im [Seitenpanel](panel.md) unter **Einstellungen → Warmwasser**, Karte „Legionellenschutz“, Schalter **Funktion aktiv**.
+
+| Wert | Standard | Bereich |
+|---|---|---|
+| Abstand | 30 Tage | 7–90 Tage |
+| Temperatur | 60 °C | 55–65 °C |
+| Haltezeit | 60 min | 10–180 min |
+
+**Was als erledigt zählt:** Die Haltezeit beginnt, sobald die Temperatur erreicht ist, und läuft weiter, solange das Wasser höchstens 2 K darunter liegt. Fällt es tiefer oder fehlen länger als 5 Minuten die Messwerte, beginnt sie neu. Das gilt in jedem Programm: Wurde das Wasser durch PV-Betrieb oder von Hand heiß genug, zählt das auch, und der nächste Lauf verschiebt sich, ohne dass ein eigener Lauf nötig war. Solange noch kein solcher Zeitpunkt bekannt ist (meist direkt nach dem Einschalten), ist **sofort ein Lauf fällig**.
+
+**Wann ein Lauf startet**
+
+- Ein fälliger Lauf wartet bis zu **3 Tage auf PV-Überschuss**. Danach startet er auch ohne, aber nur tagsüber (nach dem Helligkeitssensor, ohne ihn zwischen 10 und 16 Uhr). Das im Panel genannte „spätestens“ kann deshalb auch erst der Tag danach werden.
+- Unter der **Frostgrenze** startet kein Lauf.
+- Die **Mindestlaufzeit** und die **Mindestpause** gelten weiter. Wartet ein Lauf auf das Ende der Mindestpause, zeigt das Panel „Wartet“.
+- Von Hand geht es mit **Jetzt starten**, auch nachts und ohne PV-Überschuss.
+
+**Während des Laufs** hat der Legionellenschutz Vorrang vor allen anderen Programmen, auch über die Nacht. Nach der Haltezeit endet er, und die normale Regelung übernimmt.
+
+**Wenn es nicht klappt:** Ist die Temperatur nach 12 Stunden nicht lange genug gehalten, endet der Lauf. Ein Hinweis erscheint hinter der Glocke im Panel und unter Einstellungen → System → **Reparaturen**. Der nächste Versuch startet frühestens am nächsten Tag.
+
+**Beenden**
+
+- **Abbrechen:** Der Lauf endet, automatisch startet frühestens am nächsten Tag wieder einer.
+- **Funktion aktiv** ausschalten: beendet den Lauf, die normale Regelung übernimmt.
+- **Regelung aktiv** ausschalten: beendet den Lauf ebenfalls. Dabei wird aber nichts geschaltet, die Freigaben bleiben also, wie sie gerade sind. Die PV-Freigabe geht erst aus, wenn die Regelung wieder aktiv ist; bei Bedarf selbst ausschalten.
+
+**Probelauf:** Ohne „Regelung aktiv“ wird nichts geschaltet. Das Panel zeigt nur, was passieren würde; **Jetzt starten** ist dann nicht möglich.
+
 ## Blueprints
 
 Vier Automatisierungs-Vorlagen liegen unter [`blueprints/automation/proxon_modbus`](../../blueprints/automation/proxon_modbus):

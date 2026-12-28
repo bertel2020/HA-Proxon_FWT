@@ -139,3 +139,18 @@ The tables below assume the default device name **"Proxon FWT"** (→ `proxon_fw
 | Setpoint (confirmed) | `sensor.wohnen_setpoint_confirmed` | Diagnostic: setpoint confirmed by the device (register 180+n), same as on the thermostat |
 | Mid-room temperature | `sensor.wohnen_mid_room_temperature` | Readback from the room's control panel (register 220+n, rooms 2-N only) |
 | *(custom name)* | `sensor.wohnen_<name>` | CO₂ or humidity sensor, if assigned to this room from the options flow |
+
+**Hot water heat pump: legionella protection** (example name "Hot water"; see [Operation](operation.md#legionella-protection-hot-water-heat-pump))
+
+| Friendly name | Entity ID | Description |
+|---|---|---|
+| Legionella protection | `switch.hot_water_legionella_protection` | Switches the function on or off (off by default) |
+| Legionella protection interval | `number.hot_water_legionella_protection_interval` | 7–90 days, default 30 |
+| Legionella protection temperature | `number.hot_water_legionella_protection_temperature` | 55–65 °C, default 60 |
+| Legionella protection hold time | `number.hot_water_legionella_protection_hold_time` | 10–180 min, default 60 |
+| Start legionella protection | `button.hot_water_start_legionella_protection` | Starts a run now; only with the function on and the control active, not below the frost limit |
+| Cancel legionella protection | `button.hot_water_cancel_legionella_protection` | Ends the current run |
+| Legionella protection status | `sensor.hot_water_legionella_protection_status` | Off, Ready, Due, Too cold, Heating up, Holding the temperature or Not reached |
+| Legionella protection last reached | `sensor.hot_water_legionella_protection_last_reached` | When the temperature was last held long enough, in whatever program; also with the function off |
+
+During a run the water heater and the program of the heat pump show "Legionella protection" too.
