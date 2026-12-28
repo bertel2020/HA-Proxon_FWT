@@ -159,8 +159,23 @@ export class SettingsMethods {
     return this._setCard("", OWN_VALUES.map(([k, label]) => [this._t(label), this._setEntity(this._opt(k))]), this._setChange());
   }
 
+  // The legionella protection of one heat pump: its switch and, while it is on, the values. All are entities and work at once.
+  _setLegionella(t, many = false) {
+    const id = t.ents.twwp_legionella, on = this._on(id);
+    if (!this._state(id)) return "";
+    const step = (key, label, show) => {
+      const entity = t.ents[key], name = this._t(label), down = !this._ok(entity), v = this._twTarget(entity);
+      const btn = (dir, text, icon) => this._btn(`data-act="twstep" data-v="${esc(entity)}|${dir}" aria-label="${esc(this._t(text, name))}"`, "round", this._icon(icon), down);
+      return entity ? `<div class="twrow"><small>${name}</small><div class="twstp">${btn(-1, "tw_dec", "mdi:minus")}<b>${v === null ? "–" : show(this._fmt(v, 0))}</b>${btn(1, "tw_inc", "mdi:plus")}</div></div>` : "";
+    };
+    return `<ha-card class="setcard setsw"><h3>${this._t("tw_l")}${many ? ` · ${t.name}` : ""}</h3>
+      <div class="row">${this._t("tw_l_on")}<span class="sp"><ha-switch aria-label="${this._t("tw_l")}: ${this._t("tw_l_on")}" data-act="twctl" data-v="${esc(id)}" ${on ? "checked" : ""} ${this._ok(id) ? "" : "disabled"}></ha-switch></span></div>
+      ${on ? step("twwp_legionella_days", "tw_l_days", (v) => this._t("set_days", v)) + step("twwp_legionella_temp", "tw_l_temp", (v) => `${v} °C`) + step("twwp_legionella_hold", "tw_l_hold", (v) => `${v} min`) : ""}
+      <p class="setnote">${this._t("tw_l_about")}</p></ha-card>`;
+  }
+
   _setHotWater(d, p) {
-    return d.twwp.map((t, i) => {
+    return d.twwp.map((t) => this._setLegionella(t, d.twwp.length > 1)).join("") + d.twwp.map((t, i) => {
       const cfg = this._twCfg(t), loaded = Object.keys(cfg).length > 0, ctl = this._state(t.ents.twwp_control);
       const how = !ctl || BAD.includes(ctl.state) ? "–" : ctl.state !== "on" ? this._t("tw_dry") : this._t("tw_reg_on");
       return this._setCard(t.name, [[this._t("tw_reg"), how], ...TWWP_VALUES.map(([k, label]) => [this._t(label), this._setEntity(cfg[k], loaded)])],

@@ -1,7 +1,8 @@
 import { lineIcon } from "./icons.js";
 import { BLUE, CORAL, AMBER, GREEN, RANGE_MS, shows, esc, ink } from "./constants.js";
 
-const PHASE_COLOR = { pv: GREEN, normal: AMBER, minimum: CORAL, night: BLUE };
+const LEGIONELLA = "#c2477f";
+const PHASE_COLOR = { pv: GREEN, normal: AMBER, minimum: CORAL, night: BLUE, legionella: LEGIONELLA };
 const TARGETS = [["twwp_target_normal", "tw_t_normal"], ["twwp_target_pv", "tw_t_pv"], ["twwp_target_min", "tw_t_min"]];
 const HYSTS = [["twwp_hyst_low", "tw_h_low"], ["twwp_hyst_high", "tw_h_high"]];
 const MIN_BAND = 2; // K: below this the heat pump may switch on and off in short intervals
@@ -82,7 +83,7 @@ export class TwwpSectionsMethods {
     }).join("");
   }
 
-  // Banners for the overview (panel only): a failed sensor, and a controller in dry run that would act differently.
+  // Banners for the overview (panel only): a failed sensor, a controller in dry run that would act differently, a failed legionella run.
   _twAlerts(d) {
     const out = [], many = d.twwp.length > 1;
     for (const t of d.twwp) {
@@ -93,6 +94,7 @@ export class TwwpSectionsMethods {
         const n = this._num(t.ents.twwp_planned);
         if (n !== null && n > 0) out.push(["i", "mdi:eye-outline", `${name}: ${this._t(n === 1 ? "tw_alert_obs_1" : "tw_alert_obs_n", String(n))}`, "warm"]);
       }
+      if (this._twLeg(t)?.status === "failed") out.push(["w", "mdi:shield-alert-outline", `${name}: ${this._t("tw_l_failed")}`, "warm"]);
     }
     return out;
   }
@@ -287,11 +289,14 @@ export class TwwpSectionsMethods {
     const f = (v) => (v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0));
     const d = (a, b, sign) => (a === null || b === null ? null : a + sign * b);
     const args = [f(tm), f(tn), f(tp), f(d(tn, lo, -1)), f(d(tn, hi, 1)), f(d(tp, lo, -1)), f(d(tp, hi, 1))];
+    // a lock during a run that has begun does not change what the run does
+    const leg = this._twLeg(t), state = rs.state === "locked" && leg?.run && !leg.waits ? "legionella" : rs.state;
     let look = { pv: [GREEN, "mdi:white-balance-sunny"], normal: [AMBER, "mdi:fire"], pv_end: [AMBER, "mdi:fire"], minimum: [AMBER, "mdi:snowflake-alert"],
       night: ["#7F77DD", "mdi:weather-night"], target_reached: [GREEN, "mdi:check-circle-outline"], pv_target_reached: [GREEN, "mdi:check-circle-outline"],
-      locked: [AMBER, "mdi:timer-sand"], sensor_unavailable: ["#db4437", "mdi:alert-circle-outline"] }[rs.state] || ["#8a8f98", "mdi:pause-circle-outline"];
+      legionella: [LEGIONELLA, "mdi:shield-check-outline"], legionella_end: [LEGIONELLA, "mdi:shield-check-outline"],
+      locked: [AMBER, "mdi:timer-sand"], sensor_unavailable: ["#db4437", "mdi:alert-circle-outline"] }[state] || ["#8a8f98", "mdi:pause-circle-outline"];
     // "None" only means that no rule fires inside the hysteresis band: say whether the heat pump is running through it.
-    let key = rs.state, detail = args;
+    let key = state, detail = args;
     if (key === "none") {
       const c = this._twCfg(t), pw = c.power_entity ? this._twPowerW(c.power_entity) : null;
       const on = pw !== null ? pw > 100 : c.enable_switch && this._state(c.enable_switch) ? this._on(c.enable_switch) : null;
@@ -302,6 +307,11 @@ export class TwwpSectionsMethods {
         if (on) look = [AMBER, "mdi:fire"];
       }
     }
+    if (key === "legionella") return [...this._twLegHead(t, leg), ...look, key];
+    if (key === "locked" && leg?.waits) {
+      [key, look] = ["legionella_wait", [LEGIONELLA, "mdi:timer-sand"]];
+      if (leg.dry) return [this._t("tw_s_legionella_wait"), this._t("tw_l_dry"), ...look, key];
+    }
     return [this._t(`tw_s_${key}`), this._t(`tw_x_${key}`, ...detail), look[0], look[1], key];
   }
 
@@ -311,11 +321,12 @@ export class TwwpSectionsMethods {
     const st = this._twStatus(t);
     if (!st) return null;
     const prog = this._ok(t.ents.twwp_program) ? this._state(t.ents.twwp_program).state : null;
-    const k = st[4];
-    const [c, tone] = ["pv", "normal", "pv_end", "minimum", "none_run"].includes(k) ? ["heats", prog === "pv" ? "g" : k === "minimum" ? "w" : "a"]
+    const k = st[4], text = `${st[0]}. ${st[1]}`;
+    if (k === "legionella" && !this._on(t.ents.twwp_control)) return [this._t("tw_dry"), "w", text];
+    const [c, tone] = ["pv", "normal", "pv_end", "minimum", "none_run", "legionella"].includes(k) ? ["heats", prog === "pv" ? "g" : k === "minimum" ? "w" : "a"]
       : ["target_reached", "pv_target_reached"].includes(k) ? ["reached", ""]
-      : k === "locked" ? ["wait", "w"] : k === "night" ? ["night", ""] : k === "sensor_unavailable" ? ["problem", "r"] : ["idle", ""];
-    return [this._t(`tw_c_${c}`), tone, `${st[0]}. ${st[1]}`];
+      : k === "locked" || k === "legionella_wait" ? ["wait", "w"] : k === "night" ? ["night", ""] : k === "sensor_unavailable" ? ["problem", "r"] : ["idle", ""];
+    return [this._t(`tw_c_${c}`), tone, text];
   }
 
   // Chip text "State · Program" (the program alone when it says the same or the state is unknown).
@@ -358,6 +369,116 @@ export class TwwpSectionsMethods {
       pvs ? chip(pvs === "too_cold" ? "w" : "", this._t(`tw_pv_${pvs}`)) : "",
     ].join("");
     return `<div class="twhead" style="--c:${col}"><div class="twst">${this._icon(icon)}<div><b>${title}</b>${text ? `<span>${text}</span>` : ""}${chips ? `<div class="twchips">${chips}</div>` : ""}</div></div>${this._twDay(t)}</div>`;
+  }
+
+  // ---- legionella protection ---------------------------------------------
+
+  // The readings of the legionella protection, null while the function is off (or missing: an older integration).
+  _twLeg(t) {
+    const e = t.ents, s = this._state(e.twwp_legionella_status);
+    if (!this._on(e.twwp_legionella) || !this._ok(e.twwp_legionella_status) || s.state === "off") return null;
+    const at = (name) => { const ms = Date.parse(s.attributes[name]); return isNaN(ms) ? null : ms; }; // ms, null when unknown
+    const status = s.state, run = status === "heating" || status === "holding", since = at("hold_since"), hold = this._num(e.twwp_legionella_hold);
+    const locked = run && this._state(e.twwp_reason)?.state === "locked" && !this._on(this._twCfg(t).enable_switch);
+    return {
+      status, run, at, dry: !this._on(e.twwp_control),
+      // Held back by the minimum pause: nothing heats, and run_since is empty until the run has begun.
+      // Water that is hot already counts as held meanwhile; once the program is active, that is an ordinary run.
+      waits: locked && (status === "heating" || this._state(e.twwp_program)?.state !== "legionella"),
+      cold: status === "too_cold" || this._state(e.twwp_pv_status)?.state === "too_cold",
+      temp: this._num(e.twwp_legionella_temp), hold,
+      // The last minute is never shown: only the integration knows that the hold is complete. It drops the time after a gap
+      // in the readings, and the clock of the browser may be ahead.
+      held: status === "holding" && since !== null ? Math.max(0, Math.min((hold ?? Infinity) - 1, Math.floor((Date.now() - since) / 6e4))) : null,
+      peak: typeof s.attributes.peak === "number" ? s.attributes.peak : null,
+    };
+  }
+
+  // Headline and detail of the head card during a run.
+  _twLegHead(t, l) {
+    const holds = l?.status === "holding", n = (v) => this._fmt(v ?? null, 0);
+    const temp = n(this._num(t.ents.twwp_legionella_temp)), hold = n(this._num(t.ents.twwp_legionella_hold));
+    if (!this._on(t.ents.twwp_control)) return [this._t(holds ? "tw_s_legionella_hold_dry" : "tw_s_legionella_dry", temp), this._t("tw_l_dry")];
+    const left = holds && l.held !== null && l.hold !== null ? Math.max(1, l.hold - l.held) : null;
+    return [this._t(holds ? "tw_s_legionella_hold" : "tw_s_legionella", temp),
+      left === null ? this._t("tw_x_legionella", temp, hold) : this._t(left === 1 ? "tw_x_legionella_hold_1" : "tw_x_legionella_hold", String(left))];
+  }
+
+  // The time zone of Home Assistant, in which the integration counts its days; without a usable one that of the browser.
+  _twZone() {
+    const timeZone = this._hass.config?.time_zone || undefined;
+    try { new Intl.DateTimeFormat("en", { timeZone }); return timeZone; } catch (e) { return undefined; }
+  }
+
+  // Whether a moment lies on the calendar day after today.
+  _twIsTomorrow(ms) {
+    const day = new Intl.DateTimeFormat("en", { timeZone: this._twZone(), year: "numeric", month: "numeric", day: "numeric" });
+    const number = (x) => { const p = Object.fromEntries(day.formatToParts(x).map((i) => [i.type, Number(i.value)])); return Date.UTC(p.year, p.month - 1, p.day) / 864e5; };
+    return number(ms) - number(Date.now()) === 1;
+  }
+
+  // A day in the language of the user; the month as a word where the order of day and month is ambiguous.
+  _twDate(ms, year = true) {
+    const lang = this._hass.language || "en";
+    return new Date(ms).toLocaleDateString(lang, { timeZone: this._twZone(), day: "2-digit", month: lang.startsWith("de") ? "2-digit" : "short", ...(year ? { year: "numeric" } : {}) });
+  }
+
+  // When the next run can start by itself, in words. A retry time counts only while it lies ahead.
+  _twLegNext(l) {
+    if (l.status === "too_cold") return this._t("tw_l_cold");
+    const now = Date.now(), due = l.at("next_due"), latest = l.at("latest_start");
+    const again = l.status === "ready" || !(l.at("retry_at") > now) ? null : l.at("retry_at");
+    if (due !== null && due > Math.max(now, again ?? 0)) return this._t("tw_l_from", this._twDate(due));
+    if (l.cold && l.status !== "ready") return this._t("tw_l_cold");
+    const day = again === null ? "" : this._twIsTomorrow(again) ? this._t("tw_l_tomorrow") : this._twDate(again);
+    if (latest !== null && latest > Math.max(now, again ?? 0)) {
+      const until = this._twDate(latest, false);
+      return day ? this._t("tw_l_pv_from", day, until) : this._t("tw_l_pv", until);
+    }
+    return day ? this._t("tw_l_day_from", day) : this._t("tw_l_day");
+  }
+
+  // Why the last run failed. A run can reach the temperature and still not hold it long enough.
+  _twLegWhy(l) {
+    const temp = this._fmt(l.temp, 0);
+    if (l.peak === null) return this._t("tw_l_why", temp);
+    return l.temp !== null && l.peak >= l.temp ? this._t("tw_l_why_hold", temp, this._fmt(l.hold, 0)) : this._t("tw_l_why_peak", temp, this._fmt(l.peak));
+  }
+
+  // Card below the tank: when the water was last hot enough and what comes next, or the run with its progress.
+  _twLegionella(t) {
+    const l = this._twLeg(t);
+    if (!l) return "";
+    const row = (key, value) => this._twRow(this._t(key), value);
+    const note = (text, color = "var(--primary-text-color)") => `<div class="note" style="color:${color}">${text}</div>`;
+    const w = this._twWater(t), temp = this._fmt(l.temp, 0), red = ink("#db4437");
+    const pvLeft = l.dry && this._on(this._twCfg(t).enable_pv_switch); // e.g. the control was switched off during a real run
+    let chip, rows, bar = "", notes = "";
+    if (l.run) {
+      const since = l.at("run_since"), holds = l.status === "holding";
+      const progress = holds ? (l.held !== null && l.hold ? l.held / l.hold : null) : w !== null && l.temp !== null && !l.waits ? (w - S_LO) / (l.temp - S_LO) : null;
+      const tank = row("tw_tank", holds ? (w === null ? "–" : `${this._fmt(w)} °C`) : this._t("tw_l_of", w === null ? "–" : this._fmt(w), temp));
+      chip = l.dry ? ["w", "tw_dry"] : l.waits ? ["w", "tw_c_wait"] : ["a", "tw_l_c_run"];
+      rows = holds ? (l.held === null ? "" : row("tw_l_held", this._t("tw_l_held_of", String(l.held), this._fmt(l.hold, 0)))) + tank + (l.waits ? row("tw_l_start", this._t("tw_l_pause")) : "")
+        : tank + (l.waits ? row("tw_l_start", this._t("tw_l_pause")) : since === null ? "" : row(l.dry ? "tw_l_sim" : "tw_l_since", this._twFmtDur(Math.max(0, Date.now() - since) / 1000)));
+      if (progress !== null) {
+        const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+        bar = `<div class="pbar" role="progressbar" aria-label="${this._t(holds ? "tw_l_held" : "tw_tank")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%;background:${LEGIONELLA}"></i></div>`;
+      }
+      if (!pvLeft && (holds || !(l.dry || l.waits))) notes += note(this._t("tw_l_scald"));
+      const error = this._state(t.ents.twwp_reason)?.attributes.last_error;
+      if (error) notes += note(`${this._t("tw_err")}: ${esc(error)}`, red);
+    } else {
+      const last = this._ok(t.ents.twwp_legionella_last) ? Date.parse(this._state(t.ents.twwp_legionella_last).state) : NaN, failed = l.status === "failed";
+      chip = { ready: ["g", "tw_l_c_ready"], failed: ["r", "tw_l_c_failed"], too_cold: ["w", "tw_c_wait"] }[l.status === "due" && l.cold ? "too_cold" : l.status] || ["w", "tw_l_c_due"];
+      rows = row("tw_l_last", isNaN(last) ? this._t("tw_l_unknown") : this._twDate(last)) + row(failed ? "tw_l_retry" : "tw_l_next", this._twLegNext(l));
+      if (failed) notes += note(this._twLegWhy(l), red);
+    }
+    if (pvLeft) notes += note(this._t("tw_l_pv_left", temp));
+    if (l.dry) notes += note(this._t(l.run ? "tw_l_dry" : "tw_l_dry_start"));
+    const id = t.ents[l.run ? "twwp_legionella_cancel" : "twwp_legionella_start"], button = this._state(id);
+    return `<ha-card class="twleg"><div class="h">${this._t("tw_l")}<span class="r"><span class="chip ${chip[0]}">${this._t(chip[1])}</span></span></div>
+      <div class="rows">${rows}</div>${bar}${notes}${button ? this._btn(`data-act="twleg" data-v="${esc(id)}"`, "setbtn", this._t(l.run ? "tw_l_cancel" : "tw_l_go"), button.state === "unavailable" || (l.dry && !l.run)) : ""}</ha-card>`;
   }
 
   // Control: the switch (controller on or dry run), the scale with the targets and their buttons, the hysteresis.
@@ -470,7 +591,7 @@ export class TwwpSectionsMethods {
     const rows = (res[pid] || []).map((p) => [p.lu ?? Date.parse(p.last_updated) / 1000, String(p.s ?? p.state)]).filter(([t]) => !isNaN(t));
     const iv = {};
     rows.forEach(([t, st], i) => { (iv[st] = iv[st] || []).push([t, i + 1 < rows.length ? rows[i + 1][0] : end.getTime() / 1000]); });
-    return ["pv", "normal", "minimum", "night"].map((k) => ({ iv: iv[k] || [], color: PHASE_COLOR[k], label: this._t(`tw_pl_${k}`) }));
+    return ["pv", "normal", "minimum", "night", "legionella"].map((k) => ({ iv: iv[k] || [], color: PHASE_COLOR[k], label: this._t(`tw_pl_${k}`) }));
   }
 
   _twFmtDur(s) {
@@ -555,7 +676,7 @@ export class TwwpSectionsMethods {
     const many = d.twwp.length > 1;
     return `<div class="stack">${d.twwp.map((t, i) => `${many ? `<h3 class="twname">${t.name}</h3>` : ""}
       <div class="twc">${this._twHead(t)}<div class="twgrid">
-        <div class="tw-hero">${this._twHero(t, i)}</div>
+        <div class="tw-hero">${this._twHero(t, i)}${this._twLegionella(t)}</div>
         <div class="tw-op">${this._twControl(t)}</div>
         <div class="tw-hist">${this._twHistory(t)}</div></div></div>`).join("")}</div>`;
   }

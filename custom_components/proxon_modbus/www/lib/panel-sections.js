@@ -1,4 +1,4 @@
-import { BLUE, GREEN, BAD } from "./constants.js";
+import { BLUE, GREEN, BAD, esc } from "./constants.js";
 
 export class PanelSectionsMethods {
   // ---- panel-only sections ---------------------------------------------
@@ -40,6 +40,11 @@ export class PanelSectionsMethods {
     if (eff !== null && eff < 75 && !this._on(c.bypass_active)) out.push({ key: "eff", lvl: "w", icon: "mdi:percent-circle-outline", title: this._t("ins_eff_t"), text: this._t("ins_eff_d", String(eff)), tab: "diag", go: "go_diag", ent: c.heat_recovery });
     const hi = d.rooms.map((r) => ({ r, v: this._num(r.co2) })).filter((x) => x.v !== null && x.v > 1000).sort((a, b) => b.v - a.v)[0];
     if (hi) out.push({ key: "co2", lvl: "w", icon: "mdi:molecule-co2", title: this._t("ins_co2_t"), text: this._t("ins_co2_d", hi.r.name, String(Math.round(hi.v))), tab: "rooms", go: "tab_rooms", ent: hi.r.co2 });
+    for (const t of d.twwp) {
+      const l = this._twLeg(t);
+      if (l?.status === "failed") out.push({ key: `legionella_${esc(t.id)}`, lvl: "w", icon: "mdi:shield-alert-outline", title: `${d.twwp.length > 1 ? `${t.name}: ` : ""}${this._t("tw_l_failed")}`,
+        text: this._twLegWhy(l), tab: "warm", go: "tab_warm", ent: t.ents.twwp_legionella_status });
+    }
     if (!out.length) {
       const bits = [eff !== null ? this._t("ins_ok_eff", String(eff)) : "", this._t("ins_ok_d")].filter(Boolean).join(" ");
       out.push({ lvl: "o", icon: "mdi:check-circle-outline", title: this._t("ins_ok_t"), text: bits });

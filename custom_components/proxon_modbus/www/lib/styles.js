@@ -708,7 +708,11 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .twrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--divider-color); }
 .panel .twrow small { font-size: calc(14px * var(--pp-fs, 1)); min-width: 0; }
 .panel .twrow .v { min-width: 48px; text-align: center; line-height: 1.15; } .panel .twrow .v i { display: block; font-style: normal; font-size: calc(12px * var(--pp-fs, 1)); color: var(--secondary-text-color); } .panel .twrow .v b { display: block; min-width: 0; font-size: calc(17px * var(--pp-fs, 1)); }
-.panel .tw-op .twstp .round { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; }
+.panel .tw-op .twstp .round, .panel .setsw .twstp .round { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; }
+.panel .setsw .twstp b { min-width: 72px; }
+.panel .twleg { margin-top: 12px; }
+.panel .twleg .rows .f { gap: 16px; padding: 10px 0; border-top: 1px solid var(--divider-color); } .panel .twleg .rows .f > span:first-child { flex: none; color: var(--primary-text-color); } .panel .twleg .rows .f b { text-align: right; }
+.panel .twleg .pbar { margin: 12px 0; } .panel .twleg .setbtn { margin-top: 12px; } .panel .setbtn:disabled { opacity: .5; cursor: default; }
 .panel .twhy { border-top: 0; margin-top: 4px; flex-wrap: wrap; }
 .panel .twhy .alink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: calc(13px * var(--pp-fs, 1)); font-weight: 500; } .panel .twhy .alink .li { width: 14px; height: 14px; }
 @media (max-width: 640px) {

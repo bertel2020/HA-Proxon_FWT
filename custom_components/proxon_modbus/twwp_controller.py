@@ -6,6 +6,9 @@ are passed in, so the controller can be unit tested with plain pytest.
 In dry-run mode (`control` off, the default) nothing is switched. The
 controller keeps its own state and reports what it would switch, so it can run
 next to an existing automation and be compared with it before it takes over.
+
+A run of the legionella protection (`twwp_legionella.py`) replaces the decision
+of `twwp.decide` until it is over.
 """
 from __future__ import annotations
 
@@ -13,24 +16,33 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from typing import Any, Protocol
 
 from .twwp import (
     CONF_CONTROL,
+    CONF_DAY_ABOVE,
     CONF_ENABLE_PV_SWITCH,
     CONF_ENABLE_SWITCH,
     CONF_MIN_OFF,
     CONF_MIN_ON,
+    DEFAULT_DAY_ABOVE,
     DEFAULT_HYSTERESIS,
     DEFAULT_LOCK_MINUTES,
     DEFAULT_TARGETS,
     HYST_RANGE,
+    PROGRAM_LEGIONELLA,
+    PROGRAM_NORMAL,
     PROGRAM_OFF,
+    PROGRAM_PV,
     PROGRAMS,
+    PV_AVAILABLE,
     PV_NONE,
     PV_STATES,
     PV_TOO_COLD,
+    REASON_LEGIONELLA,
+    REASON_LEGIONELLA_END,
     REASON_LOCKED,
     REASON_NONE,
     REASON_PV_END,
@@ -38,11 +50,15 @@ from .twwp import (
     TARGET_MAX_C,
     TARGET_MIN_C,
     TwwpDecision,
+    TwwpInput,
     target_order_violation,
     build_input,
     decide,
     lock_active,
+    pv_status,
 )
+from .twwp_legionella import SETTINGS as LEGIONELLA_SETTINGS
+from .twwp_legionella import LegionellaInput, LegionellaState, cancel, dump, load, start, step
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,6 +94,7 @@ class TwwpState:
     # Last seen state of the main enable switch and when it changed (for the minimum run/pause time).
     switch_state: str | None = None
     switch_since: float | None = None
+    legionella: LegionellaState = field(default_factory=LegionellaState)
 
 
 class TwwpController:
@@ -90,16 +107,20 @@ class TwwpController:
         call_service: Callable[[str, str], Awaitable[None]],
         store: Store,
         clock: Callable[[], float] = time.time,
+        to_local: Callable[[float], datetime] = lambda ts: datetime.fromtimestamp(ts).astimezone(),
     ) -> None:
         self._config = config
         self._read = read_state
         self._call = call_service  # (entity_id, "on" | "off") -> switches the entity
         self._store = store
         self._clock = clock
+        self._to_local = to_local  # epoch seconds -> timezone-aware local time
         self._lock = asyncio.Lock()
         self._delay_save = False  # the next save follows a slider step: let the store collect them
         self._warned: set[str] = set()  # switches whose failure was already logged (one line per outage, not one per minute)
-        self._saved: dict[str, Any] | None = None  # what the store holds, to skip identical writes
+        self._saved: dict[str, Any] | None = None  # what the store holds (see `_save_key`), to skip needless writes
+        self._cancelled = False  # a legionella run was cancelled; the next pass applies its end
+        self._ending = False  # a legionella run is over, but its PV release may still have to be switched off
         self._missing_since: float | None = None  # since when a sensor or target is missing
         self._listeners: list[Callable[[], None]] = []
         # The setup form no longer asks for it; a value in the config is only the starting point.
@@ -112,6 +133,14 @@ class TwwpController:
 
     async def async_set_control(self, on: bool) -> None:
         """Switch between dry run and controlling, and decide again right away."""
+        if bool(on) != self.state.control:
+            # A simulated legionella run must not become a real one halfway, nor the other way round.
+            legionella = self.state.legionella
+            if self.state.control and legionella.run_since is not None and legionella.run_begun:
+                self._ending = True  # really switched on: the PV release goes off once control is on again
+            legionella.run_since = None
+            if self.state.program == PROGRAM_LEGIONELLA:
+                self.state.program = PROGRAM_OFF
         self.state.control = bool(on)
         await self.async_run()
 
@@ -144,6 +173,8 @@ class TwwpController:
             since = data.get("switch_since")
             if isinstance(since, (int, float)) and not isinstance(since, bool):
                 self.state.switch_since = float(since)
+        self.state.legionella = load(data.get("legionella"))
+        self._ending = data.get("legionella_ending") is True
         saved = data.get("targets")
         if isinstance(saved, dict):
             for key in self.state.targets:
@@ -157,10 +188,9 @@ class TwwpController:
                 if isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high:
                     self.state.hysteresis[key] = float(value)
 
-    async def _async_save(self, delayed: bool = False) -> None:
-        """Save program, targets and so on, but only when they differ from what was saved last
-        (the controller runs every minute; identical writes would only wear out SD cards)."""
-        data = {
+    def _data(self) -> dict[str, Any]:
+        """Everything that is kept across restarts."""
+        return {
             "control": self.state.control,
             "program": self.state.program,
             "pv_status": self.state.pv_status,
@@ -168,14 +198,36 @@ class TwwpController:
             "hysteresis": dict(self.state.hysteresis),
             "switch_state": self.state.switch_state,
             "switch_since": self.state.switch_since,
+            "legionella": dump(self.state.legionella),
+            "legionella_ending": self._ending,
         }
-        if data == self._saved:
+
+    @staticmethod
+    def _save_key(data: dict[str, Any]) -> dict[str, Any]:
+        """The data without what may change every minute: that alone is no reason to write."""
+        legionella = {**data["legionella"], "hold_seen": None, "peak": None}
+        if not legionella["run_begun"]:  # moves along while the minimum pause holds the run back
+            legionella["run_since"] = legionella["run_since"] is not None
+        return {**data, "legionella": legionella}
+
+    async def async_save_now(self) -> None:
+        """Save everything as it is right now (when Home Assistant stops or the entry is unloaded)."""
+        data = self._data()
+        await self._store.async_save(data)
+        self._saved = self._save_key(data)
+
+    async def _async_save(self, delayed: bool = False) -> None:
+        """Save program, targets and so on, but only when they differ from what was saved last
+        (the controller runs every minute; identical writes would only wear out SD cards)."""
+        data = self._data()
+        key = self._save_key(data)
+        if key == self._saved:
             return
         if delayed and hasattr(self._store, "async_delay_save"):
             self._store.async_delay_save(lambda: data, SAVE_DELAY)  # one write after the last step of a dragged slider
         else:
             await self._store.async_save(data)
-        self._saved = data
+        self._saved = key
 
     async def async_set_target(self, key: str, value: float) -> None:
         """Change a target temperature and decide again."""
@@ -196,6 +248,101 @@ class TwwpController:
         self.state.hysteresis[key] = min(high, max(low, float(value)))
         self._delay_save = True
         await self.async_run()
+
+    async def async_set_legionella(self, on: bool) -> None:
+        """Switch the legionella protection on or off (off also ends a run) and decide again."""
+        self.state.legionella.enabled = bool(on)
+        await self.async_run()
+
+    async def async_set_legionella_value(self, key: str, value: float) -> None:
+        """Change interval, temperature or hold time (kept inside its range) and decide again."""
+        if key not in LEGIONELLA_SETTINGS:
+            raise KeyError(key)
+        low, high, _step = LEGIONELLA_SETTINGS[key]
+        self.state.legionella.settings[key] = min(float(high), max(float(low), float(value)))
+        self._delay_save = True
+        await self.async_run()
+
+    async def async_start_legionella(self) -> None:
+        """Start a run by hand; ValueError names the reason when that is not possible."""
+        legionella = self.state.legionella
+        if not legionella.enabled:
+            raise ValueError("off")
+        if not self.control:
+            raise ValueError("dry_run")
+        if pv_status(self._build_input()) == PV_TOO_COLD:
+            raise ValueError("too_cold")
+        if legionella.run_since is not None:
+            raise ValueError("running")
+        start(legionella, self._clock())
+        await self.async_run()
+
+    async def async_cancel_legionella(self) -> None:
+        """End a run; the next automatic one starts tomorrow at the earliest."""
+        if cancel(self.state.legionella, self._legionella_input(self._build_input())):
+            self._cancelled = True
+            await self.async_run()
+
+    def _build_input(self) -> TwwpInput:
+        return build_input(self._read, self._config, self.state.program, self.state.targets, self.state.hysteresis)
+
+    def _legionella_input(self, inp: TwwpInput) -> LegionellaInput:
+        now = self._clock()
+        status = pv_status(inp)
+        return LegionellaInput(
+            water=inp.water,
+            now=now,
+            local=self._to_local(now),
+            pv=status == PV_AVAILABLE and inp.outer is not None and inp.outer > inp.pv_min_outer,
+            too_cold=status == PV_TOO_COLD,
+            brightness=inp.brightness,
+            day_above=float(self._config.get(CONF_DAY_ABOVE, DEFAULT_DAY_ABOVE)),
+            control=self.control,
+        )
+
+    def _legionella_decision(self, inp: TwwpInput) -> tuple[TwwpDecision | None, bool]:
+        """Advance the legionella protection.
+
+        Returns its decision, which replaces the ordinary one (None leaves that as it is), and whether a run ends now.
+        """
+        state = self.state
+        legionella = state.legionella
+        result = step(legionella, self._legionella_input(inp))
+        # The program without a run: the run ended while the water reading was missing, so its end is still to be applied.
+        over = result != "run" and (result == "end" or self._cancelled or state.program == PROGRAM_LEGIONELLA)
+        self._cancelled = False
+        if over and self.control:
+            self._ending = True
+        if inp.water is None:
+            return None, over  # the sensor fail-safe goes first; a run goes on when the reading is back
+        status = pv_status(inp)
+        locked = self._locked()
+        if result == "run":
+            if locked and state.switch_state == "off":
+                if not legionella.run_begun:
+                    legionella.run_since = self._clock()  # its time limit counts from the end of the lock
+                return TwwpDecision(REASON_LOCKED, pv_status=status), False
+            legionella.run_begun = True
+            return TwwpDecision(REASON_LEGIONELLA, status, PROGRAM_LEGIONELLA, True, True), False
+        if not over:
+            return None, False
+        if locked and state.switch_state == "on":  # the minimum run time keeps the main switch on
+            return TwwpDecision(REASON_LEGIONELLA_END, status, PROGRAM_NORMAL, None, False), True
+        return TwwpDecision(REASON_LEGIONELLA_END, status, PROGRAM_OFF, False, False), True
+
+    def _release_pv_after_run(self, decision: TwwpDecision, ended: bool) -> TwwpDecision:
+        """Repeat switching off the PV release after a legionella run until the switch really is off."""
+        if not self._ending or not self.control or ended:
+            return decision  # the pass of the end switches by itself; an "off" read there may still be from before the run
+        if decision.reason == REASON_SENSOR_UNAVAILABLE and decision.enable is None:
+            return decision  # a short sensor gap in which nothing is switched
+        entity = self._config.get(CONF_ENABLE_PV_SWITCH)
+        current = self._read(entity) if entity else "off"
+        if current == "off" or (decision.program or self.state.program) in (PROGRAM_PV, PROGRAM_LEGIONELLA):
+            self._ending = False
+        elif current == "on":
+            return replace(decision, enable_pv=False)
+        return decision
 
     def _observe_switch(self) -> None:
         """Note when the main enable switch changed, also when somebody else changed it."""
@@ -224,7 +371,7 @@ class TwwpController:
     async def async_run(self) -> TwwpDecision:
         """Decide once and apply the decision (if control is on)."""
         async with self._lock:
-            inp = build_input(self._read, self._config, self.state.program, self.state.targets, self.state.hysteresis)
+            inp = self._build_input()
             decision = decide(inp)
             # A missing PV reading reads as "no PV power": the end of the PV program waits for the same grace
             # period as the other sensors (a restart or a short cloud outage must not end it).
@@ -243,7 +390,13 @@ class TwwpController:
                 self._missing_since = None
             state = self.state
             self._observe_switch()
-            if (
+            override, ended = self._legionella_decision(inp)
+            # The end of a run that has switched on sends its off commands whatever the switches read:
+            # their state can lag behind the "on" of the start.
+            resend_off = override is not None and ended and self.control and state.legionella.run_begun
+            if override is not None:
+                decision = override  # has taken the minimum run and pause times into account itself
+            elif (
                 decision.reason != REASON_SENSOR_UNAVAILABLE
                 and decision.reason != REASON_NONE
                 and self._locked()
@@ -251,6 +404,7 @@ class TwwpController:
             ):
                 # Held back: neither program nor switches change; the PV status is still tracked.
                 decision = TwwpDecision(REASON_LOCKED, pv_status=decision.pv_status)
+            decision = self._release_pv_after_run(decision, ended)
             state.reason = decision.reason
             state.water = inp.water
             state.last_run = self._clock()
@@ -266,7 +420,9 @@ class TwwpController:
             state.planned = [
                 (entity, "on" if on else "off")
                 for entity, on in wanted
-                if entity and on is not None and self._read(entity) != ("on" if on else "off")
+                if entity
+                and on is not None
+                and (self._read(entity) != ("on" if on else "off") or (resend_off and not on))
             ]
 
             error = None

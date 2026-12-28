@@ -84,6 +84,7 @@ export const SETTINGS_TTL = 60000;
 export const UI_ACTS = new Set(["more", "ctab", "hcmp", "ser", "hsts", "hrange", "metric", "twmetric", "twcmp", "twhyst", "twrefs", "dismiss", "undismiss", "hints", "hintsclose", "kpi", "tab", "rview", "rfilter", "rtoggle", "rclose", "noop", "rstep", "twstep", "up", "down", "view", "room", "menu", "palopen", "palclose", "palscrim", "palrun", "settings", "setback", "look", "diagfile", "schema", "schemaclose"]);
 export const WRITE_ERROR_SHOWN_MS = 3600000;
 export const ROOM_HOLD_MS = 1500; // the room list stays put this long after the last tap on a target and its write
+export const LEGIONELLA_PAUSE_MS = 1000; // a second press this soon after starting or cancelling a legionella run is ignored
 export const DISMISS_GRACE_MS = 1800000;
 // A status colour as text colour: enough contrast on light and dark backgrounds.
 export const ink = (c) => `color-mix(in srgb, ${c} 55%, var(--primary-text-color))`;

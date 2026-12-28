@@ -7,14 +7,16 @@ diagnostics); the decisions are made in `twwp_controller.py`.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import datetime
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
+from homeassistant.components.button import ButtonEntity
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.components.water_heater import WaterHeaterEntity, WaterHeaterEntityFeature
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import ATTR_TEMPERATURE, EntityCategory, UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -45,6 +47,7 @@ from .twwp import (
     TARGET_STEP,
 )
 from .twwp_controller import TwwpController
+from .twwp_legionella import KEY_DAYS, KEY_HOLD, KEY_TEMP, PV_WAIT, SETTINGS as LEGIONELLA_SETTINGS, STATUSES, next_due
 
 TWWP_MODEL = "TWWP - Trinkwasser-Wärmepumpe"
 
@@ -194,6 +197,33 @@ class TwwpHysteresisNumber(TwwpEntity, NumberEntity):
         await self._controller.async_set_hysteresis(self._key, value)
 
 
+class TwwpLegionellaNumber(TwwpEntity, NumberEntity):
+    """Interval, temperature or hold time of the legionella protection."""
+
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(self, entry, subentry, controller, key: str) -> None:
+        super().__init__(entry, subentry, controller, f"legionella_{key}")
+        self._key = key
+        self._attr_translation_key = f"twwp_legionella_{key}"
+        self._attr_native_min_value, self._attr_native_max_value, self._attr_native_step = LEGIONELLA_SETTINGS[key]
+        self._attr_device_class, self._attr_native_unit_of_measurement = LEGIONELLA_UNITS[key]
+
+    @property
+    def native_value(self) -> float:
+        return self._controller.state.legionella.settings[self._key]
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self._controller.async_set_legionella_value(self._key, value)
+
+
+LEGIONELLA_UNITS = {
+    KEY_DAYS: (NumberDeviceClass.DURATION, UnitOfTime.DAYS),
+    KEY_TEMP: (NumberDeviceClass.TEMPERATURE, UnitOfTemperature.CELSIUS),
+    KEY_HOLD: (NumberDeviceClass.DURATION, UnitOfTime.MINUTES),
+}
+
+
 class TwwpProgramSensor(TwwpEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = list(PROGRAMS)
@@ -265,6 +295,59 @@ class TwwpPlannedSensor(TwwpEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         return {"switches": {entity: target for entity, target in self._controller.state.planned}}
+
+
+def _moment(timestamp: float | None) -> datetime | None:
+    return None if timestamp is None else dt_util.utc_from_timestamp(timestamp)
+
+
+def _iso(timestamp: float | None) -> str | None:
+    return None if (moment := _moment(timestamp)) is None else moment.isoformat()
+
+
+class TwwpLegionellaStatusSensor(TwwpEntity, SensorEntity):
+    """What the legionella protection is doing, with the times that belong to it."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = list(STATUSES)
+    _attr_translation_key = "twwp_legionella_status"
+
+    def __init__(self, entry, subentry, controller) -> None:
+        super().__init__(entry, subentry, controller, "legionella_status")
+
+    @property
+    def native_value(self) -> str:
+        return self._controller.state.legionella.status
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        legionella = self._controller.state.legionella
+        due_since = legionella.due_since
+        return {
+            "next_due": _iso(next_due(legionella)),
+            # from then on a due run no longer waits for PV surplus
+            "latest_start": _iso(None if due_since is None else due_since + PV_WAIT),
+            # while the minimum pause holds the run back its start moves along: not known yet
+            "run_since": _iso(legionella.run_since if legionella.run_begun else None),
+            "hold_since": _iso(legionella.hold_since),
+            "retry_at": _iso(legionella.not_before),
+            # of the run that failed, not of a later retry that was cancelled
+            "peak": legionella.failed_peak if legionella.status == "failed" else legionella.peak,
+        }
+
+
+class TwwpLegionellaLastSensor(TwwpEntity, SensorEntity):
+    """When the water was last hot enough for long enough, in whatever program."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_translation_key = "twwp_legionella_last"
+
+    def __init__(self, entry, subentry, controller) -> None:
+        super().__init__(entry, subentry, controller, "legionella_last")
+
+    @property
+    def native_value(self) -> datetime | None:
+        return _moment(self._controller.state.legionella.last_reached)
 
 
 class TwwpSensorProblem(TwwpEntity, BinarySensorEntity):
@@ -366,9 +449,71 @@ class TwwpControlSwitch(BoostServiceGuard, TwwpEntity, SwitchEntity):
         await self._controller.async_set_control(False)
 
 
+class TwwpLegionellaSwitch(BoostServiceGuard, TwwpEntity, SwitchEntity):
+    """The legionella protection as a whole; off (the default) leaves the control as it is without it."""
+
+    _attr_translation_key = "twwp_legionella"
+    _attr_icon = "mdi:shield-check"
+
+    def __init__(self, entry, subentry, controller) -> None:
+        super().__init__(entry, subentry, controller, "legionella")
+
+    @property
+    def is_on(self) -> bool:
+        return self._controller.state.legionella.enabled
+
+    async def async_turn_on(self, **kwargs) -> None:
+        await self._controller.async_set_legionella(True)
+
+    async def async_turn_off(self, **kwargs) -> None:
+        await self._controller.async_set_legionella(False)
+
+
+class TwwpLegionellaStartButton(TwwpEntity, ButtonEntity):
+    """Start a legionella run now, whether it is due or not."""
+
+    _attr_translation_key = "twwp_legionella_start"
+    _attr_icon = "mdi:play"
+
+    def __init__(self, entry, subentry, controller) -> None:
+        super().__init__(entry, subentry, controller, "legionella_start")
+
+    async def async_press(self) -> None:
+        try:
+            await self._controller.async_start_legionella()
+        except ValueError as err:  # its text is the reason: off, dry_run, too_cold or running
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=f"twwp_legionella_{err}"
+            ) from err
+
+
+class TwwpLegionellaCancelButton(TwwpEntity, ButtonEntity):
+    """End the legionella run; without one it does nothing."""
+
+    _attr_translation_key = "twwp_legionella_cancel"
+    _attr_icon = "mdi:stop"
+
+    def __init__(self, entry, subentry, controller) -> None:
+        super().__init__(entry, subentry, controller, "legionella_cancel")
+
+    async def async_press(self) -> None:
+        await self._controller.async_cancel_legionella()
+
+
+def twwp_buttons(entry: ConfigEntry) -> Iterator[tuple[str, list]]:
+    for subentry, controller in twwp_subentries(entry):
+        yield subentry.subentry_id, [
+            TwwpLegionellaStartButton(entry, subentry, controller),
+            TwwpLegionellaCancelButton(entry, subentry, controller),
+        ]
+
+
 def twwp_switches(entry: ConfigEntry) -> Iterator[tuple[str, list]]:
     for subentry, controller in twwp_subentries(entry):
-        yield subentry.subentry_id, [TwwpControlSwitch(entry, subentry, controller)]
+        yield subentry.subentry_id, [
+            TwwpControlSwitch(entry, subentry, controller),
+            TwwpLegionellaSwitch(entry, subentry, controller),
+        ]
 
 
 def twwp_sensors(entry: ConfigEntry) -> Iterator[tuple[str, list]]:
@@ -379,6 +524,8 @@ def twwp_sensors(entry: ConfigEntry) -> Iterator[tuple[str, list]]:
             TwwpPvStatusSensor(entry, subentry, controller),
             TwwpReasonSensor(entry, subentry, controller),
             TwwpPlannedSensor(entry, subentry, controller),
+            TwwpLegionellaStatusSensor(entry, subentry, controller),
+            TwwpLegionellaLastSensor(entry, subentry, controller),
         ]
 
 

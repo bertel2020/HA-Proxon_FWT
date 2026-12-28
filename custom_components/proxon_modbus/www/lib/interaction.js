@@ -1,4 +1,4 @@
-import { UI_ACTS } from "./constants.js";
+import { LEGIONELLA_PAUSE_MS, UI_ACTS } from "./constants.js";
 
 export class InteractionMethods {
   // ---- interaction ------------------------------------------------------
@@ -191,6 +191,7 @@ export class InteractionMethods {
       }
       case "twstep": { const [id, dir] = v.split("|"); this._twBump(id, Number(dir)); break; }
       case "twctl": this._write(() => h.callService("switch", "toggle", { entity_id: v })).finally(() => { this._sig = ""; this._update(); }); break;
+      case "twleg": this._pressLegionella(v); break;
       case "rptc": call("switch", "toggle", { entity_id: this._d.rooms[Number(v)].ents.ptc_enable }); break;
       case "boost": this._toggleBoost(); break;
       case "boostmin": { const c = this._d.central; if (c.boost) call("proxon_modbus", "start_boost", { entity_id: c.boost, minutes: Number(v) }); break; }
@@ -206,6 +207,17 @@ export class InteractionMethods {
       case "menu": this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })); break;
       case "up": case "down": this._bump(this._d.rooms[this._room].climate, act === "up" ? 1 : -1); break;
     }
+  }
+
+  // Start and Cancel share one place on the card: right after a press it already is the other button, and a double press
+  // would end the run it has just started. So the heat pump takes no further press for a moment; a refused one does not count.
+  _pressLegionella(id) {
+    const device = this._deviceOf(id), last = (this._legPress = this._legPress || {});
+    if (performance.now() - last[device] < LEGIONELLA_PAUSE_MS) return;
+    this._write(async () => {
+      await this._hass.callService("button", "press", { entity_id: id });
+      last[device] = performance.now(); // from the end of the call: until then every press is held back anyway
+    });
   }
 
   // Stage boost: running only while the unit is still on stage 4; the remembered return stage alone may be left over from an earlier boost.

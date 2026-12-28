@@ -659,7 +659,7 @@ test("the history legend names how long each program ran in the shown range", as
   assert.ok(legend.includes("PV-Betrieb 4 h 0 min") && legend.includes("Normalbetrieb 5 h 0 min") && legend.includes("Minimumbetrieb 4 h 0 min"), "time per program, with the long names");
   assert.ok(!legend.includes("Nachtabschaltung"), "a program that did not run is not listed");
   // the tooltip names only the program, without the duration
-  assert.deepEqual(panel._cm.phases.map((p) => p.label).sort(), ["Minimumbetrieb", "Nachtabschaltung", "Normalbetrieb", "PV-Betrieb"]);
+  assert.deepEqual(panel._cm.phases.map((p) => p.label).sort(), ["Legionellenschutz", "Minimumbetrieb", "Nachtabschaltung", "Normalbetrieb", "PV-Betrieb"]);
 });
 
 test("the targets can be switched off in the water curve and then no longer stretch its scale", async () => {
@@ -2443,4 +2443,434 @@ test("the schema draws the device filter in both intakes, ahead of the fans and 
     // air direction: filter (120), fan (170), preheater (226)
     assert.ok(ok.includes('x="111" y="56"') && ok.includes('cx="170" cy="75"') && ok.includes('x="218" y="61"'));
   } finally { for (const [i, v] of keep) states[i].state = v; }
+});
+
+// ---- legionella protection of the hot water heat pump -----------------------------
+
+const MIN = 60e3, DAY = 864e5;
+const isoIn = (ms) => new Date(Date.now() + ms).toISOString();
+const dayDe = (ms, year = true) => new Date(Date.now() + ms).toLocaleDateString("de", { day: "2-digit", month: "2-digit", ...(year ? { year: "numeric" } : {}) });
+const midnight = (days) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).toISOString(); };
+
+// The hot water heat pump with the entities of the legionella protection in one status.
+const legHass = (status, { attrs = {}, last = isoIn(-40 * DAY), control = "on", fn = status === "off" ? "off" : "on", reason, program, error = null, states: over = {}, ...rest } = {}) => {
+  const ents = { ...twEntities }, st = { ...twStates };
+  const add = (id, key, state, a = {}) => {
+    ents[id] = { entity_id: id, platform: "proxon_modbus", device_id: "tw1", translation_key: key };
+    st[id] = { state, attributes: a, last_updated: "2026-11-07T11:00:00Z" };
+  };
+  add("switch.tw_leg", "twwp_legionella", fn);
+  add("number.tw_leg_days", "twwp_legionella_days", "30", { min: 7, max: 90, step: 1 });
+  add("number.tw_leg_temp", "twwp_legionella_temp", "60", { min: 55, max: 65, step: 1 });
+  add("number.tw_leg_hold", "twwp_legionella_hold", "60", { min: 10, max: 180, step: 10 });
+  add("sensor.tw_leg_status", "twwp_legionella_status", status, { next_due: null, latest_start: null, run_since: null, hold_since: null, retry_at: null, peak: null, ...attrs });
+  add("sensor.tw_leg_last", "twwp_legionella_last", last);
+  add("button.tw_leg_start", "twwp_legionella_start", "unknown");
+  add("button.tw_leg_cancel", "twwp_legionella_cancel", "unknown");
+  const run = status === "heating" || status === "holding";
+  st["switch.tw_control"] = { ...st["switch.tw_control"], state: control };
+  st["sensor.tw_reason"] = { ...st["sensor.tw_reason"], state: reason || (run ? "legionella" : "none"), attributes: { ...st["sensor.tw_reason"].attributes, control: control === "on", last_error: error } };
+  st["sensor.tw_program"] = { ...st["sensor.tw_program"], state: program || (run && reason !== "locked" ? "legionella" : "off") };
+  if (reason === "locked") st["switch.freigabe"] = { ...st["switch.freigabe"], state: "off" }; // the minimum pause holds back only a switch that is off
+  return { ...twHass, entities: ents, states: { ...st, ...over }, ...rest };
+};
+const legPage = async (h, tab = "warm") => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = h;
+  const html = (await render(panel, () => { panel._tab = tab; panel._setPage = "warm"; })).replace(/\u00a0/g, " "); // "60 °C" does not break
+  check(html);
+  for (const bad of ["null", "Invalid Date"]) assert.ok(!html.includes(bad), `${bad} in output`);
+  const from = html.indexOf('<ha-card class="twleg"');
+  return { panel, html, card: from < 0 ? "" : html.slice(from, html.indexOf("</ha-card>", from)), head: html.slice(html.indexOf('class="twhead'), html.indexOf('class="twgrid')) };
+};
+const legRow = (card, label, value) => assert.ok(card.includes(`<span>${label}</span><b >${value}</b>`), `${label}: ${value} in ${card}`);
+const START = /<button[^>]*data-act="twleg" data-v="button.tw_leg_start"[^>]*>/, CANCEL = /<button[^>]*data-act="twleg" data-v="button.tw_leg_cancel"[^>]*>/;
+
+test("legionella: no card and no settings without the entities or with the function off", async () => {
+  const old = await legPage(twHass);
+  assert.ok(!/legionell/i.test(old.html), "an older integration shows nothing of it");
+  assert.ok(!/legionell/i.test((await legPage(twHass, "settings")).html));
+  assert.ok(!old.panel._palEntries(old.panel._d).some((e) => /legionell/i.test(e.label)));
+
+  const off = await legPage(legHass("off"));
+  assert.equal(off.card, "");
+  const set = (await legPage(legHass("off"), "settings")).html;
+  assert.match(set, /<ha-switch[^>]*data-act="twctl" data-v="switch.tw_leg"/);
+  assert.ok(set.includes("Funktion aktiv") && !set.includes('data-act="twstep"'), "only the switch");
+  const gone = (await legPage(legHass("unavailable", { fn: "unavailable" }), "settings")).html;
+  assert.match(gone, /<ha-switch[^>]*data-v="switch.tw_leg"[^>]*disabled/);
+  assert.equal((await legPage(legHass("unavailable", { fn: "unavailable" }))).card, "");
+});
+
+test("legionella settings: the card is on top, its values step by the step of their entity", async () => {
+  const { panel, html } = await legPage(legHass("ready", { attrs: { next_due: isoIn(14 * DAY) } }), "settings");
+  assert.ok(html.indexOf("<h3>Legionellenschutz</h3>") > 0 && html.indexOf("<h3>Legionellenschutz</h3>") < html.indexOf("<h3>Warmwasser &lt;TWWP&gt;</h3>"));
+  for (const [label, value] of [["Abstand", "30 Tage"], ["Temperatur", "60 °C"], ["Haltezeit", "60 min"]]) {
+    assert.ok(html.includes(`<small>${label}</small>`) && html.includes(`<b>${value}</b>`), label);
+    assert.ok(html.includes(`aria-label="${label} senken"`) && html.includes(`aria-label="${label} erhöhen"`), label);
+  }
+  assert.ok(html.includes("Die Leitungen werden dabei nicht desinfiziert."));
+  calls.length = 0;
+  click(panel, "twstep", "number.tw_leg_hold|1");
+  assert.ok(panel.shadowRoot.innerHTML.includes("<b>70 min</b>"), "the pending value shows at once");
+  await wait(700);
+  assert.deepEqual(calls, [["number", "set_value", { entity_id: "number.tw_leg_hold", value: 70 }]]);
+});
+
+test("legionella card: ready, due and too cold say when the next run comes", async () => {
+  const ready = (await legPage(legHass("ready", { last: isoIn(-16 * DAY), attrs: { next_due: isoIn(14 * DAY), retry_at: isoIn(-DAY) } }))).card;
+  legRow(ready, "Zuletzt erreicht", dayDe(-16 * DAY));
+  legRow(ready, "Nächster Lauf", `ab ${dayDe(14 * DAY)}`);
+  assert.ok(ready.includes(">Bereit</span>") && START.test(ready) && !CANCEL.test(ready) && !START.exec(ready)[0].includes("disabled"));
+  // a cancelled run that was not due yet: the date counts, not the day after the cancel
+  legRow((await legPage(legHass("ready", { attrs: { next_due: isoIn(14 * DAY), retry_at: midnight(1) } }))).card, "Nächster Lauf", `ab ${dayDe(14 * DAY)}`);
+
+  const next = async (attrs, last) => (await legPage(legHass("due", { attrs: { next_due: isoIn(-DAY), ...attrs }, ...(last ? { last } : {}) }))).card;
+  const due = await next({ latest_start: isoIn(2 * DAY) });
+  assert.ok(due.includes(">Fällig</span>"));
+  legRow(due, "Nächster Lauf", `bei PV-Überschuss, spätestens ${dayDe(2 * DAY, false)}`);
+  legRow(await next({ latest_start: isoIn(3 * DAY), retry_at: midnight(1) }), "Nächster Lauf", `ab morgen bei PV-Überschuss, spätestens ${dayDe(3 * DAY, false)}`);
+  legRow(await next({ latest_start: isoIn(-DAY), retry_at: midnight(1) }), "Nächster Lauf", "morgen, tagsüber");
+  legRow(await next({ latest_start: isoIn(-DAY), retry_at: midnight(-1) }), "Nächster Lauf", "tagsüber, sobald möglich");
+  const unknown = await next({ next_due: null, latest_start: isoIn(3 * DAY) }, "unknown");
+  legRow(unknown, "Zuletzt erreicht", "unbekannt");
+
+  const cold = (await legPage(legHass("too_cold", { attrs: { next_due: isoIn(-DAY), latest_start: isoIn(DAY), retry_at: midnight(1) } }))).card;
+  legRow(cold, "Nächster Lauf", "Wartet: zu kalt draußen");
+});
+
+test("legionella card: heating and holding show the progress, the scald warning and Cancel", async () => {
+  const h = await legPage(legHass("heating", { attrs: { run_since: isoIn(-80 * MIN), peak: 54.2 } }));
+  legRow(h.card, "Speicher", "54,2 von 60 °C");
+  legRow(h.card, "Läuft seit", "1 h 20 min");
+  assert.ok(h.card.includes(">Läuft</span>") && h.card.includes("Verbrühungsgefahr") && CANCEL.test(h.card) && !START.test(h.card));
+  assert.match(h.card, /role="progressbar"[^>]*aria-valuenow="81"/);
+  assert.ok(h.head.includes("<b>Legionellenschutz: heizt auf 60 °C</b>") && h.head.includes("bis 60 °C für 60 Minuten gehalten sind"));
+  assert.equal(h.panel._twChipText(h.panel._d.twwp[0])[0], "Heizt · Legionellenschutz");
+
+  const o = await legPage(legHass("holding", { attrs: { run_since: isoIn(-200 * MIN), hold_since: isoIn(-25 * MIN - 5e3) }, states: { "sensor.tw_water": { ...twStates["sensor.tw_water"], state: "60.4" } } }));
+  legRow(o.card, "Gehalten", "25 von 60 min");
+  legRow(o.card, "Speicher", "60,4 °C");
+  assert.ok(o.card.includes("Verbrühungsgefahr") && CANCEL.test(o.card));
+  assert.match(o.card, /role="progressbar"[^>]*aria-valuenow="42"/);
+  assert.ok(o.head.includes("<b>Legionellenschutz: hält 60 °C</b>") && o.head.includes("Noch 35 Minuten, danach übernimmt die normale Regelung."));
+
+  const none = await legPage(legHass("heating", { states: { "sensor.tw_water": { state: "unavailable", attributes: {} }, "water_heater.tw": { state: "off", attributes: { current_temperature: null } } } }));
+  legRow(none.card, "Speicher", "– von 60 °C");
+  assert.ok(!none.card.includes("progressbar") && !none.card.includes("Läuft seit"), "nothing is made up without readings");
+});
+
+test("legionella card: a run held back by the minimum pause waits, it does not claim to heat", async () => {
+  const w = await legPage(legHass("heating", { reason: "locked" })); // no run_since before the run has begun
+  assert.ok(w.card.includes(">Wartet</span>") && CANCEL.test(w.card));
+  legRow(w.card, "Start", "nach der Mindestpause");
+  assert.ok(!w.card.includes("Läuft") && !w.card.includes("Heizt") && !w.card.includes("progressbar"));
+  assert.ok(w.head.includes("<b>Legionellenschutz: wartet auf die Mindestpause</b>") && !w.head.includes("heizt auf") && w.head.includes("Startet, sobald"));
+  const dry = await legPage(legHass("heating", { control: "off", reason: "locked", attrs: { run_since: isoIn(-MIN) } }));
+  assert.ok(dry.head.includes("Probelauf: Es wird nichts geschaltet.") && !dry.head.includes("Startet, sobald"));
+});
+
+test("legionella card: a failed run says why, warns in the overview and at the bell", async () => {
+  const f = await legPage(legHass("failed", { attrs: { next_due: isoIn(-5 * DAY), latest_start: isoIn(-2 * DAY), retry_at: midnight(1), peak: 56.8 } }));
+  assert.ok(f.card.includes(">Abgebrochen</span>") && START.test(f.card));
+  legRow(f.card, "Nächster Versuch", "morgen, tagsüber");
+  assert.ok(f.card.includes("60 °C wurden in 12 Stunden nicht erreicht, höchstens 56,8 °C."));
+  const alert = f.panel._twAlerts(f.panel._d).find((a) => /Legionellenschutz/.test(a[2]));
+  assert.deepEqual([alert[0], alert[2], alert[3]], ["w", "Warmwasser: Legionellenschutz nicht abgeschlossen", "warm"]);
+  const hint = f.panel._insights(f.panel._d).find((i) => /Legionellenschutz/.test(i.title));
+  assert.deepEqual([hint.lvl, hint.tab, hint.ent], ["w", "warm", "sensor.tw_leg_status"]);
+
+  const failed = async (attrs) => (await legPage(legHass("failed", { attrs }))).card;
+  assert.ok((await failed({ peak: 60.6 })).includes("60 °C wurden erreicht, aber nicht 60 Minuten lang gehalten."));
+  assert.ok((await failed({ peak: null })).includes("60 °C wurden in 12 Stunden nicht erreicht."));
+  // started by hand long before it was due: the next attempt is the regular date
+  legRow(await failed({ next_due: isoIn(10 * DAY), retry_at: midnight(1) }), "Nächster Versuch", `ab ${dayDe(10 * DAY)}`);
+  const ready = await legPage(legHass("ready", { attrs: { next_due: isoIn(DAY) } }));
+  assert.ok(!ready.panel._twAlerts(ready.panel._d).length && !ready.panel._insights(ready.panel._d).some((i) => /Legionellenschutz/.test(i.title)));
+});
+
+test("legionella card: a dry run never claims to heat, and Start is locked with the reason", async () => {
+  const r = (await legPage(legHass("ready", { control: "off", attrs: { next_due: isoIn(DAY) } }))).card;
+  assert.ok(START.exec(r)[0].includes("disabled") && r.includes("„Regelung aktiv“"));
+  const h = await legPage(legHass("heating", { control: "off", attrs: { run_since: isoIn(-80 * MIN) } }));
+  assert.ok(h.card.includes(">Probelauf</span>") && h.card.includes("Es wird nichts geschaltet") && !h.card.includes("Verbrühungsgefahr") && !h.card.includes("Läuft"));
+  legRow(h.card, "Simuliert seit", "1 h 20 min");
+  assert.ok(h.head.includes("<b>Legionellenschutz: würde auf 60 °C heizen</b>") && !h.head.includes("Hat Vorrang"));
+  assert.equal(h.panel._twChipText(h.panel._d.twwp[0])[0], "Probelauf · Legionellenschutz");
+  const o = await legPage(legHass("holding", { control: "off", attrs: { hold_since: isoIn(-MIN) } }));
+  assert.ok(o.head.includes("würde 60 °C halten") && !o.head.includes("hält 60"));
+  assert.ok(o.card.includes("Verbrühungsgefahr"), "the water really is that hot");
+});
+
+test("legionella card: a PV release left on without the control is named, with the scald warning once", async () => {
+  const pv = (state) => ({ "switch.freigabe_pv": { state, attributes: {} } }), count = (html, text) => html.split(text).length - 1;
+  const card = async (status, state, more = {}) => (await legPage(legHass(status, { control: "off", states: pv(state), ...more }))).card;
+  const note = "Die PV-Freigabe ist noch an und wird nicht ausgeschaltet. Wasser kann über 60 °C heiß sein: Verbrühungsgefahr.";
+  for (const status of ["ready", "due", "too_cold", "failed", "heating", "holding"]) {
+    const on = await card(status, "on");
+    assert.ok(on.includes(note) && on.includes("Probelauf"), status);
+    assert.equal(count(on, "Verbrühungsgefahr"), 1, `${status}: one warning`);
+    for (const state of ["off", "unavailable"]) assert.ok(!(await card(status, state)).includes("PV-Freigabe"), `${status} ${state}`);
+    assert.ok(!(await card(status, "on", { control: "on" })).includes("PV-Freigabe"), `${status} with the control on`);
+  }
+  assert.ok((await card("ready", "on", { language: "en" })).includes("The PV release is still on and is not being switched off. Water can be hotter than 60 °C: risk of scalding."));
+  const temp = { ...pv("on"), "number.tw_leg_temp": { state: "65", attributes: { min: 55, max: 65, step: 1 } } };
+  assert.ok((await card("ready", "on", { states: temp })).includes("über 65 °C heiß"), "the set temperature");
+  const none = await card("ready", "on", { callWS: async (m) => {
+    const r = await twHass.callWS(m);
+    return m.type === "proxon_modbus/settings" ? r.map((c) => ({ ...c, twwp: c.twwp?.map((t) => ({ ...t, enable_pv_switch: null })) })) : r;
+  } });
+  assert.ok(none && !none.includes("PV-Freigabe"), "not configured");
+});
+
+test("legionella card: a failed switch command shows during a run, masked", async () => {
+  const run = await legPage(legHass("heating", { error: "switch.x: <b>offline" }));
+  assert.ok(run.card.includes("Letzter Fehler: switch.x: &lt;b&gt;offline"));
+  assert.ok(!(await legPage(legHass("ready", { error: "old", attrs: { next_due: isoIn(DAY) } }))).card.includes("old"));
+});
+
+test("legionella: start and cancel press their button, a refusal shows its message, the card follows the attributes", async () => {
+  const h = legHass("ready", { attrs: { next_due: isoIn(14 * DAY) } });
+  const { panel } = await legPage(h);
+  calls.length = 0;
+  click(panel, "twleg", "button.tw_leg_start");
+  await tick();
+  assert.deepEqual(calls, [["button", "press", { entity_id: "button.tw_leg_start" }]]);
+  panel._legPress = {}; // later than the pause after a press
+  const Ev = globalThis.CustomEvent, seen = [];
+  globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init.detail; } };
+  panel.dispatchEvent = (ev) => { seen.push(ev); return true; };
+  try {
+    panel.hass = { ...h, callService: async () => { throw new Error("Draußen ist es zu kalt"); } };
+    click(panel, "twleg", "button.tw_leg_start");
+    await tick();
+  } finally { globalThis.CustomEvent = Ev; }
+  assert.ok(seen.some((e) => e.type === "hass-notification" && e.detail.message.includes("Draußen ist es zu kalt")));
+  // only an attribute changes
+  panel.hass = legHass("ready", { attrs: { next_due: isoIn(20 * DAY) } });
+  assert.ok(panel.shadowRoot.innerHTML.includes(`ab ${dayDe(20 * DAY)}`));
+});
+
+test("legionella: the end of a run and the program have their own words and colour", async () => {
+  const e = await legPage(legHass("ready", { reason: "legionella_end", attrs: { next_due: isoIn(30 * DAY) } }));
+  assert.ok(e.head.includes("<b>Legionellenschutz beendet</b>") && e.head.includes("Die normale Regelung übernimmt."));
+  const now = Date.now() / 1000;
+  const callWS = async (m) => (m.type === "history/history_during_period" && m.entity_ids.includes("sensor.tw_program")
+    ? { "sensor.tw_program": [{ lu: now - 7200, s: "legionella" }, { lu: now - 3600, s: "off" }] } : twHass.callWS(m));
+  const { panel, head } = await legPage(legHass("ready", { callWS, attrs: { next_due: isoIn(30 * DAY) } }));
+  assert.ok(head.includes("background:#c2477f") && head.includes("Legionellenschutz</span>"), "day strip");
+  const phases = await panel._twLoadPhases("sensor.tw_program", "24h");
+  assert.deepEqual(phases.filter((p) => p.iv.length).map((p) => [p.label, p.color]), [["Legionellenschutz", "#c2477f"]]);
+});
+
+test("legionella: the search finds the settings page and the action, in both languages", async () => {
+  const { searchPalette } = await import(new URL("lib/palette.js", WWW).href);
+  for (const language of ["de", "en"]) for (const q of ["Legionellen", "Legionellenschutz", "legionella"]) {
+    const find = async (h) => {
+      const { panel } = await legPage({ ...h, language });
+      return Object.fromEntries(searchPalette(q, panel._palEntries(panel._d)).map((g) => [g.id, g.items]));
+    };
+    const ready = await find(legHass("ready", { attrs: { next_due: isoIn(DAY) } }));
+    assert.deepEqual(ready.pages.slice(0, 1).map((e) => [e.act, e.v]), [["settings", "warm"]], `${language} ${q}`);
+    assert.deepEqual(ready.actions.map((e) => [e.act, e.v]), [["twleg", "button.tw_leg_start"]], `${language} ${q}`);
+    assert.deepEqual((await find(legHass("holding", { attrs: { hold_since: isoIn(-MIN) } }))).actions.map((e) => e.v), ["button.tw_leg_cancel"]);
+    const off = await find(legHass("off"));
+    assert.ok(off.pages.length === 1 && !off.actions, "off: the page to switch it on, no action");
+    assert.ok(!(await find(legHass("ready", { control: "off", attrs: { next_due: isoIn(DAY) } }))).actions, "dry run: Start would be refused");
+  }
+});
+
+test("legionella: every status renders in English, in the panel and in the dashboard card", async () => {
+  for (const status of ["off", "ready", "due", "too_cold", "heating", "holding", "failed"]) for (const control of ["on", "off"]) {
+    const h = { ...legHass(status, { control }), language: "en" };
+    const { html, card } = await legPage(h);
+    assert.ok(!/Legionellen|Läuft|tw_l_/.test(html), `${status}: no German text or raw key`);
+    assert.equal(card !== "", status !== "off");
+    const q = new X.ProxonFwtCard();
+    q.setConfig({ sections: ["hotwater"] });
+    q.hass = h;
+    check(await render(q, () => {}));
+  }
+});
+
+test("legionella card: a hold that is not confirmed yet never shows as complete", async () => {
+  // the sensor failed at minute 57: hold_since stays for a while, the wall clock goes on
+  for (const [min, shown, pct] of [[60, "59 von 60 min", 98], [75, "59 von 60 min", 98], [-5, "0 von 60 min", 0]]) {
+    const { card, head } = await legPage(legHass("holding", { attrs: { run_since: isoIn(-200 * MIN), hold_since: isoIn(-min * MIN - 5e3) } }));
+    legRow(card, "Gehalten", shown);
+    assert.ok(card.includes(`aria-valuenow="${pct}"`), `${min}: ${pct} %`);
+    assert.ok(head.includes(min > 0 ? "Noch 1 Minute, danach" : "Noch 60 Minuten, danach"));
+  }
+});
+
+test("legionella: a double press on Start does not cancel the run; Cancel after a pause and a retry after a refusal work", async () => {
+  const ready = legHass("ready", { attrs: { next_due: isoIn(14 * DAY) } }), running = legHass("heating", { attrs: { run_since: isoIn(0) } });
+  const { panel } = await legPage(ready);
+  const pressed = [];
+  const from = (h, after, fail) => ({ ...h, callService: async (d, s, x) => {
+    pressed.push(x.entity_id);
+    await tick();
+    if (fail) throw new Error("refused");
+    if (after) panel.hass = from(after);
+  } });
+  const el = node({ act: "twleg", v: "button.tw_leg_start" });
+  const press = (detail) => { // what stands on the patched node now: the button of the current status
+    el.dataset.v = panel.shadowRoot.innerHTML.match(/data-act="twleg" data-v="([^"]*)"/)[1];
+    if (detail) down(panel, el);
+    clicked(panel, el, detail);
+  };
+  for (const detail of [1, 0]) { // pointer, then keyboard
+    pressed.length = 0;
+    panel._legPress = {};
+    panel.hass = from(ready, running);
+    press(detail);
+    await wait(30);
+    assert.ok(panel.shadowRoot.innerHTML.includes('data-v="button.tw_leg_cancel"'), "the run has started");
+    press(detail);
+    await wait(30);
+    assert.deepEqual(pressed, ["button.tw_leg_start"]);
+    // the same action from the search
+    const cancel = flat(panel).find((e) => e.act === "twleg");
+    panel._palRun(cancel);
+    await wait(30);
+    assert.deepEqual(pressed, ["button.tw_leg_start"]);
+    await wait(1100);
+    press(detail);
+    await wait(30);
+    assert.deepEqual(pressed, ["button.tw_leg_start", "button.tw_leg_cancel"]);
+  }
+  pressed.length = 0;
+  panel._legPress = {};
+  panel.hass = from(ready, null, true);
+  press(1);
+  await wait(30);
+  press(1);
+  await wait(30);
+  assert.deepEqual(pressed, ["button.tw_leg_start", "button.tw_leg_start"], "a refused start can be tried again at once");
+});
+
+test("legionella: the pause counts from the end of a slow call; a held Enter presses once", async () => {
+  const { panel } = await legPage(legHass("ready", { attrs: { next_due: isoIn(14 * DAY) } }));
+  const pressed = [];
+  panel.hass = { ...legHass("ready", { attrs: { next_due: isoIn(14 * DAY) } }), callService: async (d, s, x) => { pressed.push(x.entity_id); await wait(1200); } };
+  click(panel, "twleg", "button.tw_leg_start");
+  await wait(1300);
+  click(panel, "twleg", "button.tw_leg_cancel");
+  assert.deepEqual(pressed, ["button.tw_leg_start"]);
+  const key = (repeat, act = "twleg") => {
+    const ev = { key: "Enter", repeat, prevented: false, preventDefault() { this.prevented = true; }, target: { closest: (q) => (q === `[data-act="${act}"]` ? {} : null), getAttribute: () => null } };
+    fire(panel, "keydown", ev);
+    return ev.prevented;
+  };
+  assert.deepEqual([key(true), key(false), key(true, "twstep")], [true, false, false]);
+});
+
+test("legionella card: a failed or due run names the frost limit", async () => {
+  const cold = { "sensor.tw_pv_status": { ...twStates["sensor.tw_pv_status"], state: "too_cold" } };
+  const over = { next_due: isoIn(-5 * DAY), latest_start: isoIn(-2 * DAY), retry_at: midnight(1), peak: 56.8 };
+  const failed = (await legPage(legHass("failed", { attrs: over, states: cold }))).card;
+  legRow(failed, "Nächster Versuch", "Wartet: zu kalt draußen");
+  assert.ok(failed.includes(">Abgebrochen</span>"));
+  const due = (await legPage(legHass("due", { attrs: over, states: cold }))).card;
+  legRow(due, "Nächster Lauf", "Wartet: zu kalt draußen");
+  assert.ok(due.includes(">Wartet</span>"));
+  // not due for days: the cold of today does not matter
+  legRow((await legPage(legHass("failed", { attrs: { ...over, next_due: isoIn(10 * DAY) }, states: cold }))).card, "Nächster Versuch", `ab ${dayDe(10 * DAY)}`);
+});
+
+test("legionella card: water at the target before the run could begin is waiting, a run that has begun is not", async () => {
+  const at = (extra, status = "holding") => legPage(legHass(status, { reason: "locked", attrs: { run_since: isoIn(-MIN), hold_since: isoIn(-5 * MIN - 5e3) }, ...extra }));
+  const w = await at({});
+  assert.ok(w.card.includes(">Wartet</span>") && !w.card.includes("Läuft") && w.head.includes("wartet auf die Mindestpause"));
+  legRow(w.card, "Gehalten", "5 von 60 min");
+  legRow(w.card, "Start", "nach der Mindestpause");
+  assert.ok(w.card.includes("Verbrühungsgefahr"), "the water is hot");
+  for (const begun of [{ program: "legionella" }, { states: { "switch.freigabe": { state: "on", attributes: {} } } }]) {
+    const r = await at(begun);
+    assert.ok(r.card.includes(">Läuft</span>") && !r.card.includes("Mindestpause") && r.head.includes("<b>Legionellenschutz: hält 60 °C</b>") && r.head.includes("mdi:shield-check-outline"));
+  }
+  // heating with the main release off: nothing heats, whatever the program says
+  assert.ok((await at({ program: "legionella" }, "heating")).card.includes(">Wartet</span>"));
+});
+
+test("legionella card: dates and 'tomorrow' follow the time zone of Home Assistant, else the browser's", async () => {
+  const zone = (time_zone) => ({ config: { time_zone } });
+  const real = Date.now;
+  Date.now = () => Date.parse("2026-12-28T12:00:00Z"); // 02:00 on the 29th on Kiritimati, 01:00 on the 28th on Midway
+  try {
+    const over = { next_due: "2026-12-20T00:00:00Z", latest_start: "2026-12-23T00:00:00Z" };
+    const next = async (tz, retry_at) => (await legPage(legHass("failed", { attrs: { ...over, retry_at }, last: "2026-11-23T12:00:00Z", ...zone(tz) }))).card;
+    const far = await next("Pacific/Kiritimati", "2026-12-29T10:00:00Z"); // midnight of the 30th there
+    legRow(far, "Nächster Versuch", "morgen, tagsüber");
+    legRow(far, "Zuletzt erreicht", "24.11.2026");
+    const west = await next("Pacific/Midway", "2026-12-29T11:00:00Z"); // midnight of the 29th there
+    legRow(west, "Nächster Versuch", "morgen, tagsüber");
+    legRow(west, "Zuletzt erreicht", "23.11.2026");
+    const local = new Date(Date.parse("2026-11-23T12:00:00Z")).toLocaleDateString("de", { day: "2-digit", month: "2-digit", year: "numeric" });
+    for (const bad of [undefined, null, "", "No/Where"]) legRow(await next(bad, "2026-12-29T10:00:00Z"), "Zuletzt erreicht", local);
+  } finally { Date.now = real; }
+});
+
+test("legionella: with two heat pumps every card, search entry and hint belongs to its own device", async () => {
+  const h = legHass("ready", { attrs: { next_due: isoIn(14 * DAY) } });
+  const entities2 = { ...h.entities }, states2 = { ...h.states };
+  for (const [id, e] of Object.entries(h.entities)) if (e.device_id === "tw1") {
+    const id2 = id.replace(".tw", ".zw");
+    entities2[id2] = { ...e, entity_id: id2, device_id: "tw2" };
+    states2[id2] = { ...h.states[id] };
+  }
+  states2["sensor.zw_leg_status"] = { state: "heating", attributes: { run_since: isoIn(-MIN), peak: 50 } };
+  const two = { ...h, entities: entities2, states: states2, devices: { ...twDevices, tw2: { id: "tw2", name: "Zweite", via_device_id: "central", identifiers: [["proxon_modbus", "e1_twwp_SUB2"]] } } };
+  const { panel, html } = await legPage(two);
+  const second = html.indexOf("Zweite</h3>");
+  assert.deepEqual([...html.matchAll(/data-act="twleg" data-v="([^"]*)"/g)].map((m) => [m[1], m.index > second]), [["button.tw_leg_start", false], ["button.zw_leg_cancel", true]]);
+  const actions = panel._palEntries(panel._d).filter((e) => e.act === "twleg");
+  assert.deepEqual(actions.map((e) => [e.label, e.sub, e.v]), [["Legionellenschutz starten", "Warmwasser <TWWP>", "button.tw_leg_start"], ["Legionellenschutz abbrechen", "Zweite", "button.zw_leg_cancel"]]);
+  const set = (await legPage(two, "settings")).html;
+  assert.ok(set.includes("Legionellenschutz · Warmwasser &lt;TWWP&gt;</h3>") && set.includes("Legionellenschutz · Zweite</h3>"));
+  assert.ok(set.includes('data-v="switch.tw_leg"') && set.includes('data-v="switch.zw_leg"'));
+  // the pause after a press is per device
+  const pressed = [];
+  panel.hass = { ...two, callService: async (d, s, x) => { pressed.push(x.entity_id); } };
+  click(panel, "twleg", "button.tw_leg_start");
+  await tick();
+  click(panel, "twleg", "button.zw_leg_cancel");
+  await tick();
+  assert.deepEqual(pressed, ["button.tw_leg_start", "button.zw_leg_cancel"]);
+});
+
+test("legionella settings: the steps stop at the limits of the entity", async () => {
+  const limits = { days: [7, 90, 1], temp: [55, 65, 1], hold: [10, 180, 10] };
+  for (const [key, [min, max, step]] of Object.entries(limits)) for (const [edge, dir] of [[min, -1], [max, 1]]) {
+    const id = `number.tw_leg_${key}`, written = [];
+    const { panel } = await legPage(legHass("ready", { attrs: { next_due: isoIn(DAY) }, states: { [id]: { state: String(edge), attributes: { min, max, step } } },
+      callService: async (...a) => { written.push(a[2].value); } }), "settings");
+    click(panel, "twstep", `${id}|${dir}`);
+    assert.equal(panel._twTarget(id), edge, `${key} stays at ${edge}`);
+    click(panel, "twstep", `${id}|${-dir}`);
+    await wait(600);
+    assert.deepEqual(written.filter((v) => v !== edge), [edge - dir * step]);
+  }
+});
+
+test("legionella: after a redraw the focus stays with the button of the same heat pump, or goes nowhere", () => {
+  const focused = (before, active, after, patched = null) => { // patched: what the focused node has become
+    const panel = new X.ProxonFwtPanel(), root = panel.shadowRoot, log = [];
+    const ids = ["button.a_start", "button.a_cancel", "button.b_start", "button.b_cancel"];
+    panel._hass = { entities: Object.fromEntries(ids.map((id) => [id, { device_id: id[7] }])) };
+    const button = (v) => ({ dataset: { act: "twleg", v }, classList: { contains: () => false }, closest: () => null, focus() { log.push(v); }, blur() { log.push("blur"); } });
+    let buttons = before.map(button);
+    root.querySelectorAll = (sel) => buttons.filter((b) => !sel.includes("data-v") || sel.includes(`"${b.dataset.v}"`));
+    root.activeElement = buttons[active];
+    const keep = panel._keepUi();
+    buttons = after.map(button);
+    root.activeElement = patched === null ? null : buttons[patched];
+    panel._restoreUi(keep);
+    return log;
+  };
+  const both = ["button.a_start", "button.b_start"];
+  assert.deepEqual(focused(both, 1, ["button.a_start", "button.b_cancel"]), ["button.b_cancel"], "Start becomes Cancel");
+  assert.deepEqual(focused(both, 1, ["button.b_cancel"], 0), ["button.b_cancel"], "the other card is gone");
+  assert.deepEqual(focused(both, 0, ["button.b_start"]), [], "its own card is gone");
+  assert.deepEqual(focused(both, 0, ["button.b_start"], 0), ["blur"], "and its node now belongs to the other heat pump");
 });
