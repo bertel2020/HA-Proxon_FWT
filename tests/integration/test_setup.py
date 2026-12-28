@@ -10,9 +10,10 @@ from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.proxon_modbus import const
-from custom_components.proxon_modbus.const import CONF_CO2_NAMES, CONF_NUM_CO2_SENSORS, DOMAIN
+from custom_components.proxon_modbus.const import CONF_CO2_NAMES, CONF_NUM_CO2_SENSORS, CONF_NUM_ROOMS, CONF_ROOM_NAMES, DOMAIN
 
 VERSION = json.loads((Path(__file__).resolve().parents[2] / "custom_components" / "proxon_modbus" / "manifest.json").read_text())["version"]
 
@@ -151,6 +152,42 @@ async def test_dropped_sensors_are_removed_from_the_registry(hass, entry, setup_
     )
     await hass.async_block_till_done()  # the options listener reloads the entry
     assert len(co2_ids()) == 1
+
+
+async def test_reducing_the_rooms_removes_only_the_dropped_room_device(hass, entry, setup_integration, caplog):
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType(
+                {"enable_switch": "switch.twwp_enable", "water_temp": "sensor.twwp_water", "outer_temp": "sensor.twwp_outer"}
+            ),
+            subentry_type="twwp",
+            title="Warmwasser",
+            unique_id=None,
+        ),
+    )
+    await setup_integration()
+    registry = dr.async_get(hass)
+    other_entry = MockConfigEntry(domain="other")
+    other_entry.add_to_hass(hass)
+    foreign = registry.async_get_or_create(config_entry_id=other_entry.entry_id, identifiers={("other", "x")})
+
+    def device_ids():
+        return {d.name: d.id for d in dr.async_entries_for_config_entry(registry, entry.entry_id)}
+
+    before = device_ids()
+    assert set(before) == {"Proxon FWT", "Wohnen", "Schlafen", "Warmwasser"}
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_NUM_ROOMS: 1, CONF_ROOM_NAMES: ["Wohnen"]}
+    )
+    await hass.async_block_till_done()  # the options listener reloads the entry
+
+    dropped = before.pop("Schlafen")
+    assert device_ids() == before  # the others keep their device id
+    assert registry.async_get(dropped) is None
+    assert registry.async_get(foreign.id) is not None
+    assert "remove_config_entry_id" not in caplog.text  # the deprecated parameter
 
 
 async def test_twwp_device_hangs_below_the_central_device(hass, entry, setup_integration, caplog):

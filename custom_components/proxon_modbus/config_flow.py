@@ -326,8 +326,12 @@ class ProxonModbusConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
 
     def _async_finish_reconfigure(self, unique_id: str) -> ConfigFlowResult:
-        return self.async_update_reload_and_abort(
-            self._get_reconfigure_entry(),
+        entry = self._get_reconfigure_entry()
+        # A running entry is reloaded by its update listener. One that could not connect has no listener yet
+        # and is reloaded here, so the new address is used at once instead of at the next retry.
+        finish = self.async_update_and_abort if entry.update_listeners else self.async_update_reload_and_abort
+        return finish(
+            entry,
             unique_id=unique_id,
             data=self._data,
             title=self._data[CONF_NAME],

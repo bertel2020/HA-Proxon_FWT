@@ -101,19 +101,46 @@ async def test_the_same_gateway_cannot_be_added_twice(hass, entry, unit, setup_i
     assert result["reason"] == "already_configured"
 
 
-async def test_reconfigure_updates_host_and_title(hass, entry, unit, setup_integration):
-    await setup_integration()
+async def reconfigure_host(hass, entry, unit, host):
+    """Run the reconfigure flow with a new name and host; returns the result and the number of reloads."""
     result = await entry.start_reconfigure_flow(hass)
     assert result["type"] is FlowResultType.MENU
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "tcp"})
-    with patch_temporary_unit(unit):
+    with (
+        patch_temporary_unit(unit),
+        patch.object(hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload) as reload,
+    ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {**TCP, "name": "Lüftung", "host": "192.0.2.99"}
+            result["flow_id"], {**TCP, "name": "Lüftung", "host": host}
         )
+        await hass.async_block_till_done()
+    return result, reload.call_count
+
+
+async def test_reconfigure_updates_host_and_title(hass, entry, unit, setup_integration, caplog):
+    await setup_integration()
+    result, reloads = await reconfigure_host(hass, entry, unit, "192.0.2.99")
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.data["host"] == "192.0.2.99"
     assert entry.title == "Lüftung"
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert reloads == 1  # by the update listener alone
+    assert "has an update listener" not in caplog.text
+
+
+async def test_reconfigure_reloads_an_entry_that_could_not_connect(hass, entry, unit):
+    """No update listener yet: the new address must still be used at once, not at the next retry."""
+    unit.fail = True
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is config_entries.ConfigEntryState.SETUP_RETRY
+
+    unit.fail = False
+    result, reloads = await reconfigure_host(hass, entry, unit, "192.0.2.99")
+    assert result["reason"] == "reconfigure_successful"
+    assert reloads == 1
+    assert entry.state is config_entries.ConfigEntryState.LOADED
 
 
 async def test_options_flow_changes_room_count_and_reloads(hass, entry, unit, setup_integration):
