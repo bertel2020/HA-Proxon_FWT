@@ -2,6 +2,17 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## Unreleased
+
+**Changed**
+- **Side panel, tidied up:**
+  - **Hints behind a bell:** the "Needs attention" card is gone. A bell in the header counts the hints and lists them on every view, together with the state of the system and the device filter (a bottom sheet on phones). A system error now counts too. The tabs show a dot instead of a number.
+  - **Air paths on phones:** both paths run through the heat exchanger with the heat recovery in the middle, instead of four boxes with arrows. If the heat pump heats or cools the supply air further, this is stated below.
+  - **Diagnostics:** the readings are in one plain card without coloured boxes. Runtime, starts and PTC consumption are a table with "Today" and "Total".
+
+**Fixed**
+- **Hints in the side panel:** they now follow the current values. Until now they stayed as they were when the page was opened.
+
 ## 2.7.0 – 2026-12-23
 
 **Changed**

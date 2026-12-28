@@ -221,7 +221,7 @@ export class SettingsMethods {
   // The gear, a row or an entry of the search; without a page: the list on phones, the default page beside the sidebar else.
   _openSettings(page) {
     const fresh = this._tab !== "settings";
-    this._schemaFull = false;
+    this._schemaFull = this._hintsOpen = false;
     this._ropen?.clear();
     this._tab = "settings";
     this._setPage = page || null;

@@ -138,17 +138,75 @@ test("the dashboard card renders all sections, in German and English", async () 
   check(await render(en, () => {}));
 });
 
-test("the hint badge sits on the tab its hint points to, the hints are listed on the overview", async () => {
+test("a dot marks the tab a hint points to; the bell counts and lists the hints on every tab", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = hass; // room 3 has 1400 ppm CO2: a warning hint
   const html = await render(panel, () => { panel._tab = "overview"; });
-  const badged = html.split('<button class="tabbtn').slice(1).filter((b) => b.includes('class="badge"')).map((b) => /data-v="(\w+)"/.exec(b)[1]);
+  const badged = html.split('<button class="tabbtn').slice(1).filter((b) => b.includes('class="tdot"')).map((b) => /data-v="(\w+)"/.exec(b)[1]);
   assert.deepEqual(badged, ["rooms"]);
   assert.equal(panel._badgeTab({ tab: "history" }), "history");
   assert.equal(panel._badgeTab({}), "overview", "a hint without a tab counts on the overview");
-  assert.ok(html.includes('class="ins w"'));
-  const diag = await render(panel, () => { panel._tab = "diag"; });
-  assert.ok(!diag.includes('class="ins '), "no second list in Diagnostics");
+  assert.ok(html.includes('class="nbadge w" aria-hidden="true">1<') && !html.includes('class="ins '), "closed: only the count");
+  const act = (a, v) => panel._click({ composedPath: () => [{ dataset: { act: a, v } }] });
+  for (const tab of ["overview", "diag"]) {
+    const open = await render(panel, () => { panel._tab = tab; panel._hintsOpen = true; });
+    assert.ok(open.includes('class="ins w"') && open.includes("Kein Systemfehler") && open.includes("Gerätefilter in Ordnung"), tab);
+    check(open);
+  }
+  act("dismiss", "co2");
+  let now = panel.shadowRoot.innerHTML;
+  assert.ok(now.includes("Keine Hinweise") && now.includes("1 ausgeblendet") && !now.includes('class="nbadge') && !now.includes('class="tdot"'));
+  act("undismiss");
+  assert.ok(panel.shadowRoot.innerHTML.includes('class="ins w"'));
+  act("tab", "rooms");
+  now = panel.shadowRoot.innerHTML;
+  assert.ok(panel._tab === "rooms" && !now.includes('class="rsheet nbox"'), "the way to the view closes the window");
+  act("hints"); act("hintsclose");
+  assert.ok(!panel.shadowRoot.innerHTML.includes('class="rsheet nbox"'));
+});
+
+test("the bell follows the states while the page stays open", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  assert.ok((await render(panel, () => { panel._tab = "overview"; })).includes('class="nbadge w" aria-hidden="true">1<'));
+  panel.hass = { ...hass, states: { ...states, "binary_sensor.error_system": { state: "on", attributes: {} } } };
+  assert.ok(panel.shadowRoot.innerHTML.includes('class="nbadge r" aria-hidden="true">2<'), "a new error shows up");
+  panel.hass = { ...hass, states: { ...states, "sensor.room2_co2": { ...states["sensor.room2_co2"], state: "600" } } };
+  assert.ok(!panel.shadowRoot.innerHTML.includes('class="nbadge'), "a hint whose cause is gone disappears");
+});
+
+test("diagnostics: runtime and starts are one table with today and total, the readings plain sections", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const html = await render(panel, () => { panel._tab = "diag"; });
+  const table = html.split('class="sttab"')[1].split("</table>")[0];
+  assert.equal((table.match(/<th scope="col">/g) || []).length, 2);
+  assert.equal((table.match(/<th scope="row">/g) || []).length, 2, "runtime and starts, no row for a PTC meter that is not set up");
+  for (const id of ["hp_runtime_today", "hp_runtime_total", "hp_starts_today", "hp_starts_total"]) assert.ok(table.includes(`data-v="sensor.${id}"`), id);
+  assert.equal((html.match(/class="mgc"/g) || []).length, 3);
+  check(html);
+});
+
+test("a system error counts at the bell and cannot be dismissed", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = { ...hass, states: { ...states, "binary_sensor.error_system": { state: "on", attributes: {} } } };
+  const html = await render(panel, () => { panel._tab = "rooms"; panel._hintsOpen = true; });
+  assert.ok(html.includes('class="nbadge r" aria-hidden="true">2<') && html.includes('class="ins r"') && !html.includes('data-act="dismiss" data-v="error"'));
+  check(html);
+});
+
+test("the air paths of phones follow the outdoor side and say when the heat pump works", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  const air = (h) => h.split('class="ov-air"')[1].split('class="apfull"')[0];
+  let html = air(await render(panel, () => { panel._tab = "overview"; }));
+  assert.ok(/class="apv l lk"[^>]*temp_fresh_air/.test(html) && /class="apv r lk"[^>]*temp_supply_air/.test(html));
+  assert.ok(html.includes("Wärmepumpe heizt nach"));
+  panel._config = { outdoor_side: "right" };
+  panel.hass = { ...hass, states: { ...states, "binary_sensor.heat_pump_heating": { state: "off", attributes: {} } } };
+  html = air(await render(panel, () => {}));
+  assert.ok(/class="apv r lk"[^>]*temp_fresh_air/.test(html) && /class="apv l lk"[^>]*temp_supply_air/.test(html));
+  assert.ok(!html.includes("Wärmepumpe heizt nach"));
 });
 
 test("boost ventilation sits in the Operation card; there is no quick-actions card or all-rooms action", async () => {
@@ -397,7 +455,7 @@ test("panel header: one row with state, line icons and search/settings buttons",
   assert.equal((html.match(/role="tab"/g) || []).length, 5);
   const header = html.slice(html.indexOf('class="bar-top'), html.indexOf("</header>"));
   assert.ok(header.includes('role="tablist"'), "tabs sit in the header row");
-  assert.equal((header.match(/<svg class="li"[^>]*aria-hidden="true"/g) || []).length, 8, "menu, five tabs, search, settings as line icons");
+  assert.equal((header.match(/<svg class="li"[^>]*aria-hidden="true"/g) || []).length, 9, "menu, five tabs, bell, search, settings as line icons");
   assert.ok(!header.includes("<ha-icon"));
   assert.ok(header.includes('aria-label="Suche"') && header.includes("⌘K") && header.includes('aria-label="Einstellungen"'));
   check(html);
@@ -925,7 +983,8 @@ test("values in schema, operation, diagnosis, status, hints and hot water open t
   panel.hass = hass;
   let html = await render(panel, () => { panel._tab = "overview"; });
   for (const id of ["sensor.temp_supply_air", "sensor.temp_fresh_air", "sensor.temp_evaporator", "sensor.fan_speed_supply", "sensor.fan_speed_extract", "sensor.temp_compressor", "sensor.heat_recovery"]) link(html, id, "schema or operation");
-  link(html, "binary_sensor.error_system", "status chip");
+  link(await render(panel, () => { panel._hintsOpen = true; }), "binary_sensor.error_system", "status in the hints");
+  panel._hintsOpen = false;
   html = await render(panel, () => { panel._tab = "diag"; });
   for (const id of ["sensor.compressor_speed", "sensor.hp_runtime_today", "binary_sensor.error_system", "binary_sensor.heat_pump_heating"]) link(html, id, "diagnosis");
   const tw = new X.ProxonFwtPanel();
@@ -1439,17 +1498,17 @@ test("section content options: operation parts, separate controls card, schema v
 });
 
 // ---- overview tab -----------------------------------------------------------
-test("overview: five tiles lead to their area, hints are on the overview, one-off switches are gone", async () => {
+test("overview: five tiles lead to their area, hints are behind the bell, one-off switches are gone", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = twHass;
   const html = await render(panel, () => { panel._tab = "overview"; });
   assert.equal((html.match(/class="ktile /g) || []).length, 5);
   for (const to of ['data-v="rooms"', 'data-v="warm"', 'data-v="diag"']) assert.ok(html.includes(to));
-  assert.ok(html.includes("Auffälligkeiten"));
+  assert.ok(html.includes('data-act="hints"') && !html.includes("Auffälligkeiten"));
   for (const act of ["restoresw", "prefstage", "ptcfansw"]) assert.ok(!html.includes(`data-act="${act}"`));
   assert.ok(html.includes('data-act="settings" data-v="ventilation"'));
   assert.ok(!html.includes("fchip dflt"));
-  assert.ok(html.includes("Wechsel möglich") && html.includes("Stoßlüften starten") && html.includes("Kein Systemfehler") && html.includes("Gerätefilter in Ordnung"));
+  assert.ok(html.includes("Wechsel möglich") && html.includes("Stoßlüften starten"));
   assert.ok(html.includes("135") && html.includes("Tag 45 von 180"), "filter tile: days left");
   check(html);
 });

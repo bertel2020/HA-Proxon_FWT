@@ -2,6 +2,17 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+**Geändert**
+- **Seitenpanel, aufgeräumt:**
+  - **Hinweise hinter einer Glocke:** Die Karte „Auffälligkeiten“ entfällt. Eine Glocke in der Kopfzeile zählt die Hinweise und zeigt sie auf jeder Ansicht, dazu den Stand von System und Gerätefilter (am Handy als Blatt von unten). Ein Systemfehler zählt jetzt mit. An den Reitern steht statt der Zahl ein Punkt.
+  - **Luftwege am Handy:** Beide Luftwege laufen durch den Wärmetauscher mit der Rückwärmzahl in der Mitte, statt vier Kästen mit Pfeilen. Heizt oder kühlt die Wärmepumpe die Zuluft nach, steht das darunter.
+  - **Diagnose:** Die Messwerte stehen in einer schlichten Karte ohne farbige Kästen. Laufzeit, Starts und PTC-Verbrauch sind eine Tabelle mit „Heute“ und „Gesamt“.
+
+**Behoben**
+- **Hinweise im Seitenpanel:** Sie folgen jetzt den aktuellen Werten. Bisher blieben sie auf dem Stand, den sie beim Öffnen der Seite hatten.
+
 ## 2.7.0 – 2026-12-23
 
 **Geändert**

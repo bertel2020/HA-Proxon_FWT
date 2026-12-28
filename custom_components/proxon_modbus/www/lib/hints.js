@@ -1,4 +1,5 @@
 import { BLUE, CORAL, GREEN, DISMISS_GRACE_MS, BAD, esc, ink } from "./constants.js";
+import { lineIcon } from "./icons.js";
 
 export class HintsMethods {
   // ---- dismissing hints --------------------------------------------------
@@ -98,15 +99,15 @@ export class HintsMethods {
     const t = (label, id) => this._ok(id) ? [label, this._temp(id), id] : null;
     const n = (label, id, unit, dg = 0) => this._ok(id) && this._num(id) !== null ? [label, `${this._fmt(this._num(id), dg)} ${unit}`, id] : null;
     const groups = [
-      [this._t("g_air"), BLUE, "mdi:weather-windy", [t(this._t("fresh"), c.temp_fresh_air), t(this._t("exhaust"), c.temp_exhaust_air), t(this._t("extract"), c.temp_extract_air),
+      [this._t("g_air"), BLUE, "wind", [t(this._t("fresh"), c.temp_fresh_air), t(this._t("exhaust"), c.temp_exhaust_air), t(this._t("extract"), c.temp_extract_air),
         t(this._t("supply"), c.temp_supply_air), t(this._t("outside"), this._outdoorId())]],
-      [this._t("g_circuit"), CORAL, "mdi:snowflake-thermometer", [t(this._t("pre_evaporator"), c.temp_pre_evaporator), t(this._t("evaporator"), c.temp_evaporator), t(this._t("post_preheat"), c.temp_post_preheat),
+      [this._t("g_circuit"), CORAL, "thermo", [t(this._t("pre_evaporator"), c.temp_pre_evaporator), t(this._t("evaporator"), c.temp_evaporator), t(this._t("post_preheat"), c.temp_post_preheat),
         t(this._t("pre_condenser"), c.temp_pre_condenser), t(this._t("condenser"), c.temp_condenser), t(this._t("compressor"), c.temp_compressor)]],
-      [this._t("g_drive"), "#7e57c2", "mdi:fan", [n(this._t("compressor"), c.compressor_speed, "rpm"), n(this._t("supply_fan"), c.fan_speed_supply, "rpm"),
+      [this._t("g_drive"), "#7e57c2", "bolt", [n(this._t("compressor"), c.compressor_speed, "rpm"), n(this._t("supply_fan"), c.fan_speed_supply, "rpm"),
         n(this._t("extract_fan"), c.fan_speed_extract, "rpm"), this._pnum() === null ? null : [this._t("power_long"), `${this._fmt(this._pnum(), this._pnum() % 1 ? 1 : 0)} W`, this._powerId()]]],
     ].map(([g, col, ic, rows]) => [g, col, ic, rows.filter(Boolean)]).filter(([, , , rows]) => rows.length);
     if (!groups.length) return "";
-    return `<ha-card>${this._header("mdi:table", this._t("measure"))}<div class="mtgrid">${groups.map(([g, col, ic, rows]) => `<div class="mgc" style="--kc:${col}"><div class="mg"><span class="ic">${this._icon(ic)}</span>${g}</div>
+    return `<ha-card>${this._header("mdi:table", this._t("measure"))}<div class="mtgrid">${groups.map(([g, col, ic, rows]) => `<div class="mgc" style="--kc:${col}"><div class="mg">${lineIcon(ic)}${g}</div>
       ${rows.map(([l, v, id]) => `<div class="mr${id ? " lk" : ""}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span>${l}</span><b>${v}</b></div>`).join("")}</div>`).join("")}</div></ha-card>`;
   }
 
@@ -165,20 +166,22 @@ export class HintsMethods {
           this._t(kind === "defrost" ? "bp_defrost" : kind === "active" ? "bp_active" : open ? "bp_open" : "bp_closed"), this._t(kind === "defrost" ? "bp_derived" : "bp_auto"), "", c.bypass_active));
       }
     }
-    // runtime and starts
-    const st = (icon, color, label, val, unit, id) => val === null ? "" : `<div class="sr${id ? " lk" : ""}" style="--kc:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><span class="ic">${this._icon(icon)}</span><div><small>${label}</small><b>${val}<span>${unit}</span></b></div></div>`;
+    // runtime, starts and PTC consumption: one row each, today beside the total
     const sv = (id, dg) => this._num(id) === null ? null : this._fmt(this._num(id), dg);
-    const stHtml = st("mdi:clock-outline", GREEN, this._t("rt_today"), sv(c.hp_runtime_today, 1), " h", c.hp_runtime_today) + st("mdi:counter", BLUE, this._t("starts_today"), sv(c.hp_starts_today, 0), "×", c.hp_starts_today) +
-      st("mdi:history", GREEN, this._t("rt_total"), sv(c.hp_runtime_total, 1), " h", c.hp_runtime_total) + st("mdi:counter", BLUE, this._t("starts_total"), sv(c.hp_starts_total, 0), "×", c.hp_starts_total);
+    const rows = [
+      [this._t("st_rt"), "h", [this._t("rt_today"), sv(c.hp_runtime_today, 1), c.hp_runtime_today], [this._t("rt_total"), sv(c.hp_runtime_total, 1), c.hp_runtime_total]],
+      [this._t("st_starts"), "", [this._t("starts_today"), sv(c.hp_starts_today, 0), c.hp_starts_today], [this._t("starts_total"), sv(c.hp_starts_total, 0), c.hp_starts_total]],
+    ];
     // PTC consumption: the meter reading and, from its statistics, what it consumed since midnight
-    let ptcRows = "";
     if (this._ptcE()) {
       const tot = this._kwh(this._ptcE()), b = this._hget("b|24h", () => this._loadBuckets(d, "24h")), mid = new Date().setHours(0, 0, 0, 0) / 1000;
-      const today = b ? b.filter((x) => x.pkwh !== undefined && x.t >= mid).reduce((a, x) => a + x.pkwh, 0) : null;
-      const has = b && b.some((x) => x.pkwh !== undefined && x.t >= mid);
-      ptcRows = st("mdi:radiator", CORAL, this._t("ptc_today"), has ? this._fmt(today, 2) : null, " kWh", this._ptcE()) + st("mdi:radiator", CORAL, this._t("ptc_total"), tot === null ? null : this._fmt(tot, tot < 100 ? 2 : 0), " kWh", this._ptcE());
+      const now = b ? b.filter((x) => x.pkwh !== undefined && x.t >= mid) : [];
+      rows.push([this._t("st_ptc"), "kWh", [this._t("ptc_today"), now.length ? this._fmt(now.reduce((a, x) => a + x.pkwh, 0), 2) : null, this._ptcE()],
+        [this._t("ptc_total"), tot === null ? null : this._fmt(tot, tot < 100 ? 2 : 0), this._ptcE()]]);
     }
-    const stats = stHtml || ptcRows ? `<ha-card>${this._header("mdi:counter", this._t("stats"))}<div class="stgrid">${stHtml}${ptcRows}</div></ha-card>` : "";
+    const cell = (unit, [label, val, id]) => `<td>${val === null ? "–" : `<span class="stv lk" role="button" tabindex="0" data-act="more" data-v="${esc(id)}" aria-label="${label}: ${val} ${unit}"><b>${val}</b>${unit ? `<small>${unit}</small>` : ""}</span>`}</td>`;
+    const lines = rows.filter(([, , a, b]) => a[1] !== null || b[1] !== null).map(([name, unit, a, b]) => `<tr><th scope="row">${name}</th>${cell(unit, a)}${cell(unit, b)}</tr>`).join("");
+    const stats = lines ? `<ha-card>${this._header("mdi:counter", this._t("stats"))}<table class="sttab"><thead><tr><td></td><th scope="col">${this._t("today")}</th><th scope="col">${this._t("total")}</th></tr></thead><tbody>${lines}</tbody></table></ha-card>` : "";
     return `${tiles.length ? `<ha-card>${this._header("mdi:stethoscope", this._t("status"))}<div class="srows">${tiles.join("")}</div></ha-card>` : ""}${this._sec_measure(d)}${stats}`;
   }
 

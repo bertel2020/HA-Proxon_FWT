@@ -89,11 +89,11 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       this._keys = this._keyUp = null;
     }
     this._eatEnter = false;
-    if (this._pal) { this._pal = null; this._sig = ""; }
+    if (this._pal || this._hintsOpen) { this._pal = null; this._hintsOpen = false; this._sig = ""; }
   }
 
   _uiSig() {
-    return `${this._schemaFull ? "schema" : ""}|${this._pal ? `${this._pal.sel}|${this._pal.q}` : "-"}|${this._setPage || ""}`;
+    return `${this._schemaFull ? "schema" : ""}|${this._hintsOpen ? "hints" : ""}|${this._pal ? `${this._pal.sel}|${this._pal.q}` : "-"}|${this._setPage || ""}`;
   }
 
   // ---- search (Ctrl/Cmd+K) ----------------------------------------------
@@ -151,6 +151,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   _palOpen() {
     if (this._pal || !this._d) return;
     this._slideRelease(); // nothing is redrawn under a dragged slider
+    this._hintsOpen = false;
     this._pal = { q: "", sel: 0, back: this.shadowRoot.activeElement || null };
     this._sig = ""; this._update();
     const input = this.shadowRoot.querySelector && this.shadowRoot.querySelector("#pal-q");
@@ -221,12 +222,24 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       case "palclose": this._palClose(); break;
       case "palscrim": if (this._pd === el) this._palClose(); break; // beside the dialog; a drag ending there is no close
       case "palrun": this._palPick(Number(el.dataset.pal)); break;
+      case "hints": this._showHints(!this._hintsOpen); break;
+      case "hintsclose":
+        if (el.classList && el.classList.contains("nscrim") && this._pd !== el) break; // a drag that ended beside the window is not a close
+        this._showHints(false); break;
+      case "dismiss": case "undismiss": this._focusReq = "open"; super._click(ev); break; // the button is gone afterwards
+      case "tab": this._hintsOpen = false; super._click(ev); break;
       case "settings": this._openSettings(el.dataset.v); break;
       case "setback": this._closeSettingsPage(); break;
       case "look": this._chooseLook(el.dataset.v); break;
       case "diagfile": this._downloadDiagnostics(); break;
       default: super._click(ev);
     }
+  }
+
+  _showHints(open) {
+    this._hintsOpen = open;
+    this._focusReq = open ? "open" : 'sel:[data-act="hints"]';
+    this._sig = ""; this._update();
   }
 
   // What the search can find; only actions whose entity is available.
@@ -269,6 +282,8 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     for (const k of ["overview", "rooms"].concat(d.twwp.length ? ["warm"] : [], ["history", "diag"])) {
       out.push({ group: "pages", id: `page-${k}`, label: this._t(`tab_${k}`), sub: "", keywords: words(`tab_${k}`), icon: k, act: "tab", v: k });
     }
+
+    out.push({ group: "pages", id: "hints", label: this._t("hints_t"), sub: "", keywords: words("hints_t"), icon: "bell", act: "hints", searchOnly: true });
 
     for (const p of this._setPages(d)) {
       out.push({ group: "pages", id: `set-${p.id}`, label: p.label, sub: this._t("settings"), keywords: words("settings", p.id === "warm" ? "tab_warm" : `set_${p.id}`), icon: "settings", act: "settings", v: p.id, searchOnly: true });
@@ -495,18 +510,18 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       ${body}<div class="rlegend">${legend}</div>${this._roomDialog(all)}</div>`;
   }
 
-  // The tab a hint belongs to: its counter sits there.
+  // The tab a hint belongs to: a dot marks it, the bell counts.
   _badgeTab(insight) {
     return insight.tab || "overview";
   }
 
-  // One row: menu (narrow), logo and name with the state, the tabs, search and settings. On phones the tabs are fixed at the bottom.
+  // One row: menu (narrow), logo and name with the state, the tabs, the bell, search and settings. On phones the tabs are fixed at the bottom.
   _head(d, tab, hasTw) {
     const bad = d ? this._insights(d).filter((i) => i.lvl === "r" || i.lvl === "w") : [];
-    const warn = (k) => Math.min(bad.filter((i) => this._badgeTab(i) === k).length, 3);
+    const warn = (k) => bad.some((i) => this._badgeTab(i) === k);
     const settings = tab === "settings"; // no tab is selected then: the first one keeps the tab list reachable
     const tabs = ["overview", "rooms"].concat(hasTw ? ["warm"] : [], ["history", "diag"])
-      .map((k) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab || (settings && k === "overview") ? 0 : -1}" data-act="tab" data-v="${k}">${lineIcon(k)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="badge">${warn(k)}</span>` : ""}</button>`).join("");
+      .map((k) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab || (settings && k === "overview") ? 0 : -1}" data-act="tab" data-v="${k}">${lineIcon(k)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="tdot" role="img" aria-label="${this._t("hint_here")}"></span>` : ""}</button>`).join("");
     const act = (name, icon, label, title) => `<button class="hbtn${name === "settings" && settings ? " a" : ""}"${name === "settings" && settings ? ' aria-current="page"' : ""} data-act="${name}"${name === "palopen" ? ' aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"' : ""} aria-label="${label}" title="${title}">${lineIcon(icon)}</button>`;
     // five labelled tabs need about 940 px next to the name; below that they get a row of their own
     const two = this.clientWidth > 0 && this.clientWidth < 940;
@@ -514,7 +529,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       <button class="hbtn menu" data-act="menu" aria-label="Menu">${lineIcon("menu")}</button>
       <div class="brand"><span class="logo"><img src="/proxon_modbus/icon.png" alt="" width="30" height="30"></span><div class="bn"><h1>Proxon FWT</h1>${this._headState(d)}</div></div>
       <nav class="tabs" role="tablist">${tabs}</nav>
-      <div class="hacts">${act("palopen", "search", this._t("search"), this._t("search_key"))}${act("settings", "settings", this._t("settings"), this._t("settings"))}</div>
+      <div class="hacts">${d ? this._hintsBell(d) : ""}${act("palopen", "search", this._t("search"), this._t("search_key"))}${act("settings", "settings", this._t("settings"), this._t("settings"))}</div>
     </header>`;
   }
 
@@ -530,10 +545,10 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     } else if (tab === "settings") {
       body = this._settingsView(d);
     } else if (tab === "overview") {
-      // one grid, so that phones can put hints and controls first (CSS order)
+      // one grid, so that phones can put the controls first (CSS order)
       const area = (cls, html) => (html ? `<div class="${cls}">${html}</div>` : "");
       body = `<div class="stack">${this._sec_alerts(d)}
-        <div class="ovx">${this._sec_tiles(d)}${area("ov-schema", this._schemaFull ? "" : this._sec_schema(d))}${area("ov-air", this._sec_airphone(d))}${area("ov-op", this._sec_operation(d))}${area("ov-att", this._sec_attention(d))}</div></div>${this._schemaFull ? this._schemaDialog(d) : ""}`;
+        <div class="ovx">${this._sec_tiles(d)}${area("ov-schema", this._schemaFull ? "" : this._sec_schema(d))}${area("ov-air", this._sec_airphone(d))}${area("ov-op", this._sec_operation(d))}</div></div>${this._schemaFull ? this._schemaDialog(d) : ""}`;
     } else if (tab === "rooms") {
       body = `<div class="stack">${this._sec_rooms(d)}</div>`;
     } else if (tab === "warm") {

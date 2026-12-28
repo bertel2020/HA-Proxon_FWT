@@ -15,11 +15,14 @@ export class PanelSectionsMethods {
   }
 
   _insightsAll(d) {
-    return d._insAll || (d._insAll = this._computeInsights(d)); // several parts of one render ask for them
+    // Several parts of one render ask for them. The devices (d) outlive a render, so the list is kept only for these states.
+    if (!d._insAll || d._insFor !== this._hass) { d._insAll = this._computeInsights(d); d._insFor = this._hass; }
+    return d._insAll;
   }
 
   _computeInsights(d) {
     const c = d.central, out = [], f = this._filterInfo(c);
+    if (this._on(c.error_system)) out.push({ key: "error", lvl: "r", icon: "mdi:alert-circle-outline", title: this._t("error"), text: this._t("ins_error_d"), tab: "diag", go: "go_diag", ent: c.error_system });
     if (f.due) {
       const near = f.left !== null && f.left <= 7;
       out.push({ key: "filter_now", lvl: near ? "r" : "w", icon: "mdi:air-filter", title: this._t("ins_filter_now", this._t("filter_device")),

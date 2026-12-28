@@ -58,7 +58,7 @@ export class ProxonFwtBase extends HTMLElement {
       sd.el.style.transition = "transform .18s ease-out";
       if (t === "pointerup" && (sd.dy > 100 || (fast && sd.dy > 30))) {
         sd.el.style.transform = "translateY(100%)";
-        const act = sd.el.closest && sd.el.closest(".sdlg") ? "schemaclose" : "rclose";
+        const act = sd.el.closest && sd.el.closest(".sdlg") ? "schemaclose" : sd.el.classList.contains("nbox") ? "hintsclose" : "rclose";
         setTimeout(() => this._click({ composedPath: () => [{ dataset: { act } }] }), 160);
       } else sd.el.style.transform = "";
     });
@@ -127,7 +127,7 @@ export class ProxonFwtBase extends HTMLElement {
     this._ro.observe(this);
     if (typeof document !== "undefined") {
       this._esc = (ev) => {
-        const act = ev.key !== "Escape" ? null : this._schemaFull ? "schemaclose" : this._ropen && this._ropen.size ? "rclose" : null;
+        const act = ev.key !== "Escape" ? null : this._hintsOpen ? "hintsclose" : this._schemaFull ? "schemaclose" : this._ropen && this._ropen.size ? "rclose" : null;
         if (act) this._click({ composedPath: () => [{ dataset: { act } }] });
       };
       document.addEventListener("keydown", this._esc);

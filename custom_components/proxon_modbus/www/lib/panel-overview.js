@@ -1,7 +1,7 @@
 import { BLUE, CORAL, AMBER, GREEN, esc, ink } from "./constants.js";
 import { lineIcon } from "./icons.js";
 
-// The overview tab of the side panel: tiles, the hints with the status chips, and the summary row of the controls.
+// The overview tab of the side panel (tiles, air paths, the summary row of the controls) and the bell with the hints.
 export class PanelOverviewMethods {
   // One tile per area, each leading there. A tile without a source is left out, a source without a value shows a dash.
   // (The class is "ktile": "tile" belongs to the room tiles of the dashboard card.)
@@ -67,26 +67,32 @@ export class PanelOverviewMethods {
     const c = d.central, flip = this._flip();
     let air = "";
     if (["temp_fresh_air", "temp_exhaust_air", "temp_extract_air", "temp_supply_air"].some((k) => c[k])) {
-      const box = (key, label, color) => {
+      const val = (key, label, side) => {
         const id = c[key], v = this._temp(id);
-        return `<div class="apb${id ? " lk" : ""}" style="--c:${color}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${v === null ? "–" : v}</b></div>`;
+        return `<div class="apv ${side}${id ? " lk" : ""}"${id ? ` role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${v === null ? "–" : v}</b></div>`;
       };
-      const arrow = (color, left) => `<svg class="apar" viewBox="0 0 80 16" style="color:${color}" aria-hidden="true"><path d="${left ? "M79 8H2M9 2L2 8l7 6" : "M1 8h77M71 2l7 6-7 6"}"/></svg>`;
-      // one row per path: [outdoor box, arrow, indoor box], mirrored when the unit has its outdoor side on the right
-      const row = (outer, col, inward, inner) => {
-        const cells = [outer, arrow(col, inward === flip), inner];
-        return (flip ? cells.reverse() : cells).join("");
-      };
+      // Both paths run downwards through the exchanger: extract → exhaust, fresh → supply. The outdoor side is where the unit has it.
+      const [l, r] = flip ? ["in", "out"] : ["out", "in"];
+      const color = { in: CORAL, out: BLUE };
+      const corner = { in: [["temp_extract_air", "extract"], ["temp_supply_air", "supply"]], out: [["temp_fresh_air", "fresh"], ["temp_exhaust_air", "exhaust"]] };
+      const cell = (side, row, cls) => val(corner[side][row][0], this._t(corner[side][row][1]), cls);
       const kind = this._bypassKind(), eff = this._efficiency();
       const mid = kind ? this._t(kind === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? "–" : `${eff} %`;
       const out = this._temp(this._outdoorId());
-      const sides = [`<span>${out === null ? this._t("outdoor_side") : this._lk(this._outdoorId(), `${this._t("outside")} ${out}`)}</span>`, `<span></span>`, `<span>${this._t("room_side")}</span>`];
+      const head = { out: out === null ? this._t("outdoor_side") : this._lk(this._outdoorId(), `${this._t("outside")} ${out}`), in: this._t("room_side") };
       const bypass = c.bypass_active && this._ok(c.bypass_active) ? `<span class="apc">${this._t(this._bpKey())}</span>` : "";
+      // why the supply air is warmer (or colder) than the exchanger alone could make it
+      const hp = this._on(c.heat_pump_cooling) ? "ap_cool" : this._on(c.heat_pump_heating) ? "ap_heat" : "";
       air = `<div class="h">${this._t("air")}<span class="r">${bypass}</span></div>
-        <div class="apg">${(flip ? sides.reverse() : sides).join("")}
-        ${row(box("temp_fresh_air", this._t("fresh"), BLUE), BLUE, true, box("temp_supply_air", this._t("supply"), CORAL))}
-        <div class="apm"${c.heat_recovery ? ` role="button" tabindex="0" data-act="more" data-v="${esc(c.heat_recovery)}"` : ""}><b style="color:${ink(GREEN)}">${mid}</b><small>${this._t("wrg_s")}</small></div>
-        ${row(box("temp_exhaust_air", this._t("exhaust"), BLUE), CORAL, false, box("temp_extract_air", this._t("extract"), CORAL))}</div>`;
+        <div class="apg"><span class="l">${head[l]}</span><span class="r">${head[r]}</span>
+        ${cell(l, 0, "l")}${cell(r, 0, "r")}
+        <div class="apx"><svg viewBox="0 0 160 130" aria-hidden="true">
+          <g style="color:${color[l]}"><path d="M4 32H24L46 50M46 80L24 98H8"/><path class="ah" d="M15 91L8 98l7 7"/></g>
+          <g style="color:${color[r]}"><path d="M156 32H136L114 50M114 80L136 98H152"/><path class="ah" d="M145 91l7 7-7 7"/></g>
+          <polygon points="80,25 116,45 116,85 80,105 44,85 44,45"/></svg>
+          <div class="apm${kind ? " txt" : ""}"${c.heat_recovery ? ` role="button" tabindex="0" data-act="more" data-v="${esc(c.heat_recovery)}"` : ""}><b style="color:${ink(GREEN)}">${mid}</b><small>${this._t("wrg_s")}</small></div></div>
+        ${cell(l, 1, "l")}${cell(r, 1, "r")}
+        ${hp && c.temp_supply_air ? `<span class="apn ${l === "in" ? "l" : "r"}">${this._t(hp)}</span>` : ""}</div>`;
     }
     return `<ha-card class="apcard">${air}<button class="apfull" data-act="schema" aria-haspopup="dialog">${lineIcon("expand")}${this._t("schema_full")}</button></ha-card>`;
   }
@@ -99,35 +105,48 @@ export class PanelOverviewMethods {
       ${this._sec_schema(d)}</div></div>`;
   }
 
-  // Hints (at most three, each with its way there and a dismiss button), below them the quiet state of the unit.
-  _sec_attention(d) {
-    const all = this._insights(d).filter((i) => i.lvl !== "o"), hidden = this._hiddenInsights(d), chips = this._statusChips(d);
-    const items = all.slice(0, 3).map((i) => `<div class="ins ${i.lvl}">${this._icon(i.icon)}<div class="it${i.ent ? " lk" : ""}" ${i.ent ? `role="button" tabindex="0" data-act="more" data-v="${esc(i.ent)}"` : ""}><b>${i.title}</b><small>${i.text}</small></div>
+  // The bell in the header: how many hints there are, in the colour of the most serious one.
+  _hintsBell(d) {
+    const all = this._insights(d).filter((i) => i.lvl !== "o"), open = !!this._hintsOpen; // sorted, the most serious first
+    const label = all.length ? this._t("hints_n", String(all.length)) : this._t("hints_t");
+    return `<div class="nwrap"><button class="hbtn${open ? " a" : ""}" data-act="hints" aria-haspopup="dialog" aria-expanded="${open}" aria-label="${label}" title="${label}">${lineIcon("bell")}${all.length ? `<span class="nbadge ${all[0].lvl}" aria-hidden="true">${all.length}</span>` : ""}</button>${open ? this._hintsDialog(d, all) : ""}</div>`;
+  }
+
+  // Below the bell, a bottom sheet on phones: the hints, each with its way there and a dismiss button, then the quiet state of the unit.
+  _hintsDialog(d, all) {
+    const hidden = this._hiddenInsights(d);
+    const items = all.map((i) => `<div class="ins ${i.lvl}">${this._icon(i.icon)}<div class="it${i.ent ? " lk" : ""}" ${i.ent ? `role="button" tabindex="0" data-act="more" data-v="${esc(i.ent)}"` : ""}><b>${i.title}</b><small>${i.text}</small></div>
       ${i.tab ? `<button class="alink" data-act="tab" data-v="${i.tab}">${this._t(i.go)} ›</button>` : ""}
       ${this._dismissable(i) ? `<button class="x" data-act="dismiss" data-v="${i.key}" title="${this._t("dismiss")}" aria-label="${this._t("dismiss")}">${this._icon("mdi:close")}</button>` : ""}</div>`).join("");
     const more = hidden.length
-      ? `<div class="hid"><span title="${this._t("hidden_note")}">${this._t("hidden_n", String(hidden.length))}</span> · <button class="lnk" data-act="undismiss">${this._t("show_again")}</button></div>` : "";
-    if (!items && !more && !chips) return "";
-    return `<ha-card class="att"><div class="h">${this._t("attention")}${all.length ? `<span class="cnt">${all.length}</span>` : ""}</div>${items}${more}${chips}</ha-card>`;
+      ? `<div class="hid"><span title="${this._t("hidden_note")}">${this._t("hidden_n", String(hidden.length))}</span><button class="lnk" data-act="undismiss">${this._t("show_again")}</button></div>` : "";
+    return `<div class="nscrim" data-act="hintsclose"></div><div class="rsheet nbox" role="dialog" aria-modal="true" aria-label="${this._t("hints_t")}" data-act="noop">
+      <div class="grab"></div>
+      <div class="dh"><h3>${this._t("hints_t")}</h3><button class="x" data-act="hintsclose" aria-label="${this._t("close")}">${lineIcon("close")}</button></div>
+      ${items || `<p class="nnone">${this._t("hints_none")}</p>`}${more}${this._statusLine(d)}</div>`;
   }
 
-  // System error and filters as small chips; each opens its entity.
-  _statusChips(d) {
+  // System error and filters: a check while all is well, colour and words only when something is up. Each opens its entity.
+  _statusLine(d) {
     const c = d.central, out = [];
-    const chip = (color, icon, text, id) => {
-      const inner = `${lineIcon(icon)}${text}`;
-      return id ? `<button class="schip" style="--c:${color}" data-act="more" data-v="${esc(id)}">${inner}</button>` : `<span class="schip" style="--c:${color}">${inner}</span>`;
+    const add = (color, short, full, id) => {
+      const inner = `${lineIcon(color ? "alert" : "check")}${short}`, attrs = `class="nst${color ? " bad" : ""}" style="--c:${color || GREEN}" title="${full}"`;
+      out.push(id ? `<button ${attrs} aria-label="${full}" data-act="more" data-v="${esc(id)}">${inner}</button>` : `<span ${attrs}>${inner}</span>`);
     };
     if (this._ok(c.error_system)) {
-      const bad = this._on(c.error_system);
-      out.push(chip(bad ? "#db4437" : "#3fa660", bad ? "alert" : "check", this._t(bad ? "error" : "st_noerr"), c.error_system));
+      const bad = this._on(c.error_system), full = this._t(bad ? "error" : "st_noerr");
+      add(bad ? "#db4437" : "", bad ? full : this._t("st_sys"), full, c.error_system);
     }
     const f = this._filterInfo(c), name = this._t("filter_device");
     if (this._ok(c.filter_device) || f.known) {
-      out.push(chip(f.due ? "#c98400" : "#3fa660", f.due ? "alert" : "check", this._t(f.due ? "ins_filter_now" : "st_filter_ok", name), c.filter_device || c.filter_age_days));
+      const full = this._t(f.due ? "ins_filter_now" : "st_filter_ok", name);
+      add(f.due ? "#c98400" : "", f.due ? full : name, full, c.filter_device || c.filter_age_days);
     }
-    if (this._recirc() && this._on(c.filter_recirculation)) out.push(chip("#c98400", "alert", this._t("ins_filter_now", this._t("filter_recirc")), c.filter_recirculation));
-    return out.length ? `<div class="schips">${out.join("")}</div>` : "";
+    if (this._recirc() && this._on(c.filter_recirculation)) {
+      const full = this._t("ins_filter_now", this._t("filter_recirc"));
+      add("#c98400", full, full, c.filter_recirculation);
+    }
+    return out.length ? `<div class="nsts">${out.join("")}</div>` : "";
   }
 
   // The one-off settings of the fan as one row: what is set, and the way to the settings.
