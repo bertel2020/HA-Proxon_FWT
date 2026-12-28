@@ -23,6 +23,7 @@ HOLD_TOLERANCE = 2.0  # K below the target at which the hold time still goes on
 HOLD_GAP = 300  # s without a reading after which the hold time starts again
 PV_WAIT = 3 * 86400  # s a due run waits for PV surplus before it starts without
 RUN_LIMIT = 12 * 3600  # s after which a run is given up
+NOT_BEFORE_MAX = 2 * 86400  # s: a `not_before` further ahead than this cannot be genuine
 WINDOW = (10, 16)  # local hours that count as day when there is no brightness reading
 
 STATUSES = ("off", "ready", "due", "too_cold", "heating", "holding", "failed")
@@ -94,6 +95,11 @@ def next_due(state: LegionellaState) -> float | None:
 
 def step(state: LegionellaState, inp: LegionellaInput) -> str | None:
     """Track the water, start or end a run and set `state.status`; "run", "end" or None."""
+    # Times from the future (clock set far back, damaged store) must not keep a run going or block one for ever.
+    if state.run_since is not None and state.run_since > inp.now:
+        state.run_since = inp.now
+    if state.not_before is not None and state.not_before > inp.now + NOT_BEFORE_MAX:
+        state.not_before = None
     reached = track(state, inp)
     if not state.enabled:
         state.due_since = None
@@ -113,12 +119,12 @@ def step(state: LegionellaState, inp: LegionellaInput) -> str | None:
             result = "end"
         elif inp.now - state.run_since >= RUN_LIMIT:
             _give_up(state, inp)
-            state.failed = inp.control
+            state.failed = state.failed or inp.control  # a dry run does not undo an earlier failure
             result = "end"
         else:
             result = "run"
     elif _may_start(state, inp):
-        start(state, inp.now)
+        _begin(state, inp.now)  # not `start`: a retry keeps `failed` until it succeeds
         _record_peak(state, inp.water)
         result = "run"
 
@@ -127,12 +133,16 @@ def step(state: LegionellaState, inp: LegionellaInput) -> str | None:
 
 
 def start(state: LegionellaState, now: float) -> None:
-    """Start a run now; a run that is already going keeps its time limit."""
+    """Start a run by hand; a run that is already going keeps its time limit."""
     if state.run_since is not None:
         return
+    _begin(state, now)
+    state.failed = False
+
+
+def _begin(state: LegionellaState, now: float) -> None:
     state.run_since = now
     state.peak = None
-    state.failed = False
 
 
 def cancel(state: LegionellaState, inp: LegionellaInput) -> bool:

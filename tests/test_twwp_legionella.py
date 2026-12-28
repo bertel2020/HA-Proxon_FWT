@@ -129,7 +129,39 @@ def test_limit_fails_and_retries_next_day(legionella):
     assert legionella.step(s, inp(legionella, s.not_before - 60, pv=True)) is None
     assert s.status == "failed"
     assert legionella.step(s, inp(legionella, s.not_before, pv=True)) == "run"
-    assert s.failed is False
+    assert s.failed is True and s.status == "heating"  # only a success clears it
+
+
+def test_success_of_the_retry_clears_failed(legionella):
+    s = active(legionella, failed=True)
+    assert legionella.step(s, inp(legionella, T0, 60.0, pv=True)) == "run"
+    assert s.failed is True
+    results = [legionella.step(s, inp(legionella, T0 + m * 60, 60.0)) for m in range(1, 61)]
+    assert results[-1] == "end" and s.failed is False and s.status == "ready"
+
+
+def test_dry_run_limit_keeps_an_earlier_failure(legionella):
+    s = active(legionella, failed=True)
+    assert legionella.step(s, inp(legionella, T0, pv=True)) == "run"
+    assert legionella.step(s, inp(legionella, T0 + 12 * 3600, control=False)) == "end"
+    assert s.failed is True and s.status == "failed"
+
+
+def test_clock_far_back_does_not_make_the_run_endless(legionella):
+    s = active(legionella)
+    legionella.start(s, T0 + 30 * DAY)
+    assert legionella.step(s, inp(legionella, T0)) == "run"
+    assert s.run_since == T0
+    assert legionella.step(s, inp(legionella, T0 + 12 * 3600)) == "end"
+
+
+def test_not_before_far_ahead_is_dropped(legionella):
+    s = active(legionella, not_before=T0 + 2 * DAY)
+    assert legionella.step(s, inp(legionella, T0, pv=True)) is None
+    assert s.not_before == T0 + 2 * DAY
+    s.not_before = T0 + 2 * DAY + 1
+    assert legionella.step(s, inp(legionella, T0, pv=True)) == "run"
+    assert s.not_before is None
 
 
 def test_limit_also_without_sensor(legionella):
@@ -173,6 +205,8 @@ def test_load_rejects_garbage_and_roundtrips(legionella):
         assert legionella.load(garbage) == default
     loaded = legionella.load({"settings": {"temp": "x", "days": True, "hold": 999}})
     assert loaded.settings == {"days": 30.0, "temp": 60.0, "hold": 180.0}
+    loaded = legionella.load({"settings": {"days": 1, "temp": 20, "hold": -5}})
+    assert loaded.settings == {"days": 7.0, "temp": 55.0, "hold": 10.0}
     loaded = legionella.load({
         "enabled": "yes", "failed": 1, "status": "boiling", "settings": [],
         "last_reached": True, "run_since": "now", "peak": float("nan"), "due_since": 10**400,
