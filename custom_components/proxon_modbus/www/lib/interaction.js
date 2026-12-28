@@ -212,7 +212,7 @@ export class InteractionMethods {
   // Start and Cancel share one place on the card: right after a press it already is the other button, and a double press
   // would end the run it has just started. So the heat pump takes no further press for a moment; a refused one does not count.
   _pressLegionella(id) {
-    const device = this._hass.entities[id]?.device_id, last = (this._legPress = this._legPress || {});
+    const device = this._deviceOf(id), last = (this._legPress = this._legPress || {});
     if (performance.now() - last[device] < LEGIONELLA_PAUSE_MS) return;
     this._write(async () => {
       await this._hass.callService("button", "press", { entity_id: id });

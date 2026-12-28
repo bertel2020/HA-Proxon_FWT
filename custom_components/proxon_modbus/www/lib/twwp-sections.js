@@ -382,7 +382,7 @@ export class TwwpSectionsMethods {
     const locked = run && this._state(e.twwp_reason)?.state === "locked" && !this._on(this._twCfg(t).enable_switch);
     return {
       status, run, at, dry: !this._on(e.twwp_control),
-      // Held back by the minimum pause: nothing heats, and until the run has begun run_since moves along.
+      // Held back by the minimum pause: nothing heats, and run_since is empty until the run has begun.
       // Water that is hot already counts as held meanwhile; once the program is active, that is an ordinary run.
       waits: locked && (status === "heating" || this._state(e.twwp_program)?.state !== "legionella"),
       cold: status === "too_cold" || this._state(e.twwp_pv_status)?.state === "too_cold",
@@ -452,6 +452,7 @@ export class TwwpSectionsMethods {
     const row = (key, value) => this._twRow(this._t(key), value);
     const note = (text, color = "var(--primary-text-color)") => `<div class="note" style="color:${color}">${text}</div>`;
     const w = this._twWater(t), temp = this._fmt(l.temp, 0), red = ink("#db4437");
+    const pvLeft = l.dry && this._on(this._twCfg(t).enable_pv_switch); // e.g. the control was switched off during a real run
     let chip, rows, bar = "", notes = "";
     if (l.run) {
       const since = l.at("run_since"), holds = l.status === "holding";
@@ -464,7 +465,7 @@ export class TwwpSectionsMethods {
         const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
         bar = `<div class="pbar" role="progressbar" aria-label="${this._t(holds ? "tw_l_held" : "tw_tank")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%;background:${LEGIONELLA}"></i></div>`;
       }
-      if (holds || !(l.dry || l.waits)) notes += note(this._t("tw_l_scald"));
+      if (!pvLeft && (holds || !(l.dry || l.waits))) notes += note(this._t("tw_l_scald"));
       const error = this._state(t.ents.twwp_reason)?.attributes.last_error;
       if (error) notes += note(`${this._t("tw_err")}: ${esc(error)}`, red);
     } else {
@@ -473,6 +474,7 @@ export class TwwpSectionsMethods {
       rows = row("tw_l_last", isNaN(last) ? this._t("tw_l_unknown") : this._twDate(last)) + row(failed ? "tw_l_retry" : "tw_l_next", this._twLegNext(l));
       if (failed) notes += note(this._twLegWhy(l), red);
     }
+    if (pvLeft) notes += note(this._t("tw_l_pv_left", temp));
     if (l.dry) notes += note(this._t(l.run ? "tw_l_dry" : "tw_l_dry_start"));
     const id = t.ents[l.run ? "twwp_legionella_cancel" : "twwp_legionella_start"], button = this._state(id);
     return `<ha-card class="twleg"><div class="h">${this._t("tw_l")}<span class="r"><span class="chip ${chip[0]}">${this._t(chip[1])}</span></span></div>

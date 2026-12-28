@@ -116,7 +116,7 @@ if (leg) {
     cancelled: ["due", { ...late, retry_at: tomorrow, peak: 51 }, iso(-31 * DAY), "none", "off"],
     unknown: ["due", { latest_start: iso(3 * DAY) }, "unknown", "none", "off"],
     too_cold: ["too_cold", late, iso(-31 * DAY), "none", "off"],
-    waiting: ["heating", { ...over, run_since: iso(-6e4), peak: 54.2 }, iso(-35 * DAY), "locked", "off"],
+    waiting: ["heating", { ...over, peak: 54.2 }, iso(-35 * DAY), "locked", "off"],
     heating: ["heating", { ...over, run_since: iso(-80 * 6e4), peak: 54.2 }, iso(-35 * DAY), "legionella", "legionella"],
     holding: ["holding", { ...over, run_since: iso(-3 * HOUR), hold_since: iso(-25 * 6e4 - 5e3), peak: 60.4 }, iso(-35 * DAY), "legionella", "legionella", "60.4"],
     failed: ["failed", { ...over, retry_at: tomorrow, peak: 56.8 }, iso(-35 * DAY), "none", "off"],

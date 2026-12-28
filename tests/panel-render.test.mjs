@@ -2561,7 +2561,7 @@ test("legionella card: heating and holding show the progress, the scald warning 
 });
 
 test("legionella card: a run held back by the minimum pause waits, it does not claim to heat", async () => {
-  const w = await legPage(legHass("heating", { reason: "locked", attrs: { run_since: isoIn(-MIN) } }));
+  const w = await legPage(legHass("heating", { reason: "locked" })); // no run_since before the run has begun
   assert.ok(w.card.includes(">Wartet</span>") && CANCEL.test(w.card));
   legRow(w.card, "Start", "nach der Mindestpause");
   assert.ok(!w.card.includes("Läuft") && !w.card.includes("Heizt") && !w.card.includes("progressbar"));
@@ -2600,6 +2600,27 @@ test("legionella card: a dry run never claims to heat, and Start is locked with 
   const o = await legPage(legHass("holding", { control: "off", attrs: { hold_since: isoIn(-MIN) } }));
   assert.ok(o.head.includes("würde 60 °C halten") && !o.head.includes("hält 60"));
   assert.ok(o.card.includes("Verbrühungsgefahr"), "the water really is that hot");
+});
+
+test("legionella card: a PV release left on without the control is named, with the scald warning once", async () => {
+  const pv = (state) => ({ "switch.freigabe_pv": { state, attributes: {} } }), count = (html, text) => html.split(text).length - 1;
+  const card = async (status, state, more = {}) => (await legPage(legHass(status, { control: "off", states: pv(state), ...more }))).card;
+  const note = "Die PV-Freigabe ist noch an und wird nicht ausgeschaltet. Wasser kann über 60 °C heiß sein: Verbrühungsgefahr.";
+  for (const status of ["ready", "due", "too_cold", "failed", "heating", "holding"]) {
+    const on = await card(status, "on");
+    assert.ok(on.includes(note) && on.includes("Probelauf"), status);
+    assert.equal(count(on, "Verbrühungsgefahr"), 1, `${status}: one warning`);
+    for (const state of ["off", "unavailable"]) assert.ok(!(await card(status, state)).includes("PV-Freigabe"), `${status} ${state}`);
+    assert.ok(!(await card(status, "on", { control: "on" })).includes("PV-Freigabe"), `${status} with the control on`);
+  }
+  assert.ok((await card("ready", "on", { language: "en" })).includes("The PV release is still on and is not being switched off. Water can be hotter than 60 °C: risk of scalding."));
+  const temp = { ...pv("on"), "number.tw_leg_temp": { state: "65", attributes: { min: 55, max: 65, step: 1 } } };
+  assert.ok((await card("ready", "on", { states: temp })).includes("über 65 °C heiß"), "the set temperature");
+  const none = await card("ready", "on", { callWS: async (m) => {
+    const r = await twHass.callWS(m);
+    return m.type === "proxon_modbus/settings" ? r.map((c) => ({ ...c, twwp: c.twwp?.map((t) => ({ ...t, enable_pv_switch: null })) })) : r;
+  } });
+  assert.ok(none && !none.includes("PV-Freigabe"), "not configured");
 });
 
 test("legionella card: a failed switch command shows during a run, masked", async () => {
@@ -2832,16 +2853,24 @@ test("legionella settings: the steps stop at the limits of the entity", async ()
   }
 });
 
-test("legionella: the focus stays on the button of the same card when Start becomes Cancel", () => {
-  const panel = new X.ProxonFwtPanel(), root = panel.shadowRoot;
-  const focused = [];
-  const button = (v) => ({ dataset: { act: "twleg", v }, classList: { contains: () => false }, closest: () => null, focus() { focused.push(v); } });
-  let buttons = [button("a_start"), button("b_start")];
-  root.querySelectorAll = (sel) => buttons.filter((b) => !sel.includes("data-v") || sel.includes(`"${b.dataset.v}"`));
-  root.activeElement = buttons[1];
-  const keep = panel._keepUi();
-  buttons = [button("a_start"), button("b_cancel")];
-  root.activeElement = null;
-  panel._restoreUi(keep);
-  assert.deepEqual(focused, ["b_cancel"]);
+test("legionella: after a redraw the focus stays with the button of the same heat pump, or goes nowhere", () => {
+  const focused = (before, active, after, patched = null) => { // patched: what the focused node has become
+    const panel = new X.ProxonFwtPanel(), root = panel.shadowRoot, log = [];
+    const ids = ["button.a_start", "button.a_cancel", "button.b_start", "button.b_cancel"];
+    panel._hass = { entities: Object.fromEntries(ids.map((id) => [id, { device_id: id[7] }])) };
+    const button = (v) => ({ dataset: { act: "twleg", v }, classList: { contains: () => false }, closest: () => null, focus() { log.push(v); }, blur() { log.push("blur"); } });
+    let buttons = before.map(button);
+    root.querySelectorAll = (sel) => buttons.filter((b) => !sel.includes("data-v") || sel.includes(`"${b.dataset.v}"`));
+    root.activeElement = buttons[active];
+    const keep = panel._keepUi();
+    buttons = after.map(button);
+    root.activeElement = patched === null ? null : buttons[patched];
+    panel._restoreUi(keep);
+    return log;
+  };
+  const both = ["button.a_start", "button.b_start"];
+  assert.deepEqual(focused(both, 1, ["button.a_start", "button.b_cancel"]), ["button.b_cancel"], "Start becomes Cancel");
+  assert.deepEqual(focused(both, 1, ["button.b_cancel"], 0), ["button.b_cancel"], "the other card is gone");
+  assert.deepEqual(focused(both, 0, ["button.b_start"]), [], "its own card is gone");
+  assert.deepEqual(focused(both, 0, ["button.b_start"], 0), ["blur"], "and its node now belongs to the other heat pump");
 });

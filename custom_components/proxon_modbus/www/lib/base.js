@@ -269,7 +269,7 @@ export class ProxonFwtBase extends HTMLElement {
   _keepUi() {
     const root = this.shadowRoot, sheet = root.querySelector && root.querySelector(".rsheet"), a = root.activeElement;
     const k = { top: sheet ? sheet.scrollTop : 0, act: a && a.dataset ? a.dataset.act : null, v: a && a.dataset ? a.dataset.v : null, room: this._isSlider(a) ? a.dataset.room : null, inDlg: !!(a && a.closest && a.closest(".rsheet")) };
-    if (k.act === "twleg") k.v = null; // Start becomes Cancel: the focus stays on the button of the same card
+    if (k.act === "twleg") { k.device = this._deviceOf(k.v); k.v = null; } // Start becomes Cancel: the focus stays with the same heat pump
     k.nth = k.act ? this._sameAct(k, sheet).indexOf(a) : 0; // several controls can lead to the same place
     return k;
   }
@@ -277,7 +277,12 @@ export class ProxonFwtBase extends HTMLElement {
   // All controls with the action and value of the focused one, within its dialog if it is in one.
   _sameAct(k, sheet) {
     const sel = `[data-act="${k.act}"]${k.v != null ? `[data-v="${cssEscape(String(k.v))}"]` : ""}`;
-    return [...(k.inDlg && sheet ? sheet : this.shadowRoot).querySelectorAll(sel)];
+    const all = [...(k.inDlg && sheet ? sheet : this.shadowRoot).querySelectorAll(sel)];
+    return k.act === "twleg" ? all.filter((e) => this._deviceOf(e.dataset.v) === k.device) : all;
+  }
+
+  _deviceOf(id) {
+    return this._hass?.entities?.[id]?.device_id;
   }
 
   _restoreUi(k) {
@@ -300,6 +305,8 @@ export class ProxonFwtBase extends HTMLElement {
     else if (k.act && k.act !== "rclose" && k.act !== "noop") {
       const same = this._sameAct(k, sheet);
       el = same[Math.max(0, Math.min(k.nth, same.length - 1))];
+      const a = root.activeElement;
+      if (!el && k.act === "twleg" && a?.dataset?.act === "twleg") a.blur(); // patched by position: now the button of another heat pump
     }
     if (el && el.focus) el.focus({ preventScroll: true });
   }
