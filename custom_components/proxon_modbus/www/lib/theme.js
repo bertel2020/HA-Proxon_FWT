@@ -6,18 +6,18 @@
 // [light, dark]
 export const SCHEMES = {
   ocean: {
-    bg: ["#f4f6f9", "#0f1216"], surface: ["#ffffff", "#1b1f24"], line: ["#e1e5ea", "#2d333b"],
-    text: ["#1b1f24", "#e6e9ed"], muted: ["#5b6270", "#9aa4b1"], soft: ["#eef1f4", "#2a3038"],
+    bg: ["#e6ecf3", "#0f1216"], surface: ["#ffffff", "#1b1f24"], line: ["#d2dbe6", "#2d333b"],
+    text: ["#1b1f24", "#e6e9ed"], muted: ["#5b6270", "#9aa4b1"], soft: ["#edf1f6", "#2a3038"],
     accent: ["#0a6aa8", "#5bb2ea"], onAccent: ["#ffffff", "#0b1a26"],
   },
   forest: {
-    bg: ["#f3f7f5", "#0e1513"], surface: ["#ffffff", "#1a2220"], line: ["#dce5e1", "#2b3733"],
-    text: ["#1a201e", "#e4ebe8"], muted: ["#566360", "#98a8a2"], soft: ["#ecf1ef", "#26312e"],
+    bg: ["#e3ece8", "#0e1513"], surface: ["#ffffff", "#1a2220"], line: ["#cddbd5", "#2b3733"],
+    text: ["#1a201e", "#e4ebe8"], muted: ["#566360", "#98a8a2"], soft: ["#ebf2ef", "#26312e"],
     accent: ["#0f7a6b", "#5fd0be"], onAccent: ["#ffffff", "#08201c"],
   },
   graphite: {
-    bg: ["#f5f4f2", "#141414"], surface: ["#ffffff", "#1f1f1e"], line: ["#e4e2de", "#33322f"],
-    text: ["#1c1b19", "#ebeae7"], muted: ["#5c5853", "#a9a59f"], soft: ["#efeeeb", "#2c2c2a"],
+    bg: ["#eae8e4", "#141414"], surface: ["#ffffff", "#1f1f1e"], line: ["#d8d5cf", "#33322f"],
+    text: ["#1c1b19", "#ebeae7"], muted: ["#5c5853", "#a9a59f"], soft: ["#f1f0ed", "#2c2c2a"],
     accent: ["#2f3a48", "#d4dae2"], onAccent: ["#ffffff", "#141820"],
   },
 };
@@ -56,13 +56,19 @@ export function tokens(look, dark) {
     "--card-background-color": c.surface,
     "--ha-card-background": c.surface,
     "--ha-card-border-color": c.line,
-    "--ha-card-box-shadow": dark ? "0 1px 3px rgba(0, 0, 0, .4)" : "0 1px 3px rgba(16, 24, 40, .06)",
+    "--ha-card-box-shadow": dark ? "0 1px 3px rgba(0, 0, 0, .4)" : "0 1px 2px rgba(16, 24, 40, .08), 0 3px 10px rgba(16, 24, 40, .07)",
     "--divider-color": c.line,
+    // light needs more than the ground to set surfaces apart: framed cards and stronger tints
+    "--pp-card-border": dark ? "0" : `1px solid ${c.line}`,
+    "--pp-tint": dark ? "5%" : "11%", // tiles
+    "--pp-tint-line": dark ? "22%" : "38%",
+    "--pp-tint-icon": dark ? "17%" : "26%",
+    "--text-primary-color": "#fff", // text on the darkened mode colours; a Home Assistant theme may have it dark
     "--switch-checked-color": c.accent,
     "--switch-checked-button-color": c.accent,
     "--switch-checked-track-color": c.accent,
     "--pp-fs": String(+((SIZES[look.size] ?? SIZES.normal) / SIZES.normal).toFixed(3)), // factor of every text size
-    "--pp-on-accent": c.onAccent, // not --text-primary-color: that one stays white on the darkened mode colours
+    "--pp-on-accent": c.onAccent, // text on the plain accent colour
   };
 }
 

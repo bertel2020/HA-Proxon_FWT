@@ -364,7 +364,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 :host(proxon-fwt-panel) { font-size: calc(14px * var(--pp-fs, 1)); }
 :host(proxon-fwt-panel) { min-height: 100vh; min-height: 100dvh; background: var(--primary-background-color); }
 /* Panel only (the dashboard card has no .panel wrapper): flat surfaces with quiet section titles instead of framed cards with framed tiles inside. */
-.panel ha-card { border: 0; border-radius: 12px; padding: 14px 18px 16px; }
+.panel ha-card { border: var(--pp-card-border, 0); border-radius: 12px; padding: 14px 18px 16px; }
 .panel .h { font-size: calc(14px * var(--pp-fs, 1)); color: var(--secondary-text-color); padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--divider-color); }
 .panel .h > ha-icon { color: var(--secondary-text-color); }
 .panel .k, .panel .rs, .panel .dt, .panel .lcard { border: 0; box-shadow: none; border-radius: 12px; background: var(--secondary-background-color); }
@@ -440,11 +440,11 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .ov-air { display: none; }
 .panel .ktiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .panel .ktile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px; border-radius: 12px; cursor: pointer;
-  background: color-mix(in srgb, var(--kc) 5%, var(--ha-card-background, var(--card-background-color))); box-shadow: var(--ha-card-box-shadow, none); border: 1px solid color-mix(in srgb, var(--kc) 22%, var(--divider-color)); }
+  background: color-mix(in srgb, var(--kc) var(--pp-tint, 5%), var(--ha-card-background, var(--card-background-color))); box-shadow: var(--ha-card-box-shadow, none); border: 1px solid color-mix(in srgb, var(--kc) var(--pp-tint-line, 22%), var(--divider-color)); }
 .panel .ktile:hover { border-color: var(--kc); }
 .panel .kh { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .panel .kl { font-size: calc(12px * var(--pp-fs, 1)); text-transform: uppercase; letter-spacing: .05em; color: var(--secondary-text-color); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.panel .ki { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: color-mix(in srgb, var(--kc) 75%, var(--primary-text-color)); background: color-mix(in srgb, var(--kc) 17%, transparent); }
+.panel .ki { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: color-mix(in srgb, var(--kc) 75%, var(--primary-text-color)); background: color-mix(in srgb, var(--kc) var(--pp-tint-icon, 17%), transparent); }
 .panel .ki .li { width: 18px; height: 18px; }
 .panel .kv { margin-top: -10px; white-space: nowrap; }
 .panel .kv b { font-size: calc(26px * var(--pp-fs, 1)); font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }

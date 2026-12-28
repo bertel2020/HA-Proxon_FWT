@@ -294,4 +294,13 @@ test("colour schemes: unknown choices fall back, the mode follows Home Assistant
   for (const scheme of Object.keys(SCHEMES)) {
     for (const dark of [false, true]) assert.ok(Object.values(tokens({ scheme }, dark)).every(Boolean));
   }
+  // light: the ground is clearly darker than the white cards, muted text stays readable on it
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const scheme of Object.keys(SCHEMES)) {
+    const t = tokens({ scheme }, false);
+    assert.ok(contrast(t["--card-background-color"], t["--primary-background-color"]) > 1.15, `${scheme}: cards stand out`);
+    assert.ok(contrast(t["--secondary-text-color"], t["--primary-background-color"]) >= 4.5, `${scheme}: muted text is readable`);
+    assert.equal(t["--text-primary-color"], "#fff");
+  }
 });

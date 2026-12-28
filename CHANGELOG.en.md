@@ -10,10 +10,12 @@
   - **Hints behind a bell:** the "Needs attention" card is gone. A bell in the header counts the hints and lists them on every view, together with the state of the system and the device filter (a bottom sheet on phones). A system error now counts too. The tabs show a dot instead of a number.
   - **Air paths on phones:** both paths run through the heat exchanger with the heat recovery in the middle, instead of four boxes with arrows. If the heat pump heats or cools the supply air further, this is stated below.
   - **Diagnostics:** the readings are in one plain card without coloured boxes. Runtime, starts and PTC consumption are a table with "Today" and "Total".
+  - **Stronger light colour schemes:** the page background is darker, the cards have a border and shadow, and the overview tiles have more colour. This applies to Ocean, Forest and Graphite; the dark colours stay as they are.
 
 **Fixed**
 - **Reconfiguring the connection:** the integration now reloads once afterwards instead of twice, and the related warning in the Home Assistant log is gone.
 - **Hints in the side panel:** they now follow the current values. Until now they stayed as they were when the page was opened.
+- **Fan stage in the side panel:** the chosen stage is always white on the dark button. With some Home Assistant themes it was dark and hard to read.
 
 ## 2.7.0 – 2026-12-23
 
