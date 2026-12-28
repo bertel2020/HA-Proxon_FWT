@@ -248,17 +248,8 @@ export class TwwpSectionsMethods {
   }
 
   // One target as a row: name, -, the value, + (the panel; the card uses the tiles).
-  _twTargetRow(id, label) {
-    const down = !this._ok(id), v = this._twTarget(id);
-    return `<div class="twrow"><small>${label}</small><div class="twstp">
-      ${this._btn(`data-act="twstep" data-v="${esc(id)}|-1" aria-label="${esc(this._t("tw_dec", label))}"`, "round", this._icon("mdi:minus"), down)}
-      <span class="v"><i>${this._t("target")}</i><b>${v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0) + "°"}</b></span>
-      ${this._btn(`data-act="twstep" data-v="${esc(id)}|1" aria-label="${esc(this._t("tw_inc", label))}"`, "round", this._icon("mdi:plus"), down)}</div></div>`;
-  }
-
-  // The scale from 30 to 65 degrees as HTML (real text size, positions in percent, so no width has to be guessed): the zones around the
-  // normal target, the three targets as marks above, the water temperature as pointer below. Close marks go to a second level.
-  _twScale(t, water) {
+  // `compact` (side panel): the bar with the pointer only, the targets stand in the tiles below and the zones are named by tooltips.
+  _twScale(t, water, compact = false) {
     const g = (k) => this._num(t.ents[k]), tn = g("twwp_target_normal"), tp = g("twwp_target_pv"), tm = g("twwp_target_min");
     const lo = g("twwp_hyst_low"), hi = g("twwp_hyst_high"), w = water === undefined ? this._twWater(t) : water; // water: null hides the pointer
     if (tn === null || tp === null || tm === null || lo === null || hi === null) return "";
@@ -266,14 +257,23 @@ export class TwwpSectionsMethods {
     const f = (v) => this._fmt(v, v % 1 ? 1 : 0);
     const bounds = [S_LO, tm, tn - lo, tn + hi, S_HI].reduce((o, v) => (o.push(Math.max(o.length ? o[o.length - 1] : S_LO, Math.min(S_HI, v))), o), []);
     const zones = [["tw_z_min", BLUE, .55], ["tw_z_heat", AMBER, .7], ["tw_z_hold", "#8a8f98", .45], ["tw_z_done", GREEN, .55]];
-    const bar = zones.map(([, c, op], k) => (bounds[k + 1] > bounds[k] ? `<i style="width:${(pos(bounds[k + 1]) - pos(bounds[k])).toFixed(2)}%;background:${c};opacity:${op}"></i>` : "")).join("");
+    const bar = zones.map(([key, c, op], k) => (bounds[k + 1] > bounds[k] ? `<i ${compact ? `title="${this._t(key)}" ` : ""}style="width:${(pos(bounds[k + 1]) - pos(bounds[k])).toFixed(2)}%;background:${c};opacity:${op}"></i>` : "")).join("");
+    const pw = w === null ? null : pos(w);
+    if (compact) {
+      const label = [[tm, "tw_m_min"], [tn, "tw_m_n"], [tp, "tw_m_pv"]].map(([v, k]) => this._t(k, f(v))).concat(w === null ? [] : [this._t("tw_nowv", f(w))]).join(", ");
+      const ticks = [tm, tn, tp].map((v) => `<i class="tk" style="left:${pos(v).toFixed(2)}%"></i>`).join("");
+      const shift = pw === null ? "" : pw > 80 ? "transform:translateX(-90%)" : pw < 20 ? "transform:translateX(-10%)" : "";
+      const now = w === null ? "" : `<i class="twpt" style="left:${pw.toFixed(2)}%"></i><span class="twpl" style="left:${pw.toFixed(2)}%;${shift}">${this._t("tw_nowv", f(w))}</span>`;
+      // an end of the axis gives way to the current value
+      const ends = [[S_LO, "lo", pw !== null && pw < 20], [S_HI, "hi", pw !== null && pw > 80]].filter((e) => !e[2]).map(([v, c]) => `<span class="${c}">${v}°</span>`).join("");
+      return `<div class="twsc2 mini" role="img" aria-label="${this._t("tw_reg")}: ${label}"><div class="twbar">${bar}</div>${ticks}${now}<div class="twax">${ends}</div></div>`;
+    }
     let prev = -1e9, level = 0;
     const marks = [[tm, "tw_m_min"], [tn, "tw_m_n"], [tp, "tw_m_pv"]].sort((m, n) => m[0] - n[0]).map(([v, k]) => {
       const p = pos(v);
       level = p - prev < 24 ? 1 - level : 0; prev = p;
       return `<i class="tk l${level}" style="left:${p.toFixed(2)}%"></i><span class="lbl l${level}" style="left:${p.toFixed(2)}%">${this._t(k, f(v))}</span>`;
     }).join("");
-    const pw = w === null ? null : pos(w);
     const align = pw === null ? "" : pw > 82 ? "transform:translateX(-85%)" : pw < 14 ? "transform:translateX(-15%)" : "";
     const pointer = w === null ? "" : `<i class="twpt" style="left:${pw.toFixed(2)}%"></i><span class="twpl" style="left:${pw.toFixed(2)}%;${align}">${this._t("tw_nowv", f(w))}</span>`;
     const axis = [30, 40, 50, 60, 65].map((v) => `<span style="left:${pos(v).toFixed(2)}%">${v}</span>`).join("");
@@ -445,7 +445,7 @@ export class TwwpSectionsMethods {
     return l.temp !== null && l.peak >= l.temp ? this._t("tw_l_why_hold", temp, this._fmt(l.hold, 0)) : this._t("tw_l_why_peak", temp, this._fmt(l.peak));
   }
 
-  // Card below the tank: when the water was last hot enough and what comes next, or the run with its progress.
+  // Part of the control card: when the water was last hot enough and what comes next, or the run with its progress.
   _twLegionella(t) {
     const l = this._twLeg(t);
     if (!l) return "";
@@ -471,14 +471,14 @@ export class TwwpSectionsMethods {
     } else {
       const last = this._ok(t.ents.twwp_legionella_last) ? Date.parse(this._state(t.ents.twwp_legionella_last).state) : NaN, failed = l.status === "failed";
       chip = { ready: ["g", "tw_l_c_ready"], failed: ["r", "tw_l_c_failed"], too_cold: ["w", "tw_c_wait"] }[l.status === "due" && l.cold ? "too_cold" : l.status] || ["w", "tw_l_c_due"];
-      rows = row("tw_l_last", isNaN(last) ? this._t("tw_l_unknown") : this._twDate(last)) + row(failed ? "tw_l_retry" : "tw_l_next", this._twLegNext(l));
+      rows = (isNaN(last) ? "" : row("tw_l_last", this._twDate(last))) + row(failed ? "tw_l_retry" : "tw_l_next", this._twLegNext(l));
       if (failed) notes += note(this._twLegWhy(l), red);
     }
     if (pvLeft) notes += note(this._t("tw_l_pv_left", temp));
     if (l.dry) notes += note(this._t(l.run ? "tw_l_dry" : "tw_l_dry_start"));
     const id = t.ents[l.run ? "twwp_legionella_cancel" : "twwp_legionella_start"], button = this._state(id);
-    return `<ha-card class="twleg"><div class="h">${this._t("tw_l")}<span class="r"><span class="chip ${chip[0]}">${this._t(chip[1])}</span></span></div>
-      <div class="rows">${rows}</div>${bar}${notes}${button ? this._btn(`data-act="twleg" data-v="${esc(id)}"`, "setbtn", this._t(l.run ? "tw_l_cancel" : "tw_l_go"), button.state === "unavailable" || (l.dry && !l.run)) : ""}</ha-card>`;
+    return `<section class="twleg${l.run ? " run" : ""}"><div class="lh"><b>${this._t("tw_l")}</b><span class="chip ${chip[0]}">${this._t(chip[1])}</span>${button ? this._btn(`data-act="twleg" data-v="${esc(id)}"`, "setbtn", this._t(l.run ? "tw_l_cancel" : "tw_l_go"), button.state === "unavailable" || (l.dry && !l.run)) : ""}</div>
+      <div class="rows">${rows}</div>${bar}${notes}</section>`;
   }
 
   // Control: the switch (controller on or dry run), the scale with the targets and their buttons, the hysteresis.
@@ -489,14 +489,14 @@ export class TwwpSectionsMethods {
     const pl = t.ents.twwp_planned, plN = this._num(pl), bad = this._on(t.ents.twwp_sensor_problem);
     const sw = pl && this._state(pl) ? Object.entries(this._state(pl).attributes.switches || {}).map(([e, v]) => `${esc(e)} → ${this._t(v === "on" ? "tw_on" : "tw_off")}`).join("<br>") : "";
     const sw2 = ctl ? `<span class="lb">${this._t("tw_reg_on")}</span><ha-switch aria-label="${this._t('tw_reg')}" data-act="twctl" data-v="${esc(ctl)}" ${ctlOn ? "checked" : ""} ${this._ok(ctl) ? "" : "disabled"}></ha-switch>` : "";
-    const row = (k, l) => (t.ents[k] ? this._twTargetRow(t.ents[k], this._t(l)) : "");
+    const tile = (k, l) => (t.ents[k] ? this._twTile(t.ents[k], this._t(l)) : "");
     const lo = this._twTarget(t.ents.twwp_hyst_low), hi = this._twTarget(t.ents.twwp_hyst_high), open = !!this._twHystOpen, f = (v) => this._fmt(v, v % 1 ? 1 : 0);
     const warn = lo !== null && hi !== null && lo + hi < MIN_BAND;
     const hyst = lo !== null && hi !== null ? `<div class="twhy"><span>${this._t("tw_hyst_gap", f(lo), f(hi))}</span>
       <button class="alink" data-act="twhyst" aria-expanded="${open}">${this._t(open ? "tw_done" : "tw_change")}${open ? "" : lineIcon("chevron")}</button></div>
       ${open ? `<div class="rows">${HYSTS.filter(([k]) => t.ents[k]).map(([k, l]) => this._twStepper(t.ents[k], this._t(l), " K")).join("")}</div>` : ""}` : "";
-    return `<ha-card><div class="h">${this._t("tw_reg")}<span class="r">${sw2}</span></div>${this._twScale(t)}
-      <div class="twtargets">${row("twwp_target_min", "tw_t_min")}${row("twwp_target_normal", "tw_t_normal")}${row("twwp_target_pv", "tw_t_pv")}</div>${hyst}
+    return `<ha-card><div class="h">${this._t("tw_reg")}<span class="r">${sw2}</span></div>${this._twScale(t, undefined, true)}
+      <div class="twts">${tile("twwp_target_min", "tw_t_min")}${tile("twwp_target_normal", "tw_t_normal")}${tile("twwp_target_pv", "tw_t_pv")}</div>${this._twLegionella(t)}${hyst}
       ${warn ? `<div class="note" style="color:${ink("#c98400")}">${this._t("tw_hyst_warn")}</div>` : ""}
       ${plN !== null && plN > 0 ? `<div class="note" style="margin-top:8px">${this._t("tw_planned")}: ${plN}${sw ? `<br>${sw}` : ""}</div>` : ""}
       ${bad ? `<div class="note" style="color:#db4437">${this._t("tw_problem")}</div>` : ""}
@@ -676,7 +676,7 @@ export class TwwpSectionsMethods {
     const many = d.twwp.length > 1;
     return `<div class="stack">${d.twwp.map((t, i) => `${many ? `<h3 class="twname">${t.name}</h3>` : ""}
       <div class="twc">${this._twHead(t)}<div class="twgrid">
-        <div class="tw-hero">${this._twHero(t, i)}${this._twLegionella(t)}</div>
+        <div class="tw-hero">${this._twHero(t, i)}</div>
         <div class="tw-op">${this._twControl(t)}</div>
         <div class="tw-hist">${this._twHistory(t)}</div></div></div>`).join("")}</div>`;
   }

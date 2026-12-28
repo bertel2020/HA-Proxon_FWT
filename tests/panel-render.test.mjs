@@ -604,9 +604,11 @@ test("the target scale shows zones, marks, pointer and the switching band", asyn
   panel.hass = twHist;
   const html = await render(panel, () => { panel._tab = "warm"; });
   check(html);
-  assert.ok(html.includes("Minimum 42°</span>") && html.includes("Normal 53°</span>") && html.includes("PV 60°</span>"), "marks");
+  assert.ok(html.includes('aria-label="Regelung: Minimum 42°, Normal 53°, PV 60°, jetzt 54,2°"'), "the targets are named for screen readers");
   assert.ok(html.includes("jetzt 54,2°</span>"), "pointer at the water temperature");
-  for (const z of ["unter Minimum", "heizt", "halten", "Soll erreicht"]) assert.ok(html.includes(`${z}</span>`), `zone ${z}`);
+  for (const z of ["unter Minimum", "heizt", "halten", "Soll erreicht"]) assert.ok(html.includes(`title="${z}"`), `zone ${z}`);
+  const full = panel._twScale(panel._d.twwp[0]); // the dashboard card keeps labels and legend
+  assert.ok(full.includes("Minimum 42°</span>") && full.includes("Soll erreicht</span>"), "marks and legend outside the panel tab");
   assert.ok(!html.includes('aria-label="Heute"'), "no separate day strip: the history shows the programs");
   const sm = panel._twScale({ ents: {}, id: "tw1" });
   assert.equal(sm, "", "without the numbers there is no scale");
@@ -692,10 +694,10 @@ test("a reference line at the top edge gets its label below the line, so it is n
   assert.ok(y("Soll PV 60°") > 0, "inside the picture");
 });
 
-test("the wide hot water layout does not stretch cards: hero left, control right, history over the full width, all top aligned", async () => {
+test("the wide hot water layout: hero left and control right at the same height, history over the full width", async () => {
   const css = (await import("node:fs")).readFileSync(new URL("lib/styles.js", WWW), "utf8");
   const wide = css.slice(css.indexOf("@container (min-width: 1000px) {\n  .twgrid"));
-  assert.ok(!/align-items: stretch/.test(wide.slice(0, wide.indexOf("`;"))), "no stretching in the wide layout");
+  assert.match(wide, /\.tw-hero, \.tw-op \{ align-self: stretch; \}/);
   assert.match(css, /\.tw-op \{ grid-column: 2; grid-row: 1; \}/);
   assert.match(css, /\.tw-hist \{ grid-column: 1 \/ -1; grid-row: 2; \}/);
   assert.match(css, /\.twgrid \{ display: grid;[^}]*align-items: start;/);
@@ -704,8 +706,9 @@ test("the scale shows 65 degrees although the targets stop at 60, so the PV swit
   const panel = new X.ProxonFwtPanel();
   panel.hass = twHass;
   const html = await render(panel, () => { panel._tab = "warm"; });
-  const scale = html.slice(html.indexOf('class="twsc2"'), html.indexOf('class="twlg"', html.indexOf('class="twsc2"')));
-  assert.ok(scale.includes(">65</span>") && scale.includes(">60</span>") && !scale.includes(">70</span>"), "marks up to 65");
+  const from = html.indexOf('class="twsc2 mini"');
+  const scale = html.slice(from, html.indexOf('class="twts"', from));
+  assert.ok(from > 0 && scale.includes(">65°</span>") && !scale.includes(">70"), "the axis ends at 65");
   assert.ok(html.includes("Bis das Wasser 61° erreicht"), "the stop point 61 lies on the scale");
 });
 
@@ -2480,8 +2483,8 @@ const legPage = async (h, tab = "warm") => {
   const html = (await render(panel, () => { panel._tab = tab; panel._setPage = "warm"; })).replace(/\u00a0/g, " "); // "60 °C" does not break
   check(html);
   for (const bad of ["null", "Invalid Date"]) assert.ok(!html.includes(bad), `${bad} in output`);
-  const from = html.indexOf('<ha-card class="twleg"');
-  return { panel, html, card: from < 0 ? "" : html.slice(from, html.indexOf("</ha-card>", from)), head: html.slice(html.indexOf('class="twhead'), html.indexOf('class="twgrid')) };
+  const from = html.indexOf('<section class="twleg');
+  return { panel, html, card: from < 0 ? "" : html.slice(from, html.indexOf("</section>", from)), head: html.slice(html.indexOf('class="twhead'), html.indexOf('class="twgrid')) };
 };
 const legRow = (card, label, value) => assert.ok(card.includes(`<span>${label}</span><b >${value}</b>`), `${label}: ${value} in ${card}`);
 const START = /<button[^>]*data-act="twleg" data-v="button.tw_leg_start"[^>]*>/, CANCEL = /<button[^>]*data-act="twleg" data-v="button.tw_leg_cancel"[^>]*>/;
@@ -2533,7 +2536,7 @@ test("legionella card: ready, due and too cold say when the next run comes", asy
   legRow(await next({ latest_start: isoIn(-DAY), retry_at: midnight(1) }), "Nächster Lauf", "morgen, tagsüber");
   legRow(await next({ latest_start: isoIn(-DAY), retry_at: midnight(-1) }), "Nächster Lauf", "tagsüber, sobald möglich");
   const unknown = await next({ next_due: null, latest_start: isoIn(3 * DAY) }, "unknown");
-  legRow(unknown, "Zuletzt erreicht", "unbekannt");
+  assert.ok(!unknown.includes("Zuletzt erreicht") && !unknown.includes("unbekannt"), "an unknown time is left out");
 
   const cold = (await legPage(legHass("too_cold", { attrs: { next_due: isoIn(-DAY), latest_start: isoIn(DAY), retry_at: midnight(1) } }))).card;
   legRow(cold, "Nächster Lauf", "Wartet: zu kalt draußen");

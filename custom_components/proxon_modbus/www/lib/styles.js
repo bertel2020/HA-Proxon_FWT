@@ -704,15 +704,24 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .panel .twrw .l { flex: 1; min-width: 0; }
 .panel .twrw b { font-size: calc(18px * var(--pp-fs, 1)); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .panel .twrw .go { width: 16px; flex: none; display: flex; color: var(--secondary-text-color); } .panel .twrw .go .li { width: 16px; height: 16px; }
-.panel .twtargets { border-top: 1px solid var(--divider-color); }
-.panel .twrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--divider-color); }
-.panel .twrow small { font-size: calc(14px * var(--pp-fs, 1)); min-width: 0; }
-.panel .twrow .v { min-width: 48px; text-align: center; line-height: 1.15; } .panel .twrow .v i { display: block; font-style: normal; font-size: calc(12px * var(--pp-fs, 1)); color: var(--secondary-text-color); } .panel .twrow .v b { display: block; min-width: 0; font-size: calc(17px * var(--pp-fs, 1)); }
-.panel .tw-op .twstp .round, .panel .setsw .twstp .round { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; }
+.panel .setsw .twstp .round { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; }
 .panel .setsw .twstp b { min-width: 72px; }
-.panel .twleg { margin-top: 12px; }
-.panel .twleg .rows .f { gap: 16px; padding: 10px 0; border-top: 1px solid var(--divider-color); } .panel .twleg .rows .f > span:first-child { flex: none; color: var(--primary-text-color); } .panel .twleg .rows .f b { text-align: right; }
-.panel .twleg .pbar { margin: 12px 0; } .panel .twleg .setbtn { margin-top: 12px; } .panel .setbtn:disabled { opacity: .5; cursor: default; }
+.panel .tw-op .twt .twstp .round { width: 32px; height: 32px; min-width: 32px; border-radius: 8px; }
+@media (pointer: coarse) { .panel .tw-op .twt .twstp .round { width: 36px; height: 36px; min-width: 36px; } }
+@container (max-width: 420px) { .panel .tw-op .twt .twstp .round { width: 44px; height: 44px; min-width: 44px; } }
+.panel .twsc2.mini { height: 36px; margin-top: 12px; } .panel .twsc2.mini .twbar { top: 0; height: 8px; border-radius: 4px; }
+.panel .twsc2.mini .tk { top: -3px; height: 14px; } .panel .twsc2.mini .twpt { top: 9px; } .panel .twsc2.mini .twpl { top: 19px; }
+.panel .twsc2.mini .twax { top: 19px; } .panel .twsc2.mini .twax span { transform: none; } .panel .twsc2.mini .twax .lo { left: 0; } .panel .twsc2.mini .twax .hi { right: 0; }
+.panel .tw-op .twts { margin-top: 8px; }
+.panel .twleg { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); font-size: calc(13px * var(--pp-fs, 1)); }
+.panel .twleg .lh { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; } .panel .twleg .lh b { font-size: calc(14px * var(--pp-fs, 1)); font-weight: 500; }
+.panel .twleg .lh .chip { font-size: calc(12px * var(--pp-fs, 1)); padding: 2px 8px; }
+.panel .twleg .setbtn { margin-left: auto; min-height: 36px; padding: 6px 12px; } .panel .setbtn:disabled { opacity: .5; cursor: default; }
+@media (pointer: coarse) { .panel .twleg .setbtn { min-height: 44px; } }
+.panel .twleg .rows .f { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 0 6px; padding: 2px 0; border: 0; }
+.panel .twleg .rows .f b { font-weight: 500; }
+.panel .twleg.run .rows .f { justify-content: space-between; }
+.panel .twleg .pbar { margin: 8px 0; }
 .panel .twhy { border-top: 0; margin-top: 4px; flex-wrap: wrap; }
 .panel .twhy .alink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: calc(13px * var(--pp-fs, 1)); font-weight: 500; } .panel .twhy .alink .li { width: 14px; height: 14px; }
 @media (max-width: 640px) {
@@ -828,7 +837,8 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 .twhyb:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 @container (min-width: 1000px) {
   .twgrid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .tw-hero { grid-column: 1; grid-row: 1; } .tw-op { grid-column: 2; grid-row: 1; } /* top aligned, not stretched: no empty space inside a card */
+  .tw-hero { grid-column: 1; grid-row: 1; } .tw-op { grid-column: 2; grid-row: 1; }
+  .tw-hero, .tw-op { align-self: stretch; } .panel .tw-hero > ha-card, .panel .tw-op > ha-card { height: 100%; box-sizing: border-box; } /* both cards end on one line */
   .tw-hist { grid-column: 1 / -1; grid-row: 2; } /* the history uses the full width */
   .panel .twhead { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 24px; }
 }

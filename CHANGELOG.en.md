@@ -7,6 +7,7 @@
 **Changed**
 - **Ready for Home Assistant 2027.8:** devices of rooms that are no longer configured are removed through the new device registry call; the previous one goes away with 2027.8. The behaviour stays the same.
 - **Side panel, tidied up:**
+  - **Hot water:** the "Control" card is more compact: a slim scale and the three targets side by side. On wide screens "Tank" and "Control" have the same height.
   - **Hints behind a bell:** the "Needs attention" card is gone. A bell in the header counts the hints and lists them on every view, together with the state of the system and the device filter (a bottom sheet on phones). A system error now counts too. The tabs show a dot instead of a number.
   - **Air paths on phones:** both paths run through the heat exchanger with the heat recovery in the middle, instead of four boxes with arrows. If the heat pump heats or cools the supply air further, this is stated below.
   - **Diagnostics:** the readings are in one plain card without coloured boxes. Runtime, starts and PTC consumption are a table with "Today" and "Total".
@@ -16,7 +17,7 @@
 - **Legionella protection for the hot water heat pump:**
   - **Settings:** switched on under "Settings → Hot water" (off by default): interval 30 days (7–90), temperature 60 °C (55–65), hold time 60 min (10–180). Plus new entities for the switch, the values, start, cancel, status and "last reached".
   - **Sequence:** if the water has not been hot enough for longer than the interval, the heat pump heats the tank up. A due run waits up to 3 days for PV surplus (as for PV mode only above the "Minimum temperature for PV mode"), after that it also starts without, by day; below the frost limit none starts. It has priority over the other programs. If the water got hot enough anyway, the next run moves on. Right after switching the function on the last time is usually unknown, so a run is due at once.
-  - **Display:** a card of its own in the "Hot water" tab with the last and next date, progress, "Start now" and "Cancel". If a run does not succeed within 12 hours, a hint appears in the bell and under "Repairs", and a new attempt follows on the next day at the earliest.
+  - **Display:** a section of its own in the "Control" card of the "Hot water" tab with the last and next date, progress, "Start now" and "Cancel". If a run does not succeed within 12 hours, a hint appears in the bell and under "Repairs", and a new attempt follows on the next day at the earliest.
   - **Limits:** the pipes are not disinfected, there is only one measuring point, there is a risk of scalding at the tap (over 60 °C), and the heat pump has to reach the temperature itself; the integration only switches the enables. Without "Control active" nothing is switched.
 
 **Fixed**
