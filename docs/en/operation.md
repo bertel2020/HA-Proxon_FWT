@@ -41,9 +41,10 @@ The legionella protection heats the tank up when the water has not been hot enou
 
 **When a run starts**
 
-- A due run waits up to **3 days for PV surplus**. After that it also starts without, but only by day (according to the brightness sensor, without one between 10 and 16 o'clock). The "at the latest" date shown in the panel can therefore turn into the day after.
-- Below the **frost limit** no run starts.
-- The **minimum run time** and **minimum pause** still apply. While a run waits for the minimum pause to end, the panel shows "Waiting".
+- A due run waits up to **3 days for PV surplus**. After that it also starts without, but only by day (according to the brightness sensor, without one between 10:00 and 16:00). The "at the latest" date shown in the panel can therefore turn into the day after.
+- As for PV mode, PV surplus only counts above the **Minimum temperature for PV mode** (default 5 °C). If it is colder, a due run only starts after the 3 days, without PV.
+- Below the **frost limit** no run starts. A run that has started goes on even if it gets colder.
+- The **minimum run time** and **minimum pause** still apply. While a run waits for the minimum pause to end, the panel shows "Waiting". The program and the water heater show "Legionella protection" only once it is heating.
 - **Start now** starts it by hand, also at night and without PV surplus.
 
 **During the run** the legionella protection has priority over all other programs, also at night. After the hold time it ends and the normal control takes over.
@@ -54,7 +55,7 @@ The legionella protection heats the tank up when the water has not been hot enou
 
 - **Cancel:** the run ends; no run starts automatically before the next day.
 - Turning **Function active** off ends the run and the normal control takes over.
-- Turning **Control active** off ends the run too. Nothing is switched at that moment, so the enables stay as they are. The PV enable only goes off once the control is active again; switch it off yourself if needed.
+- Turning **Control active** off ends the run too. Nothing is switched at that moment, so the enables stay as they are. The PV enable only goes off once the control is active again; switch it off yourself if needed. If a run is still due, it can start at once when the control is switched on again.
 
 **Dry run:** without "Control active" nothing is switched. The panel only shows what would happen, and **Start now** is not available.
 

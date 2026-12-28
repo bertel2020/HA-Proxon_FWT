@@ -153,4 +153,4 @@ Die Tabellen unten gehen vom Standard-Gerätenamen **"Proxon FWT"** (→ `proxon
 | Legionellenschutz Status | `sensor.warmwasser_legionellenschutz_status` | Aus, Bereit, Fällig, Zu kalt, Heizt auf, Hält die Temperatur oder Nicht erreicht |
 | Legionellenschutz zuletzt erreicht | `sensor.warmwasser_legionellenschutz_zuletzt_erreicht` | Wann die Temperatur zuletzt lange genug gehalten wurde, egal in welchem Programm; auch bei ausgeschalteter Funktion |
 
-Während eines Laufs zeigen auch der Wasserheizer und das Programm der Wärmepumpe „Legionellenschutz“.
+Sobald ein Lauf heizt, zeigen auch der Wasserheizer und das Programm der Wärmepumpe „Legionellenschutz“, noch nicht beim Warten auf die Mindestpause.

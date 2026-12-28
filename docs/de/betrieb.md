@@ -42,8 +42,9 @@ Der Legionellenschutz heizt den Speicher auf, wenn das Wasser länger als einen 
 **Wann ein Lauf startet**
 
 - Ein fälliger Lauf wartet bis zu **3 Tage auf PV-Überschuss**. Danach startet er auch ohne, aber nur tagsüber (nach dem Helligkeitssensor, ohne ihn zwischen 10 und 16 Uhr). Das im Panel genannte „spätestens“ kann deshalb auch erst der Tag danach werden.
-- Unter der **Frostgrenze** startet kein Lauf.
-- Die **Mindestlaufzeit** und die **Mindestpause** gelten weiter. Wartet ein Lauf auf das Ende der Mindestpause, zeigt das Panel „Wartet“.
+- PV-Überschuss zählt wie beim PV-Betrieb nur über der **Mindesttemperatur für PV-Betrieb** (Standard 5 °C). Ist es kälter, startet ein fälliger Lauf erst nach den 3 Tagen, ohne PV.
+- Unter der **Frostgrenze** startet kein Lauf. Ein begonnener Lauf geht weiter, auch wenn es kälter wird.
+- Die **Mindestlaufzeit** und die **Mindestpause** gelten weiter. Wartet ein Lauf auf das Ende der Mindestpause, zeigt das Panel „Wartet“. Programm und Wasserheizer zeigen „Legionellenschutz“ erst, wenn er heizt.
 - Von Hand geht es mit **Jetzt starten**, auch nachts und ohne PV-Überschuss.
 
 **Während des Laufs** hat der Legionellenschutz Vorrang vor allen anderen Programmen, auch über die Nacht. Nach der Haltezeit endet er, und die normale Regelung übernimmt.
@@ -54,7 +55,7 @@ Der Legionellenschutz heizt den Speicher auf, wenn das Wasser länger als einen 
 
 - **Abbrechen:** Der Lauf endet, automatisch startet frühestens am nächsten Tag wieder einer.
 - **Funktion aktiv** ausschalten: beendet den Lauf, die normale Regelung übernimmt.
-- **Regelung aktiv** ausschalten: beendet den Lauf ebenfalls. Dabei wird aber nichts geschaltet, die Freigaben bleiben also, wie sie gerade sind. Die PV-Freigabe geht erst aus, wenn die Regelung wieder aktiv ist; bei Bedarf selbst ausschalten.
+- **Regelung aktiv** ausschalten: beendet den Lauf ebenfalls. Dabei wird aber nichts geschaltet, die Freigaben bleiben also, wie sie gerade sind. Die PV-Freigabe geht erst aus, wenn die Regelung wieder aktiv ist; bei Bedarf selbst ausschalten. Ist noch ein Lauf fällig, kann er nach dem Wiedereinschalten sofort starten.
 
 **Probelauf:** Ohne „Regelung aktiv“ wird nichts geschaltet. Das Panel zeigt nur, was passieren würde; **Jetzt starten** ist dann nicht möglich.
 

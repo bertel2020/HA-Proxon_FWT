@@ -153,4 +153,4 @@ The tables below assume the default device name **"Proxon FWT"** (→ `proxon_fw
 | Legionella protection status | `sensor.hot_water_legionella_protection_status` | Off, Ready, Due, Too cold, Heating up, Holding the temperature or Not reached |
 | Legionella protection last reached | `sensor.hot_water_legionella_protection_last_reached` | When the temperature was last held long enough, in whatever program; also with the function off |
 
-During a run the water heater and the program of the heat pump show "Legionella protection" too.
+Once a run is heating, the water heater and the program of the heat pump show "Legionella protection" too, not yet while it waits for the minimum pause.
