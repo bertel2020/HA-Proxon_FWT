@@ -175,6 +175,41 @@ def test_dry_run_limit_keeps_an_earlier_failure(legionella):
     assert s.failed is True and s.status == "failed"
 
 
+def test_failed_peak_belongs_to_the_run_that_failed(legionella):
+    def failed():
+        s = active(legionella)
+        legionella.step(s, inp(legionella, T0, 56.8, pv=True))
+        legionella.step(s, inp(legionella, T0 + 12 * 3600, 55.0))
+        assert s.failed and s.failed_peak == 56.8
+        return s, s.not_before
+
+    s, retry = failed()
+    assert legionella.step(s, inp(legionella, retry, 40.0, pv=True)) == "run"
+    legionella.cancel(s, inp(legionella, retry + 60, 40.0))
+    assert s.status == "failed" and s.peak == 40.0 and s.failed_peak == 56.8  # a cancelled retry
+    retry = s.not_before
+    assert legionella.step(s, inp(legionella, retry, 41.0, pv=True, control=False)) == "run"
+    assert legionella.step(s, inp(legionella, retry + 12 * 3600, 41.0, control=False)) == "end"
+    assert s.status == "failed" and s.failed_peak == 56.8  # a simulated one
+    assert legionella.load(legionella.dump(s)) == s
+    retry = s.not_before
+    legionella.step(s, inp(legionella, retry, 58.0, pv=True))
+    legionella.step(s, inp(legionella, retry + 12 * 3600, 50.0))
+    assert s.failed_peak == 58.0  # a real one that failed as well
+
+    s, retry = failed()
+    legionella.start(s, retry)
+    assert not s.failed and s.failed_peak is None
+    s, retry = failed()
+    s.enabled = False
+    legionella.step(s, inp(legionella, retry))
+    assert not s.failed and s.failed_peak is None
+    s, retry = failed()
+    for m in range(61):
+        legionella.step(s, inp(legionella, retry + m * 60, 60.0))
+    assert not s.failed and s.failed_peak is None
+
+
 def test_clock_far_back_does_not_make_the_run_endless(legionella):
     s = active(legionella)
     legionella.start(s, T0 + 30 * DAY)

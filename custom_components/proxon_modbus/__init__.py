@@ -371,11 +371,8 @@ def _follow_legionella_failure(
                 ir.async_delete_issue(hass, DOMAIN, issue_id)
             return
         placeholders = {"name": subentry.title}
-        if legionella.run_since is not None:
-            if shown is not None:
-                return  # a retry is running: the issue goes on describing the run that failed
-        elif legionella.peak is not None:
-            placeholders["peak"] = f"{legionella.peak:.1f}"
+        if legionella.failed_peak is not None:
+            placeholders["peak"] = f"{legionella.failed_peak:.1f}"
         if placeholders == shown:
             return
         shown = placeholders

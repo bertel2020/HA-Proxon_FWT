@@ -504,11 +504,11 @@
     },
     "legionella_failed": {
       "title": "Legionella protection not completed",
-      "description": "The hot water heat pump \"{name}\" did not keep the water hot enough for long enough within 12 hours. The highest temperature of the last run was {peak} °C. Check whether the heat pump can reach the temperature set for the legionella protection and whether the water temperature sensor works. The next attempt starts by itself, on the next day at the earliest. This notice disappears as soon as a run succeeds, you start one yourself or you switch the function off."
+      "description": "The hot water heat pump \"{name}\" did not keep the water hot enough for long enough within 12 hours. The highest temperature of the last run was {peak} °C. Check whether the heat pump can reach the temperature set for the legionella protection and whether the water temperature sensor works. With the control active, the next attempt starts by itself, on the next day at the earliest. This notice disappears as soon as a run succeeds, you start one yourself or you switch the function off."
     },
     "legionella_failed_no_peak": {
       "title": "Legionella protection not completed",
-      "description": "The hot water heat pump \"{name}\" did not keep the water hot enough for long enough within 12 hours. The temperature it reached is not known. Check whether the heat pump can reach the temperature set for the legionella protection and whether the water temperature sensor works. The next attempt starts by itself, on the next day at the earliest. This notice disappears as soon as a run succeeds, you start one yourself or you switch the function off."
+      "description": "The hot water heat pump \"{name}\" did not keep the water hot enough for long enough within 12 hours. The temperature it reached is not known. Check whether the heat pump can reach the temperature set for the legionella protection and whether the water temperature sensor works. With the control active, the next attempt starts by itself, on the next day at the earliest. This notice disappears as soon as a run succeeds, you start one yourself or you switch the function off."
     }
   },
   "exceptions": {
@@ -519,8 +519,8 @@
     "twwp_parallel_automation": {"message": "These active automations also use the enable switches: {automations}. Turn them off first."},
     "twwp_legionella_off": {"message": "The legionella protection is switched off. Switch it on first."},
     "twwp_legionella_dry_run": {"message": "The control is not active, so nothing would be switched. Turn on \"Control active\" first."},
-    "twwp_legionella_too_cold": {"message": "It is too cold outside for a legionella protection run"},
-    "twwp_legionella_running": {"message": "A legionella protection run is already in progress"}
+    "twwp_legionella_too_cold": {"message": "It is too cold outside for a legionella protection run."},
+    "twwp_legionella_running": {"message": "A legionella protection run is already in progress."}
   },
   "config_subentries": {
     "twwp": {

@@ -44,6 +44,7 @@ class LegionellaState:
     peak: float | None = None  # highest water temperature of the run
     not_before: float | None = None  # no automatic start before this
     failed: bool = False
+    failed_peak: float | None = None  # highest water temperature of the run that failed; a retry has its own `peak`
     status: str = "off"
 
 
@@ -83,7 +84,7 @@ def track(state: LegionellaState, inp: LegionellaInput) -> bool:
     if inp.now - state.hold_since < state.settings[KEY_HOLD] * 60:
         return False
     state.last_reached = inp.now
-    state.failed = False
+    state.failed, state.failed_peak = False, None
     state.not_before = state.due_since = None
     state.hold_since = state.hold_seen = None
     return True
@@ -106,7 +107,7 @@ def step(state: LegionellaState, inp: LegionellaInput) -> str | None:
     reached = track(state, inp)
     if not state.enabled:
         state.due_since = None
-        state.failed = False
+        state.failed, state.failed_peak = False, None
     else:
         due_at = next_due(state)
         if due_at is not None and inp.now < due_at:
@@ -122,7 +123,8 @@ def step(state: LegionellaState, inp: LegionellaInput) -> str | None:
             result = "end"
         elif inp.now - state.run_since >= RUN_LIMIT:
             _give_up(state, inp)
-            state.failed = state.failed or inp.control  # a dry run does not undo an earlier failure
+            if inp.control:  # a dry run neither fails nor undoes an earlier failure
+                state.failed, state.failed_peak = True, state.peak
             result = "end"
         else:
             result = "run"
@@ -140,7 +142,7 @@ def start(state: LegionellaState, now: float) -> None:
     if state.run_since is not None:
         return
     _begin(state, now)
-    state.failed = False
+    state.failed, state.failed_peak = False, None
 
 
 def _begin(state: LegionellaState, now: float) -> None:
@@ -214,7 +216,7 @@ def load(data: object) -> LegionellaState:
         for key, (low, high, _step) in SETTINGS.items():
             if (value := _number(stored.get(key))) is not None:
                 state.settings[key] = min(max(value, float(low)), float(high))
-    for key in ("last_reached", "due_since", "hold_since", "hold_seen", "run_since", "peak", "not_before"):
+    for key in ("last_reached", "due_since", "hold_since", "hold_seen", "run_since", "peak", "not_before", "failed_peak"):
         setattr(state, key, _number(data.get(key)))
     # A stored run without the mark counts as begun: its time limit then keeps counting.
     state.run_begun = data.get("run_begun", state.run_since is not None) is True

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -270,9 +271,48 @@ async def test_issue_without_a_known_peak(twwp, setup_integration):
 
 
 async def test_issue_is_right_after_a_restart(twwp, setup_integration):
-    twwp.stored(failed=True, peak=57.0, last_reached=time.time() - DAY)
+    twwp.stored(failed=True, failed_peak=57.0, last_reached=time.time() - DAY)
     await setup_integration()
     assert twwp.issue.translation_placeholders["peak"] == "57.0"
+
+
+async def test_issue_and_status_name_the_peak_of_the_failed_run(twwp, setup_integration):
+    """Not that of a retry, which here goes on over a restart and is then cancelled."""
+    now = time.time()
+    twwp.stored(control=True, failed=True, failed_peak=57.0, run_since=now - 600, run_begun=True, peak=51.0,
+                last_reached=now - 40 * DAY)
+    await setup_integration()
+    assert twwp.issue.translation_placeholders["peak"] == "57.0"
+    assert twwp.state("twwp_legionella_status").state == "heating"
+    assert twwp.state("twwp_legionella_status").attributes["peak"] == 51.0
+
+    await twwp.call("twwp_legionella_cancel", "press")
+    assert twwp.issue.translation_placeholders["peak"] == "57.0"
+    assert twwp.state("twwp_legionella_status").state == "failed"
+    assert twwp.state("twwp_legionella_status").attributes["peak"] == 57.0
+
+
+async def test_issue_from_an_old_store_names_no_temperature(twwp, setup_integration):
+    twwp.stored(failed=True, peak=51.0, last_reached=time.time() - DAY)  # the peak may be that of a later retry
+    await setup_integration()
+    assert twwp.issue.translation_key == "legionella_failed_no_peak"
+
+
+async def test_run_since_is_empty_until_the_run_has_begun(twwp, setup_integration):
+    now = time.time()
+    twwp.stored(control=True, last_reached=now - DAY, run_since=now - 60, run_begun=False)
+    twwp.storage[twwp.store_key]["data"].update(switch_state="off", switch_since=now - 60)  # the minimum pause
+    await setup_integration()
+    assert twwp.controller.state.reason == "locked" and twwp.legionella.run_since is not None
+    status = twwp.state("twwp_legionella_status")
+    assert status.state == "heating" and status.attributes["run_since"] is None
+
+    twwp.controller.state.switch_since = now - DAY
+    await twwp.controller.async_run()
+    status = twwp.state("twwp_legionella_status")
+    assert dt_util.parse_datetime(status.attributes["run_since"]).timestamp() == pytest.approx(
+        twwp.legionella.run_since, abs=1e-3
+    )
 
 
 async def test_left_over_issue_is_removed_at_setup(twwp, setup_integration):
@@ -369,3 +409,8 @@ def test_texts_are_complete(file):
     assert set(texts["entity"]["sensor"]["twwp_legionella_status"]["state"]) == set(STATUSES)
     assert "{peak}" in texts["issues"]["legionella_failed"]["description"]
     assert "{peak}" not in texts["issues"]["legionella_failed_no_peak"]["description"]
+    for key in ("legionella_failed", "legionella_failed_no_peak"):  # without the control nothing starts by itself
+        assert re.search("With the control active, the next|Bei aktiver Regelung startet", texts["issues"][key]["description"])
+    for key, text in texts["exceptions"].items():
+        if key.startswith("twwp_legionella_"):
+            assert text["message"].endswith("."), key

@@ -327,10 +327,12 @@ class TwwpLegionellaStatusSensor(TwwpEntity, SensorEntity):
             "next_due": _iso(next_due(legionella)),
             # from then on a due run no longer waits for PV surplus
             "latest_start": _iso(None if due_since is None else due_since + PV_WAIT),
-            "run_since": _iso(legionella.run_since),
+            # while the minimum pause holds the run back its start moves along: not known yet
+            "run_since": _iso(legionella.run_since if legionella.run_begun else None),
             "hold_since": _iso(legionella.hold_since),
             "retry_at": _iso(legionella.not_before),
-            "peak": legionella.peak,
+            # of the run that failed, not of a later retry that was cancelled
+            "peak": legionella.failed_peak if legionella.status == "failed" else legionella.peak,
         }
 
 

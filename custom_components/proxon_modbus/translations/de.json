@@ -504,11 +504,11 @@
     },
     "legionella_failed": {
       "title": "Legionellenschutz nicht abgeschlossen",
-      "description": "Die Trinkwasser-Wärmepumpe „{name}“ hat das Wasser innerhalb von 12 Stunden nicht lange genug heiß gehalten. Höchste Temperatur des letzten Laufs: {peak} °C. Prüfe, ob die Wärmepumpe die für den Legionellenschutz eingestellte Temperatur erreichen kann und ob der Wassersensor funktioniert. Der nächste Versuch startet von selbst, frühestens am nächsten Tag. Die Meldung verschwindet, sobald ein Lauf gelingt, du selbst einen startest oder die Funktion ausschaltest."
+      "description": "Die Trinkwasser-Wärmepumpe „{name}“ hat das Wasser innerhalb von 12 Stunden nicht lange genug heiß gehalten. Höchste Temperatur des letzten Laufs: {peak} °C. Prüfe, ob die Wärmepumpe die für den Legionellenschutz eingestellte Temperatur erreichen kann und ob der Wassersensor funktioniert. Bei aktiver Regelung startet der nächste Versuch von selbst, frühestens am nächsten Tag. Die Meldung verschwindet, sobald ein Lauf gelingt, du selbst einen startest oder die Funktion ausschaltest."
     },
     "legionella_failed_no_peak": {
       "title": "Legionellenschutz nicht abgeschlossen",
-      "description": "Die Trinkwasser-Wärmepumpe „{name}“ hat das Wasser innerhalb von 12 Stunden nicht lange genug heiß gehalten. Die erreichte Temperatur ist nicht bekannt. Prüfe, ob die Wärmepumpe die für den Legionellenschutz eingestellte Temperatur erreichen kann und ob der Wassersensor funktioniert. Der nächste Versuch startet von selbst, frühestens am nächsten Tag. Die Meldung verschwindet, sobald ein Lauf gelingt, du selbst einen startest oder die Funktion ausschaltest."
+      "description": "Die Trinkwasser-Wärmepumpe „{name}“ hat das Wasser innerhalb von 12 Stunden nicht lange genug heiß gehalten. Die erreichte Temperatur ist nicht bekannt. Prüfe, ob die Wärmepumpe die für den Legionellenschutz eingestellte Temperatur erreichen kann und ob der Wassersensor funktioniert. Bei aktiver Regelung startet der nächste Versuch von selbst, frühestens am nächsten Tag. Die Meldung verschwindet, sobald ein Lauf gelingt, du selbst einen startest oder die Funktion ausschaltest."
     }
   },
   "exceptions": {
@@ -519,8 +519,8 @@
     "twwp_parallel_automation": {"message": "Diese aktiven Automationen verwenden ebenfalls die Freigabe-Schalter: {automations}. Schalte sie zuerst ab."},
     "twwp_legionella_off": {"message": "Der Legionellenschutz ist ausgeschaltet. Schalte ihn zuerst ein."},
     "twwp_legionella_dry_run": {"message": "Die Regelung ist nicht aktiv, es würde nichts geschaltet. Schalte zuerst „Regelung aktiv“ ein."},
-    "twwp_legionella_too_cold": {"message": "Draußen ist es zu kalt für einen Lauf des Legionellenschutzes"},
-    "twwp_legionella_running": {"message": "Der Legionellenschutz läuft bereits"}
+    "twwp_legionella_too_cold": {"message": "Draußen ist es zu kalt für einen Lauf des Legionellenschutzes."},
+    "twwp_legionella_running": {"message": "Der Legionellenschutz läuft bereits."}
   },
   "config_subentries": {
     "twwp": {
