@@ -64,3 +64,8 @@ def twwp_pure(pure_package):
 @pytest.fixture(scope="session")
 def twwp_controller(pure_package):
     return importlib.import_module("proxon_pure.twwp_controller")
+
+
+@pytest.fixture(scope="session")
+def legionella(pure_package):
+    return importlib.import_module("proxon_pure.twwp_legionella")
