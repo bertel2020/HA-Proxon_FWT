@@ -187,6 +187,47 @@ test("diagnostics: runtime and starts are one table with today and total, the re
   check(html);
 });
 
+test("opening the hints closes the dialogs that would cover them", async () => {
+  const panel = new X.ProxonFwtPanel();
+  panel.hass = hass;
+  await render(panel, () => { panel._tab = "overview"; });
+  const act = (a, v) => panel._click({ composedPath: () => [{ dataset: { act: a, v } }] });
+  act("schema"); act("hints");
+  assert.ok(panel.shadowRoot.innerHTML.includes('class="rsheet nbox"') && !panel.shadowRoot.innerHTML.includes('class="rdlg'));
+  act("hintsclose"); act("tab", "rooms"); act("rtoggle", "0");
+  assert.ok(panel.shadowRoot.innerHTML.includes('class="rdlg'));
+  act("hints");
+  assert.ok(panel.shadowRoot.innerHTML.includes('class="rsheet nbox"') && !panel.shadowRoot.innerHTML.includes('class="rdlg'));
+});
+
+test("a redraw keeps the focus on the same one of several controls that lead to one place", () => {
+  const panel = new X.ProxonFwtPanel();
+  const got = [], mk = (name) => ({ dataset: { act: "more", v: "x.y" }, closest: () => null, focus: () => got.push(name) });
+  let all = [mk("hint"), mk("status")];
+  panel.shadowRoot.querySelectorAll = () => all;
+  panel.shadowRoot.activeElement = all[1];
+  const keep = panel._keepUi();
+  panel._restoreUi(keep);
+  all = [mk("only")];
+  panel._restoreUi(keep); // the other one is gone
+  assert.deepEqual(got, ["status", "only"]);
+});
+
+test("Escape from a dialog of Home Assistant leaves the panel's own window open", () => {
+  const panel = new X.ProxonFwtPanel();
+  const heard = {}, was = document.addEventListener;
+  document.addEventListener = (type, fn) => (heard[type] = heard[type] || []).push(fn);
+  try { panel.connectedCallback(); } finally { document.addEventListener = was; }
+  panel.hass = hass;
+  panel._hintsOpen = true;
+  const esc = (path) => heard.keydown.forEach((fn) => fn({ key: "Escape", composedPath: () => path, preventDefault() {}, stopImmediatePropagation() {} }));
+  esc([{ localName: "ha-more-info-dialog" }]);
+  assert.equal(panel._hintsOpen, true);
+  esc([{ localName: "body" }]);
+  assert.equal(panel._hintsOpen, false);
+  panel.disconnectedCallback();
+});
+
 test("a system error counts at the bell and cannot be dismissed", async () => {
   const panel = new X.ProxonFwtPanel();
   panel.hass = { ...hass, states: { ...states, "binary_sensor.error_system": { state: "on", attributes: {} } } };

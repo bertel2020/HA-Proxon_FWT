@@ -351,7 +351,7 @@ button:focus-visible, [role="button"]:focus-visible, .hot:focus-visible { outlin
 @media (max-width: 640px) {
   .panel { padding: 12px 12px 84px; }
   .panel .bar-top { gap: 6px; margin: -12px -12px 12px; padding: 0 4px 0 8px; }
-  .panel .brand { gap: 8px; margin-right: auto; }
+  .panel .brand { flex: 1 1 0; gap: 8px; } .panel .brand h1 { overflow: hidden; text-overflow: ellipsis; } /* the name gives way, the buttons stay in its row */
   .panel .hacts { gap: 0; margin-left: auto; }
   .panel .tabs, .panel .bar-top.two .tabs { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 10; width: auto; margin: 0; gap: 0; flex-wrap: nowrap; justify-content: space-around;
     background: var(--card-background-color); border-top: 1px solid var(--divider-color); padding-bottom: env(safe-area-inset-bottom, 0); }

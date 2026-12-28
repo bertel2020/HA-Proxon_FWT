@@ -127,7 +127,8 @@ export class ProxonFwtBase extends HTMLElement {
     this._ro.observe(this);
     if (typeof document !== "undefined") {
       this._esc = (ev) => {
-        const act = ev.key !== "Escape" ? null : this._hintsOpen ? "hintsclose" : this._schemaFull ? "schemaclose" : this._ropen && this._ropen.size ? "rclose" : null;
+        // a key from a dialog of Home Assistant above the panel is not meant for the panel's own dialog
+        const act = ev.key !== "Escape" || (this._onScreen && !this._onScreen(ev)) ? null : this._hintsOpen ? "hintsclose" : this._schemaFull ? "schemaclose" : this._ropen && this._ropen.size ? "rclose" : null;
         if (act) this._click({ composedPath: () => [{ dataset: { act } }] });
       };
       document.addEventListener("keydown", this._esc);
@@ -265,7 +266,15 @@ export class ProxonFwtBase extends HTMLElement {
   // and move focus into the dialog when it opens / back to the room card when it closes.
   _keepUi() {
     const root = this.shadowRoot, sheet = root.querySelector && root.querySelector(".rsheet"), a = root.activeElement;
-    return { top: sheet ? sheet.scrollTop : 0, act: a && a.dataset ? a.dataset.act : null, v: a && a.dataset ? a.dataset.v : null, room: this._isSlider(a) ? a.dataset.room : null, inDlg: !!(a && a.closest && a.closest(".rsheet")) };
+    const k = { top: sheet ? sheet.scrollTop : 0, act: a && a.dataset ? a.dataset.act : null, v: a && a.dataset ? a.dataset.v : null, room: this._isSlider(a) ? a.dataset.room : null, inDlg: !!(a && a.closest && a.closest(".rsheet")) };
+    k.nth = k.act ? this._sameAct(k, sheet).indexOf(a) : 0; // several controls can lead to the same place
+    return k;
+  }
+
+  // All controls with the action and value of the focused one, within its dialog if it is in one.
+  _sameAct(k, sheet) {
+    const sel = `[data-act="${k.act}"]${k.v != null ? `[data-v="${cssEscape(String(k.v))}"]` : ""}`;
+    return [...(k.inDlg && sheet ? sheet : this.shadowRoot).querySelectorAll(sel)];
   }
 
   _restoreUi(k) {
@@ -286,8 +295,8 @@ export class ProxonFwtBase extends HTMLElement {
       if (!el && this._isSlider(a)) a.blur(); // its room left the filter
     }
     else if (k.act && k.act !== "rclose" && k.act !== "noop") {
-      const sel = `[data-act="${k.act}"]${k.v != null ? `[data-v="${cssEscape(String(k.v))}"]` : ""}`;
-      el = (k.inDlg && sheet ? sheet : root).querySelector(sel);
+      const same = this._sameAct(k, sheet);
+      el = same[Math.max(0, Math.min(k.nth, same.length - 1))];
     }
     if (el && el.focus) el.focus({ preventScroll: true });
   }

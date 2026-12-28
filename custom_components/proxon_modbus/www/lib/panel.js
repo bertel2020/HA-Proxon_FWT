@@ -237,6 +237,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   }
 
   _showHints(open) {
+    if (open) { this._schemaFull = false; this._ropen?.clear(); } // the search can open them over another dialog, which would cover them
     this._hintsOpen = open;
     this._focusReq = open ? "open" : 'sel:[data-act="hints"]';
     this._sig = ""; this._update();
@@ -523,8 +524,8 @@ export class ProxonFwtPanel extends ProxonFwtBase {
     const tabs = ["overview", "rooms"].concat(hasTw ? ["warm"] : [], ["history", "diag"])
       .map((k) => `<button class="tabbtn ${k === tab ? "a" : ""}" role="tab" aria-selected="${k === tab}" tabindex="${k === tab || (settings && k === "overview") ? 0 : -1}" data-act="tab" data-v="${k}">${lineIcon(k)}${this._t(`tab_${k}`)}${warn(k) ? `<span class="tdot" role="img" aria-label="${this._t("hint_here")}"></span>` : ""}</button>`).join("");
     const act = (name, icon, label, title) => `<button class="hbtn${name === "settings" && settings ? " a" : ""}"${name === "settings" && settings ? ' aria-current="page"' : ""} data-act="${name}"${name === "palopen" ? ' aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"' : ""} aria-label="${label}" title="${title}">${lineIcon(icon)}</button>`;
-    // five labelled tabs need about 940 px next to the name; below that they get a row of their own
-    const two = this.clientWidth > 0 && this.clientWidth < 940;
+    // five labelled tabs need about 940 px next to the name, more with large text; below that they get a row of their own
+    const two = this.clientWidth > 0 && this.clientWidth < (this._look?.size === "large" ? 980 : 940);
     return `<header class="bar-top${two ? " two" : ""}">
       <button class="hbtn menu" data-act="menu" aria-label="Menu">${lineIcon("menu")}</button>
       <div class="brand"><span class="logo"><img src="/proxon_modbus/icon.png" alt="" width="30" height="30"></span><div class="bn"><h1>Proxon FWT</h1>${this._headState(d)}</div></div>

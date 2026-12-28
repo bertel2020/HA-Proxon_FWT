@@ -129,6 +129,16 @@ async def test_reconfigure_updates_host_and_title(hass, entry, unit, setup_integ
     assert "has an update listener" not in caplog.text
 
 
+async def test_reconfigure_with_the_same_values_still_reconnects(hass, entry, unit, setup_integration, caplog):
+    await setup_integration()
+    await reconfigure_host(hass, entry, unit, "192.0.2.99")
+    result, reloads = await reconfigure_host(hass, entry, unit, "192.0.2.99")
+    assert result["reason"] == "reconfigure_successful"
+    assert reloads == 1
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert "has an update listener" not in caplog.text
+
+
 async def test_reconfigure_reloads_an_entry_that_could_not_connect(hass, entry, unit):
     """No update listener yet: the new address must still be used at once, not at the next retry."""
     unit.fail = True

@@ -329,13 +329,13 @@ class ProxonModbusConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         # A running entry is reloaded by its update listener. One that could not connect has no listener yet
         # and is reloaded here, so the new address is used at once instead of at the next retry.
-        finish = self.async_update_and_abort if entry.update_listeners else self.async_update_reload_and_abort
-        return finish(
-            entry,
-            unique_id=unique_id,
-            data=self._data,
-            title=self._data[CONF_NAME],
-        )
+        title = self._data[CONF_NAME]
+        if not entry.update_listeners:
+            return self.async_update_reload_and_abort(entry, unique_id=unique_id, data=self._data, title=title)
+        # Without a change the listener is not called: confirming the same values still reconnects.
+        if (entry.unique_id, entry.title, dict(entry.data)) == (unique_id, title, self._data):
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_update_and_abort(entry, unique_id=unique_id, data=self._data, title=title)
 
     async def async_step_tcp(
         self, user_input: dict[str, Any] | None = None
