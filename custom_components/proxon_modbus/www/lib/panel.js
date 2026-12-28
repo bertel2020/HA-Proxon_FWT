@@ -93,7 +93,9 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   }
 
   _uiSig() {
-    return `${this._schemaFull ? "schema" : ""}|${this._hintsOpen ? "hints" : ""}|${this._pal ? `${this._pal.sel}|${this._pal.q}` : "-"}|${this._setPage || ""}`;
+    // the times of the legionella protection are attributes, they can change while its status stays
+    const legionella = ((this._d && this._d.twwp) || []).map((t) => JSON.stringify(this._state(t.ents.twwp_legionella_status)?.attributes)).join();
+    return `${legionella}|${this._schemaFull ? "schema" : ""}|${this._hintsOpen ? "hints" : ""}|${this._pal ? `${this._pal.sel}|${this._pal.q}` : "-"}|${this._setPage || ""}`;
   }
 
   // ---- search (Ctrl/Cmd+K) ----------------------------------------------
@@ -290,6 +292,11 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       out.push({ group: "pages", id: `set-${p.id}`, label: p.label, sub: this._t("settings"), keywords: words("settings", p.id === "warm" ? "tab_warm" : `set_${p.id}`), icon: "settings", act: "settings", v: p.id, searchOnly: true });
     }
 
+    const legionella = [...words("tw_l"), "Legionellen", "Legionella"];
+    if (d.twwp.some((t) => this._state(t.ents.twwp_legionella))) {
+      out.push({ group: "pages", id: "set-legionella", label: this._t("tw_l"), sub: `${this._t("settings")} › ${this._t("tab_warm")}`, keywords: legionella, icon: "settings", act: "settings", v: "warm", searchOnly: true });
+    }
+
     const action = (id, label, sub, keywords, icon, act, v) => out.push({ group: "actions", id, label, sub, keywords, icon, act, v });
     const boost = this._boostMode(c), boostWords = words("boost", "pal_boost_start");
     if (boost === "timer") {
@@ -305,6 +312,12 @@ export class ProxonFwtPanel extends ProxonFwtBase {
       if (!m.locked) for (const o of m.opts) if (o !== m.cur) action(`mode-${o}`, this._t("pal_mode", this._t(o)), "", words("mode", o), "overview", "mode", o);
     }
     if (usable(c.filter_changed)) action("filter", this._t("f_btn"), this._t("filter_device"), words("f_btn", "filter_device"), "filter", "filterchg");
+    for (const t of d.twwp) {
+      const l = this._twLeg(t), id = l && t.ents[l.run ? "twwp_legionella_cancel" : "twwp_legionella_start"];
+      if (!usable(id) || (l.dry && !l.run)) continue; // a dry run refuses the start
+      const key = l.run ? "tw_l_pal_cancel" : "tw_l_pal_start";
+      action(`legionella-${l.run ? "cancel" : "start"}-${t.id}`, this._t(key), d.twwp.length > 1 ? rawName(t.id, t.name) : this._t("tab_warm"), [...legionella, ...words(key)], "warm", "twleg", id);
+    }
     return out;
   }
 

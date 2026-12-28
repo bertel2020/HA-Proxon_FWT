@@ -9,7 +9,11 @@
   html.dark body { background:#14151d; }
 </style>
 <script>
-  // Preview helpers: ?icons loads the Material Design Icons font, ?dark switches the theme.
+  // Preview helpers: ?icons loads the Material Design Icons font, ?dark switches the theme, ?en the language.
+  // ?tab=warm or ?tab=settings opens that view (settings: its hot water page).
+  // ?legionella=<status> adds the entities of the legionella protection: off, ready, due, overdue, cancelled, unknown (never reached),
+  // too_cold, waiting (minimum pause), heating, holding, failed, ended. With it: &dry (control off), &error (a switch command failed),
+  // &refuse (every service call fails with a message).
   const q = new URLSearchParams(location.search);
   if (q.has("dark")) document.documentElement.style.cssText = "--card-background-color:#1c1d27;--secondary-background-color:#272936;--primary-text-color:#e8e9f0;--secondary-text-color:#a0a3b8;--primary-color:#5aa0ec;--divider-color:#34364a;color-scheme:dark";
   if (q.has("dark")) document.documentElement.classList.add("dark"); // the body does not exist yet here
@@ -89,7 +93,7 @@ const twHistory = (ids) => {
   const rows = (pts) => pts.map(([h, v]) => ({ lu: t(h), s: String(v) }));
   const all = {
     "sensor.tw_water": rows([[24, 44], [20, 41], [16, 45], [12, 52], [10, 50], [8, 47], [7, 52], [5, 58], [4, 60], [3, 58], [1, 55], [0, 54.2]]),
-    "sensor.tw_program": rows([[24, "off"], [18, "minimum"], [14, "normal"], [9, "off"], [7, "pv"], [2, "off"]]),
+    "sensor.tw_program": rows([[24, "off"], [18, "minimum"], [14, "normal"], [9, "off"], [7, "pv"], [2, leg ? "legionella" : "off"], ...(leg && states["sensor.tw_program"].state !== "legionella" ? [[1, "off"]] : [])]),
     "sensor.tw_power": rows([[24, 0], [18, 410], [16, 0], [14, 395], [11, 0], [7, 389], [3, 0]]),
     "sensor.tw_pv": rows([[24, 0], [9, 1.2], [7, 2.8], [5, 2.5], [3, 0.4], [2, 0]]),
     "sensor.tw_outer": rows([[24, 2], [12, 4], [8, 6], [0, 5.2]]),
@@ -97,14 +101,50 @@ const twHistory = (ids) => {
   return Object.fromEntries(ids.filter((i) => all[i]).map((i) => [i, all[i]]));
 };
 
+// ---- legionella protection, one status per address (?legionella=...) ----------
+const leg = q.get("legionella");
+if (leg) {
+  const HOUR = 36e5, DAY = 24 * HOUR, iso = (ms) => new Date(Date.now() + ms).toISOString();
+  const now = new Date(), tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString();
+  const late = { next_due: iso(-DAY), latest_start: iso(2 * DAY) }, over = { next_due: iso(-5 * DAY), latest_start: iso(-2 * DAY) };
+  // [status, attributes, last reached, reason of the last decision, program, water]
+  const [status, attrs, last, reason, program, water] = {
+    off: ["off", {}, iso(-16 * DAY), "pv", "pv"],
+    ready: ["ready", { next_due: iso(14 * DAY) }, iso(-16 * DAY), "pv", "pv"],
+    due: ["due", late, iso(-31 * DAY), "none", "off"],
+    overdue: ["due", over, iso(-35 * DAY), "none", "off"],
+    cancelled: ["due", { ...late, retry_at: tomorrow, peak: 51 }, iso(-31 * DAY), "none", "off"],
+    unknown: ["due", { latest_start: iso(3 * DAY) }, "unknown", "none", "off"],
+    too_cold: ["too_cold", late, iso(-31 * DAY), "none", "off"],
+    waiting: ["heating", { ...over, run_since: iso(-6e4), peak: 54.2 }, iso(-35 * DAY), "locked", "off"],
+    heating: ["heating", { ...over, run_since: iso(-80 * 6e4), peak: 54.2 }, iso(-35 * DAY), "legionella", "legionella"],
+    holding: ["holding", { ...over, run_since: iso(-3 * HOUR), hold_since: iso(-25 * 6e4 - 5e3), peak: 60.4 }, iso(-35 * DAY), "legionella", "legionella", "60.4"],
+    failed: ["failed", { ...over, retry_at: tomorrow, peak: 56.8 }, iso(-35 * DAY), "none", "off"],
+    ended: ["ready", { next_due: iso(30 * DAY) }, iso(0), "legionella_end", "off", "60.4"],
+  }[leg];
+  ent("switch.tw_leg", "tw1", { translation_key: "twwp_legionella" }, leg === "off" ? "off" : "on");
+  for (const [k, v, min, max, step] of [["days", 30, 7, 90, 1], ["temp", 60, 55, 65, 1], ["hold", 60, 10, 180, 10]]) ent(`number.tw_leg_${k}`, "tw1", { translation_key: `twwp_legionella_${k}` }, String(v), { min, max, step });
+  ent("sensor.tw_leg_status", "tw1", { translation_key: "twwp_legionella_status" }, status, { next_due: null, latest_start: null, run_since: null, hold_since: null, retry_at: null, peak: null, ...attrs });
+  ent("sensor.tw_leg_last", "tw1", { translation_key: "twwp_legionella_last" }, last);
+  for (const k of ["start", "cancel"]) ent(`button.tw_leg_${k}`, "tw1", { translation_key: `twwp_legionella_${k}` }, "unknown");
+  states["switch.tw_control"].state = q.has("dry") ? "off" : "on";
+  states["sensor.tw_reason"].state = reason;
+  Object.assign(states["sensor.tw_reason"].attributes, { control: !q.has("dry"), last_error: q.has("error") ? "switch.freigabe_pv: Gerät nicht erreichbar" : null });
+  states["sensor.tw_program"].state = program;
+  if (water) states["sensor.tw_water"].state = water;
+  if (status === "too_cold") { states["sensor.tw_pv_status"].state = "too_cold"; states["sensor.tw_outer"].state = "-8.4"; }
+  if (program === "off") { states["sensor.tw_power"].state = "0"; states["switch.freigabe"].state = states["switch.freigabe_pv"].state = "off"; }
+}
+
 const hass = {
-  language: "de", entities, states, devices,
+  language: q.has("en") ? "en" : "de", entities, states, devices, themes: { darkMode: q.has("dark") },
   callWS: async (m) => (m.type === "proxon_modbus/settings" ? twSettings : m.type === "history/history_during_period" && m.entity_ids.some((i) => i.startsWith("sensor.tw_")) ? twHistory(m.entity_ids) : m.type === "frontend/get_user_data" ? { value: null } : {}),
-  callService: async (d, s, x) => { calls.push([d, s, x]); },
+  callService: async (d, s, x) => { calls.push([d, s, x]); if (q.has("refuse")) throw new Error("Draußen ist es zu kalt für einen Lauf des Legionellenschutzes"); },
 };
 
 
 
 window.__hass = hass;
+if (q.has("tab")) { el._tab = q.get("tab"); if (el._tab === "settings") el._setPage = "warm"; }
 el.hass = hass;
 </script>
