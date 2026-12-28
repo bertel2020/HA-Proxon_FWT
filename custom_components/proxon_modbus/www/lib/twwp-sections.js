@@ -289,12 +289,14 @@ export class TwwpSectionsMethods {
     const f = (v) => (v === null ? "–" : this._fmt(v, v % 1 ? 1 : 0));
     const d = (a, b, sign) => (a === null || b === null ? null : a + sign * b);
     const args = [f(tm), f(tn), f(tp), f(d(tn, lo, -1)), f(d(tn, hi, 1)), f(d(tp, lo, -1)), f(d(tp, hi, 1))];
+    // a lock during a run that has begun does not change what the run does
+    const leg = this._twLeg(t), state = rs.state === "locked" && leg?.run && !leg.waits ? "legionella" : rs.state;
     let look = { pv: [GREEN, "mdi:white-balance-sunny"], normal: [AMBER, "mdi:fire"], pv_end: [AMBER, "mdi:fire"], minimum: [AMBER, "mdi:snowflake-alert"],
       night: ["#7F77DD", "mdi:weather-night"], target_reached: [GREEN, "mdi:check-circle-outline"], pv_target_reached: [GREEN, "mdi:check-circle-outline"],
       legionella: [LEGIONELLA, "mdi:shield-check-outline"], legionella_end: [LEGIONELLA, "mdi:shield-check-outline"],
-      locked: [AMBER, "mdi:timer-sand"], sensor_unavailable: ["#db4437", "mdi:alert-circle-outline"] }[rs.state] || ["#8a8f98", "mdi:pause-circle-outline"];
+      locked: [AMBER, "mdi:timer-sand"], sensor_unavailable: ["#db4437", "mdi:alert-circle-outline"] }[state] || ["#8a8f98", "mdi:pause-circle-outline"];
     // "None" only means that no rule fires inside the hysteresis band: say whether the heat pump is running through it.
-    let key = rs.state, detail = args;
+    let key = state, detail = args;
     if (key === "none") {
       const c = this._twCfg(t), pw = c.power_entity ? this._twPowerW(c.power_entity) : null;
       const on = pw !== null ? pw > 100 : c.enable_switch && this._state(c.enable_switch) ? this._on(c.enable_switch) : null;
@@ -305,7 +307,6 @@ export class TwwpSectionsMethods {
         if (on) look = [AMBER, "mdi:fire"];
       }
     }
-    const leg = this._twLeg(t);
     if (key === "legionella") return [...this._twLegHead(t, leg), ...look, key];
     if (key === "locked" && leg?.waits) {
       [key, look] = ["legionella_wait", [LEGIONELLA, "mdi:timer-sand"]];
@@ -377,13 +378,18 @@ export class TwwpSectionsMethods {
     const e = t.ents, s = this._state(e.twwp_legionella_status);
     if (!this._on(e.twwp_legionella) || !this._ok(e.twwp_legionella_status) || s.state === "off") return null;
     const at = (name) => { const ms = Date.parse(s.attributes[name]); return isNaN(ms) ? null : ms; }; // ms, null when unknown
-    const status = s.state, run = status === "heating" || status === "holding", since = at("hold_since");
+    const status = s.state, run = status === "heating" || status === "holding", since = at("hold_since"), hold = this._num(e.twwp_legionella_hold);
+    const locked = run && this._state(e.twwp_reason)?.state === "locked" && !this._on(this._twCfg(t).enable_switch);
     return {
       status, run, at, dry: !this._on(e.twwp_control),
-      // held back by the minimum pause: nothing heats yet, and run_since still moves along
-      waits: status === "heating" && this._state(e.twwp_reason)?.state === "locked",
-      temp: this._num(e.twwp_legionella_temp), hold: this._num(e.twwp_legionella_hold),
-      held: status === "holding" && since !== null ? Math.max(0, Math.floor((Date.now() - since) / 6e4)) : null,
+      // Held back by the minimum pause: nothing heats, and until the run has begun run_since moves along.
+      // Water that is hot already counts as held meanwhile; once the program is active, that is an ordinary run.
+      waits: locked && (status === "heating" || this._state(e.twwp_program)?.state !== "legionella"),
+      cold: status === "too_cold" || this._state(e.twwp_pv_status)?.state === "too_cold",
+      temp: this._num(e.twwp_legionella_temp), hold,
+      // The last minute is never shown: only the integration knows that the hold is complete. It drops the time after a gap
+      // in the readings, and the clock of the browser may be ahead.
+      held: status === "holding" && since !== null ? Math.max(0, Math.min((hold ?? Infinity) - 1, Math.floor((Date.now() - since) / 6e4))) : null,
       peak: typeof s.attributes.peak === "number" ? s.attributes.peak : null,
     };
   }
@@ -398,10 +404,23 @@ export class TwwpSectionsMethods {
       left === null ? this._t("tw_x_legionella", temp, hold) : this._t(left === 1 ? "tw_x_legionella_hold_1" : "tw_x_legionella_hold", String(left))];
   }
 
+  // The time zone of Home Assistant, in which the integration counts its days; without a usable one that of the browser.
+  _twZone() {
+    const timeZone = this._hass.config?.time_zone || undefined;
+    try { new Intl.DateTimeFormat("en", { timeZone }); return timeZone; } catch (e) { return undefined; }
+  }
+
+  // Whether a moment lies on the calendar day after today.
+  _twIsTomorrow(ms) {
+    const day = new Intl.DateTimeFormat("en", { timeZone: this._twZone(), year: "numeric", month: "numeric", day: "numeric" });
+    const number = (x) => { const p = Object.fromEntries(day.formatToParts(x).map((i) => [i.type, Number(i.value)])); return Date.UTC(p.year, p.month - 1, p.day) / 864e5; };
+    return number(ms) - number(Date.now()) === 1;
+  }
+
   // A day in the language of the user; the month as a word where the order of day and month is ambiguous.
   _twDate(ms, year = true) {
     const lang = this._hass.language || "en";
-    return new Date(ms).toLocaleDateString(lang, { day: "2-digit", month: lang.startsWith("de") ? "2-digit" : "short", ...(year ? { year: "numeric" } : {}) });
+    return new Date(ms).toLocaleDateString(lang, { timeZone: this._twZone(), day: "2-digit", month: lang.startsWith("de") ? "2-digit" : "short", ...(year ? { year: "numeric" } : {}) });
   }
 
   // When the next run can start by itself, in words. A retry time counts only while it lies ahead.
@@ -410,9 +429,8 @@ export class TwwpSectionsMethods {
     const now = Date.now(), due = l.at("next_due"), latest = l.at("latest_start");
     const again = l.status === "ready" || !(l.at("retry_at") > now) ? null : l.at("retry_at");
     if (due !== null && due > Math.max(now, again ?? 0)) return this._t("tw_l_from", this._twDate(due));
-    const soon = new Date(now);
-    soon.setDate(soon.getDate() + 1);
-    const day = again === null ? "" : new Date(again).toDateString() === soon.toDateString() ? this._t("tw_l_tomorrow") : this._twDate(again);
+    if (l.cold && l.status !== "ready") return this._t("tw_l_cold");
+    const day = again === null ? "" : this._twIsTomorrow(again) ? this._t("tw_l_tomorrow") : this._twDate(again);
     if (latest !== null && latest > Math.max(now, again ?? 0)) {
       const until = this._twDate(latest, false);
       return day ? this._t("tw_l_pv_from", day, until) : this._t("tw_l_pv", until);
@@ -440,7 +458,7 @@ export class TwwpSectionsMethods {
       const progress = holds ? (l.held !== null && l.hold ? l.held / l.hold : null) : w !== null && l.temp !== null && !l.waits ? (w - S_LO) / (l.temp - S_LO) : null;
       const tank = row("tw_tank", holds ? (w === null ? "–" : `${this._fmt(w)} °C`) : this._t("tw_l_of", w === null ? "–" : this._fmt(w), temp));
       chip = l.dry ? ["w", "tw_dry"] : l.waits ? ["w", "tw_c_wait"] : ["a", "tw_l_c_run"];
-      rows = holds ? (l.held === null ? "" : row("tw_l_held", this._t("tw_l_held_of", String(Math.min(l.held, l.hold ?? l.held)), this._fmt(l.hold, 0)))) + tank
+      rows = holds ? (l.held === null ? "" : row("tw_l_held", this._t("tw_l_held_of", String(l.held), this._fmt(l.hold, 0)))) + tank + (l.waits ? row("tw_l_start", this._t("tw_l_pause")) : "")
         : tank + (l.waits ? row("tw_l_start", this._t("tw_l_pause")) : since === null ? "" : row(l.dry ? "tw_l_sim" : "tw_l_since", this._twFmtDur(Math.max(0, Date.now() - since) / 1000)));
       if (progress !== null) {
         const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
@@ -451,7 +469,7 @@ export class TwwpSectionsMethods {
       if (error) notes += note(`${this._t("tw_err")}: ${esc(error)}`, red);
     } else {
       const last = this._ok(t.ents.twwp_legionella_last) ? Date.parse(this._state(t.ents.twwp_legionella_last).state) : NaN, failed = l.status === "failed";
-      chip = { ready: ["g", "tw_l_c_ready"], failed: ["r", "tw_l_c_failed"], too_cold: ["w", "tw_c_wait"] }[l.status] || ["w", "tw_l_c_due"];
+      chip = { ready: ["g", "tw_l_c_ready"], failed: ["r", "tw_l_c_failed"], too_cold: ["w", "tw_c_wait"] }[l.status === "due" && l.cold ? "too_cold" : l.status] || ["w", "tw_l_c_due"];
       rows = row("tw_l_last", isNaN(last) ? this._t("tw_l_unknown") : this._twDate(last)) + row(failed ? "tw_l_retry" : "tw_l_next", this._twLegNext(l));
       if (failed) notes += note(this._twLegWhy(l), red);
     }

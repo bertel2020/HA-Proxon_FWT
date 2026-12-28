@@ -67,6 +67,8 @@ export class ProxonFwtBase extends HTMLElement {
     this.shadowRoot.addEventListener("input", (ev) => { if (this._isSlider(ev.target)) this._slideInput(ev.target); });
     this.shadowRoot.addEventListener("change", (ev) => { if (this._isSlider(ev.target)) this._slideChange(ev.target); });
     this.shadowRoot.addEventListener("keydown", (ev) => {
+      // a held Enter clicks again and again: it must not cancel the legionella run it has started
+      if (ev.key === "Enter" && ev.repeat && ev.target?.closest?.('[data-act="twleg"]')) { ev.preventDefault(); return; }
       const sheet = ev.key === "Tab" && this.shadowRoot.querySelector(".rsheet");
       if (sheet) { // an open dialog keeps the focus inside: Tab from the last control goes to the first, Shift+Tab the other way
         const items = [...sheet.querySelectorAll('button, [role="button"], input, select, textarea, ha-switch, [tabindex]:not([tabindex="-1"])')].filter((e) => !e.disabled && !e.hasAttribute("disabled"));
@@ -267,6 +269,7 @@ export class ProxonFwtBase extends HTMLElement {
   _keepUi() {
     const root = this.shadowRoot, sheet = root.querySelector && root.querySelector(".rsheet"), a = root.activeElement;
     const k = { top: sheet ? sheet.scrollTop : 0, act: a && a.dataset ? a.dataset.act : null, v: a && a.dataset ? a.dataset.v : null, room: this._isSlider(a) ? a.dataset.room : null, inDlg: !!(a && a.closest && a.closest(".rsheet")) };
+    if (k.act === "twleg") k.v = null; // Start becomes Cancel: the focus stays on the button of the same card
     k.nth = k.act ? this._sameAct(k, sheet).indexOf(a) : 0; // several controls can lead to the same place
     return k;
   }

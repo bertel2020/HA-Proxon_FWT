@@ -13,7 +13,7 @@
   // ?tab=warm or ?tab=settings opens that view (settings: its hot water page).
   // ?legionella=<status> adds the entities of the legionella protection: off, ready, due, overdue, cancelled, unknown (never reached),
   // too_cold, waiting (minimum pause), heating, holding, failed, ended. With it: &dry (control off), &error (a switch command failed),
-  // &refuse (every service call fails with a message).
+  // &refuse (every service call fails with a message), &live (start and cancel change the status, after 300 ms like a real call).
   const q = new URLSearchParams(location.search);
   if (q.has("dark")) document.documentElement.style.cssText = "--card-background-color:#1c1d27;--secondary-background-color:#272936;--primary-text-color:#e8e9f0;--secondary-text-color:#a0a3b8;--primary-color:#5aa0ec;--divider-color:#34364a;color-scheme:dark";
   if (q.has("dark")) document.documentElement.classList.add("dark"); // the body does not exist yet here
@@ -136,10 +136,18 @@ if (leg) {
   if (program === "off") { states["sensor.tw_power"].state = "0"; states["switch.freigabe"].state = states["switch.freigabe_pv"].state = "off"; }
 }
 
+const pressLeg = async (id) => {
+  await new Promise((r) => setTimeout(r, 300));
+  const start = id.endsWith("_start"), set = (e, state, attrs = {}) => { states[e] = { ...states[e], state, attributes: { ...states[e].attributes, ...attrs } }; };
+  set("sensor.tw_leg_status", start ? "heating" : "ready", { run_since: start ? new Date().toISOString() : null });
+  set("sensor.tw_reason", start ? "legionella" : "legionella_end");
+  set("sensor.tw_program", start ? "legionella" : "off");
+  el.hass = { ...hass };
+};
 const hass = {
   language: q.has("en") ? "en" : "de", entities, states, devices, themes: { darkMode: q.has("dark") },
   callWS: async (m) => (m.type === "proxon_modbus/settings" ? twSettings : m.type === "history/history_during_period" && m.entity_ids.some((i) => i.startsWith("sensor.tw_")) ? twHistory(m.entity_ids) : m.type === "frontend/get_user_data" ? { value: null } : {}),
-  callService: async (d, s, x) => { calls.push([d, s, x]); if (q.has("refuse")) throw new Error("Draußen ist es zu kalt für einen Lauf des Legionellenschutzes"); },
+  callService: async (d, s, x) => { calls.push([d, s, x]); if (q.has("refuse")) throw new Error("Draußen ist es zu kalt für einen Lauf des Legionellenschutzes"); if (q.has("live") && d === "button") await pressLeg(x.entity_id); },
 };
 
 
