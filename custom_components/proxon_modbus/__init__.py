@@ -10,15 +10,16 @@ from homeassistant.components import panel_custom, websocket_api
 from homeassistant.components.frontend import add_extra_js_url, async_remove_panel
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.modbus import async_get_unit
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, CONF_NAME, Platform
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, CONF_NAME, EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_platform, entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration, async_get_loaded_integration
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BOOST_MINUTES,
@@ -327,9 +328,16 @@ async def _async_setup_twwp(
             read_state,
             call_switch,
             Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.twwp_{subentry.subentry_id}"),
+            to_local=lambda ts: dt_util.as_local(dt_util.utc_from_timestamp(ts)),
         )
         await controller.async_load()
         coordinator.twwp_controllers[subentry.subentry_id] = controller
+        _follow_legionella_failure(hass, entry, subentry, controller)
+
+        async def _save(_event: Event, controller=controller) -> None:
+            await controller.async_save_now()  # the progress of a hold time is not written every minute
+
+        entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _save))
 
         async def _run(_now, controller=controller) -> None:
             await controller.async_run()
@@ -340,6 +348,58 @@ async def _async_setup_twwp(
         entry.async_create_background_task(
             hass, controller.async_run(), f"{DOMAIN}_twwp_first_run"
         )
+
+
+def _legionella_issue_id(entry: ProxonConfigEntry, subentry_id: str) -> str:
+    return f"legionella_failed_{entry.entry_id}_{subentry_id}"
+
+
+def _follow_legionella_failure(
+    hass: HomeAssistant, entry: ProxonConfigEntry, subentry: ConfigSubentry, controller: TwwpController
+) -> None:
+    """Keep the repair issue about a failed legionella run in step with the controller, until the entry is unloaded."""
+    issue_id = _legionella_issue_id(entry, subentry.subentry_id)
+    shown: dict[str, str] | None = None  # placeholders of the issue while there is one
+
+    @callback
+    def update() -> None:
+        nonlocal shown
+        legionella = controller.state.legionella
+        if not legionella.failed:
+            if shown is not None:
+                shown = None
+                ir.async_delete_issue(hass, DOMAIN, issue_id)
+            return
+        placeholders = {"name": subentry.title}
+        if legionella.run_since is not None:
+            if shown is not None:
+                return  # a retry is running: the issue goes on describing the run that failed
+        elif legionella.peak is not None:
+            placeholders["peak"] = f"{legionella.peak:.1f}"
+        if placeholders == shown:
+            return
+        shown = placeholders
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="legionella_failed" if "peak" in placeholders else "legionella_failed_no_peak",
+            translation_placeholders=placeholders,
+        )
+
+    if not controller.state.legionella.failed:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)  # left over from before a restart
+    update()
+    remove_listener = controller.add_listener(update)
+
+    @callback
+    def stop() -> None:
+        remove_listener()
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    entry.async_on_unload(stop)
 
 
 def _remove_stale_entities(hass: HomeAssistant, entry: ProxonConfigEntry) -> None:
@@ -417,6 +477,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ProxonConfigEntry) -> N
     """Delete the persisted statistics and boost state and the repair issues of a removed entry."""
     for key in ISSUE_KEYS:
         ir.async_delete_issue(hass, DOMAIN, f"{key}_{entry.entry_id}")
+    for subentry_id in entry.subentries:
+        ir.async_delete_issue(hass, DOMAIN, _legionella_issue_id(entry, subentry_id))
     suffixes = ["stats", "boost", "areas"] + [
         f"twwp_{subentry_id}" for subentry_id in entry.subentries
     ]
@@ -433,6 +495,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ProxonConfigEntry) -> b
     coordinator = getattr(entry, "runtime_data", None)
     if coordinator is not None:
         await coordinator.async_save_stats()
+        for controller in coordinator.twwp_controllers.values():
+            await controller.async_save_now()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     # The side panel stays registered across reloads (options changes); it goes away in async_remove_entry.
     return unloaded

@@ -1,4 +1,4 @@
-"""Buttons of the Proxon FWT."""
+"""Buttons of the Proxon FWT and of the hot water heat pump (TWWP)."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
@@ -8,6 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ProxonConfigEntry
 from .entity import ProxonCentralEntity
+from .twwp_entity import twwp_buttons
 
 
 async def async_setup_entry(
@@ -19,6 +20,8 @@ async def async_setup_entry(
     async_add_entities(
         [ProxonFilterChangedButton(entry.runtime_data, entry.entry_id, entry.data[CONF_NAME])]
     )
+    for subentry_id, twwp_entities in twwp_buttons(entry):
+        async_add_entities(twwp_entities, config_subentry_id=subentry_id)
 
 
 class ProxonFilterChangedButton(ProxonCentralEntity, ButtonEntity):

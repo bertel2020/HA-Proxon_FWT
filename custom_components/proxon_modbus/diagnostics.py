@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from . import ProxonConfigEntry
 from .const import CONF_SERIAL_PORT
+from .twwp_legionella import dump
 
 TO_REDACT = {CONF_HOST, CONF_SERIAL_PORT}
 
@@ -51,6 +52,7 @@ async def async_get_config_entry_diagnostics(
                 "planned": controller.state.planned,
                 "last_error": controller.state.last_error,
                 "last_run": controller.state.last_run,
+                "legionella": dump(controller.state.legionella),
             }
             for subentry_id, controller in coordinator.twwp_controllers.items()
         },

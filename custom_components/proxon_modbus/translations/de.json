@@ -355,6 +355,21 @@
     },
     "twwp_planned": {
       "name": "Geplante Schaltungen"
+    },
+    "twwp_legionella_status": {
+      "name": "Legionellenschutz Status",
+      "state": {
+        "off": "Aus",
+        "ready": "Bereit",
+        "due": "Fällig",
+        "too_cold": "Zu kalt",
+        "heating": "Heizt auf",
+        "holding": "Hält die Temperatur",
+        "failed": "Nicht erreicht"
+      }
+    },
+    "twwp_legionella_last": {
+      "name": "Legionellenschutz zuletzt erreicht"
     }
     },
     "binary_sensor": {
@@ -392,10 +407,13 @@
       "fan_auto": { "name": "Lüfter-Automatik" },
       "fan_intensive": { "name": "Intensivlüftung" },
       "ptc_enable": { "name": "PTC-Element freigegeben" },
-      "twwp_control": {"name": "Regelung aktiv"}
+      "twwp_control": {"name": "Regelung aktiv"},
+      "twwp_legionella": {"name": "Legionellenschutz"}
     },
     "button": {
-      "filter_changed": { "name": "Filter getauscht" }
+      "filter_changed": { "name": "Filter getauscht" },
+      "twwp_legionella_start": {"name": "Legionellenschutz starten"},
+      "twwp_legionella_cancel": {"name": "Legionellenschutz abbrechen"}
     },
     "select": {
       "fan_stage": {
@@ -452,7 +470,10 @@
         "name": "Mindesttemperatur"
       },
       "twwp_hyst_low": {"name": "Hysterese Einschalten (unter Soll)"},
-      "twwp_hyst_high": {"name": "Hysterese Ausschalten (über Soll)"}
+      "twwp_hyst_high": {"name": "Hysterese Ausschalten (über Soll)"},
+      "twwp_legionella_days": {"name": "Legionellenschutz Abstand"},
+      "twwp_legionella_temp": {"name": "Legionellenschutz Temperatur"},
+      "twwp_legionella_hold": {"name": "Legionellenschutz Haltezeit"}
     }
   },
   "services": {
@@ -480,6 +501,14 @@
     "boost_end_failed": {
       "title": "Stoßlüften konnte nicht beendet werden",
       "description": "Die Anlage „{name}“ hat die Befehle zum Beenden des Stoßlüftens auch nach mehreren Versuchen nicht angenommen. Der Lüfter läuft eventuell noch auf erhöhter Stufe oder in der Intensivlüftung. Bitte Lüfterstufe oder Intensivlüftung von Hand zurücksetzen. Die Meldung verschwindet, sobald ein Stoßlüften wieder normal endet."
+    },
+    "legionella_failed": {
+      "title": "Legionellenschutz nicht abgeschlossen",
+      "description": "Die Trinkwasser-Wärmepumpe „{name}“ hat das Wasser innerhalb von 12 Stunden nicht lange genug heiß gehalten. Höchste Temperatur des letzten Laufs: {peak} °C. Prüfe, ob die Wärmepumpe die für den Legionellenschutz eingestellte Temperatur erreichen kann und ob der Wassersensor funktioniert. Der nächste Versuch startet von selbst, frühestens am nächsten Tag. Die Meldung verschwindet, sobald ein Lauf gelingt, du selbst einen startest oder die Funktion ausschaltest."
+    },
+    "legionella_failed_no_peak": {
+      "title": "Legionellenschutz nicht abgeschlossen",
+      "description": "Die Trinkwasser-Wärmepumpe „{name}“ hat das Wasser innerhalb von 12 Stunden nicht lange genug heiß gehalten. Die erreichte Temperatur ist nicht bekannt. Prüfe, ob die Wärmepumpe die für den Legionellenschutz eingestellte Temperatur erreichen kann und ob der Wassersensor funktioniert. Der nächste Versuch startet von selbst, frühestens am nächsten Tag. Die Meldung verschwindet, sobald ein Lauf gelingt, du selbst einen startest oder die Funktion ausschaltest."
     }
   },
   "exceptions": {
@@ -487,7 +516,11 @@
     "change_not_allowed": {"message": "Die Anlage erlaubt diese Änderung derzeit nicht ({flag})"},
     "ptc_unknown": {"message": "Der PTC-Freigabestatus konnte nicht gelesen werden; bitte gleich noch einmal versuchen"},
     "boost_wrong_switch": {"message": "start_boost funktioniert nur am Schalter für das Stoßlüften"},
-    "twwp_parallel_automation": {"message": "Diese aktiven Automationen verwenden ebenfalls die Freigabe-Schalter: {automations}. Schalte sie zuerst ab."}
+    "twwp_parallel_automation": {"message": "Diese aktiven Automationen verwenden ebenfalls die Freigabe-Schalter: {automations}. Schalte sie zuerst ab."},
+    "twwp_legionella_off": {"message": "Der Legionellenschutz ist ausgeschaltet. Schalte ihn zuerst ein."},
+    "twwp_legionella_dry_run": {"message": "Die Regelung ist nicht aktiv, es würde nichts geschaltet. Schalte zuerst „Regelung aktiv“ ein."},
+    "twwp_legionella_too_cold": {"message": "Draußen ist es zu kalt für einen Lauf des Legionellenschutzes"},
+    "twwp_legionella_running": {"message": "Der Legionellenschutz läuft bereits"}
   },
   "config_subentries": {
     "twwp": {

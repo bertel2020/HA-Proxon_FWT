@@ -355,6 +355,21 @@
     },
     "twwp_planned": {
       "name": "Planned switching"
+    },
+    "twwp_legionella_status": {
+      "name": "Legionella protection status",
+      "state": {
+        "off": "Off",
+        "ready": "Ready",
+        "due": "Due",
+        "too_cold": "Too cold",
+        "heating": "Heating up",
+        "holding": "Holding the temperature",
+        "failed": "Not reached"
+      }
+    },
+    "twwp_legionella_last": {
+      "name": "Legionella protection last reached"
     }
     },
     "binary_sensor": {
@@ -392,10 +407,13 @@
       "fan_auto": { "name": "Fan auto mode" },
       "fan_intensive": { "name": "Intensive ventilation" },
       "ptc_enable": { "name": "PTC element enabled" },
-      "twwp_control": {"name": "Control active"}
+      "twwp_control": {"name": "Control active"},
+      "twwp_legionella": {"name": "Legionella protection"}
     },
     "button": {
-      "filter_changed": { "name": "Filter changed" }
+      "filter_changed": { "name": "Filter changed" },
+      "twwp_legionella_start": {"name": "Start legionella protection"},
+      "twwp_legionella_cancel": {"name": "Cancel legionella protection"}
     },
     "select": {
       "fan_stage": {
@@ -452,7 +470,10 @@
         "name": "Minimum temperature"
       },
       "twwp_hyst_low": {"name": "Hysteresis start (below target)"},
-      "twwp_hyst_high": {"name": "Hysteresis stop (above target)"}
+      "twwp_hyst_high": {"name": "Hysteresis stop (above target)"},
+      "twwp_legionella_days": {"name": "Legionella protection interval"},
+      "twwp_legionella_temp": {"name": "Legionella protection temperature"},
+      "twwp_legionella_hold": {"name": "Legionella protection hold time"}
     }
   },
   "services": {
@@ -480,6 +501,14 @@
     "boost_end_failed": {
       "title": "Boost ventilation could not be ended",
       "description": "The unit \"{name}\" did not accept the commands that end the boost ventilation, even after several attempts. The fan may still be on a raised stage or in intensive ventilation. Please set the fan stage or the intensive ventilation by hand. This notice disappears when the next boost ends normally."
+    },
+    "legionella_failed": {
+      "title": "Legionella protection not completed",
+      "description": "The hot water heat pump \"{name}\" did not keep the water hot enough for long enough within 12 hours. The highest temperature of the last run was {peak} °C. Check whether the heat pump can reach the temperature set for the legionella protection and whether the water temperature sensor works. The next attempt starts by itself, on the next day at the earliest. This notice disappears as soon as a run succeeds, you start one yourself or you switch the function off."
+    },
+    "legionella_failed_no_peak": {
+      "title": "Legionella protection not completed",
+      "description": "The hot water heat pump \"{name}\" did not keep the water hot enough for long enough within 12 hours. The temperature it reached is not known. Check whether the heat pump can reach the temperature set for the legionella protection and whether the water temperature sensor works. The next attempt starts by itself, on the next day at the earliest. This notice disappears as soon as a run succeeds, you start one yourself or you switch the function off."
     }
   },
   "exceptions": {
@@ -487,7 +516,11 @@
     "change_not_allowed": {"message": "The unit currently does not allow this change ({flag})"},
     "ptc_unknown": {"message": "PTC enable state could not be read; try again shortly"},
     "boost_wrong_switch": {"message": "start_boost only works on the boost ventilation switch"},
-    "twwp_parallel_automation": {"message": "These active automations also use the enable switches: {automations}. Turn them off first."}
+    "twwp_parallel_automation": {"message": "These active automations also use the enable switches: {automations}. Turn them off first."},
+    "twwp_legionella_off": {"message": "The legionella protection is switched off. Switch it on first."},
+    "twwp_legionella_dry_run": {"message": "The control is not active, so nothing would be switched. Turn on \"Control active\" first."},
+    "twwp_legionella_too_cold": {"message": "It is too cold outside for a legionella protection run"},
+    "twwp_legionella_running": {"message": "A legionella protection run is already in progress"}
   },
   "config_subentries": {
     "twwp": {
