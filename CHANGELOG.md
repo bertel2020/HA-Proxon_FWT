@@ -2,7 +2,7 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
-## Unveröffentlicht
+## 2.8.0 – 2026-12-28
 
 **Geändert**
 - **Vorbereitung auf Home Assistant 2027.8:** Geräte entfallener Räume werden über den neuen Weg der Geräteverwaltung entfernt; der bisherige entfällt mit 2027.8. Am Verhalten ändert sich nichts.

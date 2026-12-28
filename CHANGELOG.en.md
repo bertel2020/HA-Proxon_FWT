@@ -2,7 +2,7 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
-## Unreleased
+## 2.8.0 – 2026-12-28
 
 **Changed**
 - **Ready for Home Assistant 2027.8:** devices of rooms that are no longer configured are removed through the new device registry call; the previous one goes away with 2027.8. The behaviour stays the same.

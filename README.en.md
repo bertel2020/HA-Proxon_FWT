@@ -77,6 +77,7 @@ Settings → Devices & Services → Add Integration → **Proxon FWT (Modbus)**.
 - **[Dashboard card](docs/en/card.md)** `custom:proxon-fwt-card`, configurable in the editor
 - **[Entities](docs/en/entities.md)** for the unit and per room (`climate`, `sensor`, `binary_sensor`, `switch`, `select`, `button`)
 - **[Filter, boost ventilation and blueprints](docs/en/operation.md):** time left before the forced shutdown, boost with a timer, four automation blueprints
+- **[Legionella protection](docs/en/operation.md#legionella-protection-hot-water-heat-pump)** for a hot water heat pump set up in the integration (off by default)
 
 ## Side panel
 

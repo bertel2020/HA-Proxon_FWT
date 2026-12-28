@@ -81,6 +81,7 @@ Einstellungen → Geräte & Dienste → Integration hinzufügen → **Proxon FWT
 - **[Dashboard-Karte](docs/de/karte.md)** `custom:proxon-fwt-card`, im Editor einstellbar
 - **[Entities](docs/de/entities.md)** für die Anlage und je Raum (`climate`, `sensor`, `binary_sensor`, `switch`, `select`, `button`)
 - **[Filter, Stoßlüften und Blueprints](docs/de/betrieb.md):** Frist bis zur Zwangsabschaltung, Stoßlüften mit Timer, vier Automatisierungs-Vorlagen
+- **[Legionellenschutz](docs/de/betrieb.md#legionellenschutz-trinkwasser-wärmepumpe)** für eine angelegte Trinkwasser-Wärmepumpe (standardmäßig aus)
 
 ## Seitenpanel
 
