@@ -7,6 +7,7 @@
 **Geändert**
 - **Vorbereitung auf Home Assistant 2027.8:** Geräte entfallener Räume werden über den neuen Weg der Geräteverwaltung entfernt; der bisherige entfällt mit 2027.8. Am Verhalten ändert sich nichts.
 - **Seitenpanel, aufgeräumt:**
+  - **Warmwasser:** Die Karte „Regelung“ ist kompakter: schmale Skala, die drei Sollwerte nebeneinander. Am breiten Bildschirm sind „Speicher“ und „Regelung“ gleich hoch.
   - **Hinweise hinter einer Glocke:** Die Karte „Auffälligkeiten“ entfällt. Eine Glocke in der Kopfzeile zählt die Hinweise und zeigt sie auf jeder Ansicht, dazu den Stand von System und Gerätefilter (am Handy als Blatt von unten). Ein Systemfehler zählt jetzt mit. An den Reitern steht statt der Zahl ein Punkt.
   - **Luftwege am Handy:** Beide Luftwege laufen durch den Wärmetauscher mit der Rückwärmzahl in der Mitte, statt vier Kästen mit Pfeilen. Heizt oder kühlt die Wärmepumpe die Zuluft nach, steht das darunter.
   - **Diagnose:** Die Messwerte stehen in einer schlichten Karte ohne farbige Kästen. Laufzeit, Starts und PTC-Verbrauch sind eine Tabelle mit „Heute“ und „Gesamt“.
@@ -16,7 +17,7 @@
 - **Legionellenschutz für die Trinkwasser-Wärmepumpe:**
   - **Einstellungen:** unter „Einstellungen → Warmwasser“ einschaltbar (standardmäßig aus): Abstand 30 Tage (7–90), Temperatur 60 °C (55–65), Haltezeit 60 min (10–180). Dazu neue Entitäten für Schalter, Werte, Starten, Abbrechen, Status und „zuletzt erreicht“.
   - **Ablauf:** War das Wasser länger als der Abstand nicht heiß genug, heizt die Wärmepumpe den Speicher auf. Ein fälliger Lauf wartet bis zu 3 Tage auf PV-Überschuss (wie beim PV-Betrieb nur über der „Mindesttemperatur für PV-Betrieb“), danach startet er tagsüber auch ohne; unter der Frostgrenze startet keiner. Er hat Vorrang vor den anderen Programmen. Wurde das Wasser ohnehin heiß genug, verschiebt sich der nächste Lauf. Direkt nach dem Einschalten ist der letzte Zeitpunkt meist unbekannt, dann ist sofort ein Lauf fällig.
-  - **Anzeige:** eigene Karte im Reiter „Warmwasser“ mit letztem und nächstem Termin, Fortschritt, „Jetzt starten“ und „Abbrechen“. Gelingt ein Lauf in 12 Stunden nicht, kommt ein Hinweis in der Glocke und unter „Reparaturen“, und frühestens am nächsten Tag folgt ein neuer Versuch.
+  - **Anzeige:** eigener Abschnitt in der Karte „Regelung“ im Reiter „Warmwasser“ mit letztem und nächstem Termin, Fortschritt, „Jetzt starten“ und „Abbrechen“. Gelingt ein Lauf in 12 Stunden nicht, kommt ein Hinweis in der Glocke und unter „Reparaturen“, und frühestens am nächsten Tag folgt ein neuer Versuch.
   - **Grenzen:** Die Leitungen werden nicht desinfiziert, es gibt nur einen Messpunkt, an der Zapfstelle besteht Verbrühungsgefahr (über 60 °C), und die Wärmepumpe muss die Temperatur selbst erreichen; die Integration schaltet nur die Freigaben. Ohne „Regelung aktiv“ wird nichts geschaltet.
 
 **Behoben**
