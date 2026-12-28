@@ -322,7 +322,8 @@
         "normal": "Normalbetrieb",
         "pv": "PV-Betrieb",
         "minimum": "Minimumbetrieb",
-        "night": "Nachtabschaltung"
+        "night": "Nachtabschaltung",
+        "legionella": "Legionellenschutz"
       }
     },
     "twwp_pv_status": {
@@ -347,6 +348,8 @@
         "normal": "Unter dem Soll: heizen",
         "target_reached": "Soll erreicht",
         "locked": "Gesperrt: Mindestlauf- oder Pausenzeit",
+        "legionella": "Legionellenschutz",
+        "legionella_end": "Legionellenschutz beendet",
         "none": "Nichts zu tun"
       }
     },
@@ -433,7 +436,8 @@
           "normal": "Normalbetrieb",
           "pv": "PV-Betrieb",
           "minimum": "Minimumbetrieb",
-          "night": "Nachtabschaltung"
+          "night": "Nachtabschaltung",
+          "legionella": "Legionellenschutz"
         }
       }
     },

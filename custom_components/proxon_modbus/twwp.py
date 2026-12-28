@@ -47,7 +47,8 @@ PROGRAM_NORMAL = "normal"
 PROGRAM_PV = "pv"
 PROGRAM_MINIMUM = "minimum"
 PROGRAM_NIGHT = "night"
-PROGRAMS = (PROGRAM_OFF, PROGRAM_NORMAL, PROGRAM_PV, PROGRAM_MINIMUM, PROGRAM_NIGHT)
+PROGRAM_LEGIONELLA = "legionella"  # set by the controller (twwp_legionella.py), never by `decide`
+PROGRAMS = (PROGRAM_OFF, PROGRAM_NORMAL, PROGRAM_PV, PROGRAM_MINIMUM, PROGRAM_NIGHT, PROGRAM_LEGIONELLA)
 
 # PV status (internal keys).
 PV_AVAILABLE = "pv"
@@ -68,10 +69,12 @@ REASON_NORMAL = "normal"
 REASON_TARGET_REACHED = "target_reached"
 REASON_NONE = "none"
 REASON_LOCKED = "locked"  # a decision was held back by the minimum run or pause time
+REASON_LEGIONELLA = "legionella"  # set by the controller, like the next one
+REASON_LEGIONELLA_END = "legionella_end"
 REASONS = (
     REASON_SENSOR_UNAVAILABLE, REASON_PV, REASON_PV_TARGET_REACHED, REASON_MINIMUM_END,
     REASON_MINIMUM, REASON_NIGHT, REASON_NIGHT_END, REASON_PV_END, REASON_NORMAL,
-    REASON_TARGET_REACHED, REASON_NONE, REASON_LOCKED,
+    REASON_TARGET_REACHED, REASON_NONE, REASON_LOCKED, REASON_LEGIONELLA, REASON_LEGIONELLA_END,
 )
 
 HYSTERESIS_LOW = 3.0  # K below the target at which heating starts (default); also the minimum program ends this far above its target

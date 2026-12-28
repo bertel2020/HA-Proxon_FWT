@@ -322,7 +322,8 @@
         "normal": "Normal operation",
         "pv": "PV operation",
         "minimum": "Minimum operation",
-        "night": "Night shutdown"
+        "night": "Night shutdown",
+        "legionella": "Legionella protection"
       }
     },
     "twwp_pv_status": {
@@ -347,6 +348,8 @@
         "normal": "Below the target: heat",
         "target_reached": "Target reached",
         "locked": "Locked: minimum run or pause time",
+        "legionella": "Legionella protection",
+        "legionella_end": "Legionella protection ended",
         "none": "Nothing to do"
       }
     },
@@ -433,7 +436,8 @@
           "normal": "Normal operation",
           "pv": "PV operation",
           "minimum": "Minimum operation",
-          "night": "Night shutdown"
+          "night": "Night shutdown",
+          "legionella": "Legionella protection"
         }
       }
     },
