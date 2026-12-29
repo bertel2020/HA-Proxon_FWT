@@ -55,9 +55,17 @@ export class SectionsMethods {
     return { rs, pref, prefLabel: FAN_STAGES.find(([o]) => o === pref)?.[2] };
   }
 
+  // The connection is gone: the mode and every air temperature the unit has are unavailable.
+  _unreachable(d) {
+    const c = d.central;
+    const ids = [c.operating_mode, c.temp_fresh_air, c.temp_extract_air, c.temp_supply_air, c.temp_exhaust_air].filter(Boolean);
+    return ids.length > 1 && ids.every((id) => this._state(id)?.state === "unavailable");
+  }
+
   _sec_alerts(d) {
     const c = d.central;
     const out = [];
+    if (this._unreachable(d)) out.push(["r", "mdi:lan-disconnect", this._t("unreachable")]);
     if (this._on(c.error_system)) out.push(["r", "mdi:alert-circle-outline", this._t("error")]);
     if (!this._drawerMode && this._on(c.filter_device)) {
       const f = this._filterInfo(c);
@@ -92,33 +100,71 @@ export class SectionsMethods {
     return `<svg class="spk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="1.2" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${line}"/></svg>`;
   }
 
+  // The simple view (narrow cards, or schema_view: simple): the air paths and, as tiles, everything else the diagram shows.
   _sec_air(d) {
-    const c = d.central;
+    const paths = this._airPaths(d, (bypass) => this._header("mdi:sitemap-outline", this._t("schema"), bypass), false);
+    const tiles = this._airTiles(d);
+    if (!paths && !tiles) return "";
+    return `<ha-card class="apcard">${paths || this._header("mdi:sitemap-outline", this._t("schema"))}${tiles}</ha-card>`;
+  }
+
+  _airTiles(d) {
+    const c = d.central, lang = this._hass.language;
+    const tile = (label, value, id, sub = "", color = "") => `<div class="k${id ? " lk" : ""}"${id ? ` role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><div class="lb">${label}</div><div class="v small"${color ? ` style="color:${ink(color)}"` : ""}>${value}</div>${sub ? `<div class="lb">${sub}</div>` : ""}</div>`;
+    const out = [];
+    const cool = this._on(c.heat_pump_cooling);
+    const rpm = this._num(c.compressor_speed);
+    const speed = (id) => (this._num(id) === null ? "–" : `${this._num(id).toLocaleString(lang)} rpm`);
+    if (c.heat_pump_heating) out.push(tile(this._t("heatpump"), cool ? this._t("hd_cool") : !this._ok(c.heat_pump_heating) ? "–" : this._on(c.heat_pump_heating) ? this._t("hd_heat") : this._t("off_s"), c.heat_pump_heating));
+    if (c.compressor_speed || c.temp_compressor) out.push(tile(this._t("compressor"), c.compressor_speed ? (rpm === 0 ? this._t("off_s") : speed(c.compressor_speed)) : this._temp(c.temp_compressor) || "–",
+      c.compressor_speed || c.temp_compressor, c.compressor_speed ? this._temp(c.temp_compressor) || "" : ""));
+    if (c.fan_speed_supply) out.push(tile(this._t("fan_supply"), speed(c.fan_speed_supply), c.fan_speed_supply));
+    if (c.fan_speed_extract) out.push(tile(this._t("fan_extract"), speed(c.fan_speed_extract), c.fan_speed_extract));
+    const rise = this._preheatRise();
+    if (c.temp_post_preheat) out.push(tile(this._t("preheat"), this._temp(c.temp_post_preheat) || "–", c.temp_post_preheat,
+      this._preheatOn() ? `+${rise.toLocaleString(lang, { maximumFractionDigits: 1 })} K` : ""));
+    const fs = this._filterState(c);
+    if (fs) out.push(tile(this._t("filter_device"), fs.value, this._ok(c.filter_device) ? c.filter_device : c.filter_age_days, "", fs.change || fs.soon ? fs.col : ""));
+    const coil = (label, id, pre) => id && out.push(tile(this._t(label), this._temp(id) || "–", id, this._temp(pre) ? `${this._t(`pre_${label}`)} ${this._temp(pre)}` : ""));
+    coil("evaporator", c.temp_evaporator, c.temp_pre_evaporator);
+    coil("condenser", c.temp_condenser, c.temp_pre_condenser);
+    return out.length ? `<div class="kgrid apk">${out.join("")}</div>` : "";
+  }
+
+  // The four air temperatures as two paths through the exchanger. Plain HTML: a drawing wide enough for its text would
+  // scroll sideways on a phone or in a narrow card. `header(bypassBadge)` draws the title line.
+  _airPaths(d, header, note = true) {
+    const c = d.central, flip = this._flip();
     if (!["temp_fresh_air", "temp_exhaust_air", "temp_extract_air", "temp_supply_air"].some((k) => c[k])) return "";
-    const flip = this._flip();
-    const out = flip ? 530 : 20, inn = flip ? 20 : 530;
-    const xo = flip ? 375 : 305, xi = flip ? 305 : 375, sg = flip ? -1 : 1;
-    const ln = (x1, y1, x2, y2, col, anim, arrow) =>
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2" ${anim ? 'class="fl"' : ""} ${arrow ? 'marker-end="url(#pa)"' : ""}/>`;
-    const box = (x, y, col, label, id) => {
-      const v = this._temp(id);
-      return this._lk(id, `<rect x="${x}" y="${y}" width="130" height="46" rx="8" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-opacity=".6" stroke-width=".7"/>
-        <text class="st" x="${x + 65}" y="${y + 15}" text-anchor="middle">${label}</text>
-        <text class="sh" x="${x + 65}" y="${y + 34}" text-anchor="middle">${v === null ? "–" : `${v}C`}</text>`, "g");
+    const val = (key, label, side) => {
+      const id = c[key], v = this._temp(id);
+      return `<div class="apv ${side}${id ? " lk" : ""}"${id ? ` role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${v === null ? "–" : v}</b></div>`;
     };
-    const svg = `<svg width="100%" viewBox="0 0 680 220" role="img" aria-label="${this._t("exchanger")}">
-      <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-      <text class="st" x="${out + 65}" y="22" text-anchor="middle">${this._t("outdoor_side")}</text>
-      <text class="st" x="${inn + 65}" y="22" text-anchor="middle">${this._t("room_side")}</text>
-      <polygon points="340,40 406,70 406,150 340,180 274,150 274,70" fill="var(--secondary-background-color)" stroke="var(--divider-color)" stroke-linejoin="round"/>
-      ${ln(xo - sg * 31, 75, 340, 110, BLUE, 1)}${ln(340, 110, xi + sg * 31, 145, CORAL, 1)}${ln(xi + sg * 31, 75, 340, 110, CORAL, 1)}${ln(340, 110, xo - sg * 31, 145, BLUE, 1)}
-      ${ln(out + (flip ? 0 : 130), 75, xo - sg * 33, 75, BLUE, 0, 1)}${ln(xo - sg * 33, 145, out + (flip ? 0 : 130), 145, BLUE, 0, 1)}
-      ${ln(inn + (flip ? 130 : 0), 75, xi + sg * 33, 75, CORAL, 0, 1)}${ln(xi + sg * 33, 145, inn + (flip ? 130 : 0), 145, CORAL, 0, 1)}
-      ${box(out, 52, BLUE, this._t("fresh"), c.temp_fresh_air)}${box(out, 122, BLUE, this._t("exhaust"), c.temp_exhaust_air)}
-      ${box(inn, 52, CORAL, this._t("extract"), c.temp_extract_air)}${box(inn, 122, CORAL, this._t("supply"), c.temp_supply_air)}
-      <text class="st" x="340" y="205" text-anchor="middle">${this._t("exchanger")}</text></svg>`;
-    const bypass = c.bypass_active && this._ok(c.bypass_active) ? this._t(this._bpKey()) : "";
-    return `<ha-card>${this._header("mdi:swap-horizontal", this._t("air"), bypass)}<div class="svgs">${svg}</div></ha-card>`;
+    // Both paths run downwards through the exchanger: extract → exhaust, fresh → supply. The outdoor side is where the unit has it.
+    const [l, r] = flip ? ["in", "out"] : ["out", "in"];
+    const color = { in: CORAL, out: BLUE };
+    const corner = { in: [["temp_extract_air", "extract"], ["temp_supply_air", "supply"]], out: [["temp_fresh_air", "fresh"], ["temp_exhaust_air", "exhaust"]] };
+    const cell = (side, row, cls) => val(corner[side][row][0], this._t(corner[side][row][1]), cls);
+    const kind = this._bypassKind(), eff = this._efficiency();
+    // an open bypass takes the extract air around the exchanger (defrost: the air still runs through it)
+    const around = kind !== null && kind !== "defrost";
+    const mid = kind ? this._t(kind === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? "–" : `${eff} %`;
+    const out = this._temp(this._outdoorId());
+    const head = { out: out === null ? this._t("outdoor_side") : this._lk(this._outdoorId(), `${this._t("outside")} ${out}`), in: this._t("room_side") };
+    const bypass = c.bypass_active && this._ok(c.bypass_active) ? `<span class="apc">${this._t(this._bpKey())}</span>` : "";
+    // why the supply air is warmer (or colder) than the exchanger alone could make it
+    const hp = this._on(c.heat_pump_cooling) ? "ap_cool" : this._on(c.heat_pump_heating) ? "ap_heat" : "";
+    return `${header(bypass)}
+      <div class="apg"><span class="l">${head[l]}</span><span class="r">${head[r]}</span>
+      ${cell(l, 0, "l")}${cell(r, 0, "r")}
+      <div class="apx"><svg viewBox="0 0 160 130" aria-hidden="true">
+        <g style="color:${color[l]}"><path d="M4 32H24${around && l === "in" ? "" : "L46 50"}M46 80L24 98H8"/><path class="ah" d="M15 91L8 98l7 7"/></g>
+        <g style="color:${color[r]}"><path d="M156 32H136${around && r === "in" ? "" : "L114 50"}M114 80L136 98H152"/><path class="ah" d="M145 91l7 7-7 7"/></g>
+        <polygon points="80,25 116,45 116,85 80,105 44,85 44,45"/>
+        ${around ? `<path class="apbp" style="color:${CORAL}" d="${l === "in" ? "M24 32L50 14H98L122 38V70L114 80" : "M136 32L110 14H62L38 38V70L46 80"}"/>` : ""}</svg>
+        <div class="apm${kind ? " txt" : ""}"${c.heat_recovery ? ` role="button" tabindex="0" data-act="more" data-v="${esc(c.heat_recovery)}"` : ""}><b style="color:${ink(GREEN)}">${mid}</b><small>${this._t("wrg_s")}</small></div></div>
+      ${cell(l, 1, "l")}${cell(r, 1, "r")}
+      ${note && hp && c.temp_supply_air ? `<span class="apn ${l === "in" ? "l" : "r"}">${this._t(hp)}</span>` : ""}</div>`;
   }
 
   // Rounded polyline path (corner radius r) through the given points.
@@ -133,10 +179,27 @@ export class SectionsMethods {
     return `${d}L${e[0]} ${e[1]}`;
   }
 
+  // What the device filter looks like right now: colour, short label and tooltip; null without a filter signal.
+  _filterState(c) {
+    const fi = this._filterInfo(c);
+    if (!this._ok(c.filter_device) && !fi.known) return null;
+    const pct = fi.known ? (fi.age / fi.iv) * 100 : 0;
+    const shut = fi.due && fi.left !== null && fi.left <= 7, over = !fi.due && pct >= 100;
+    const change = fi.due || over, soon = !change && pct >= 90;
+    const col = shut || over ? "#db4437" : fi.due || soon ? "#f2a516" : GREEN;
+    const label = shut ? this._t("sch_f_left", String(fi.left)) : change ? this._t("sch_f_change") : fi.known ? this._t("sch_f_days", String(Math.max(0, Math.round(fi.iv - fi.age)))) : "";
+    const sub = fi.due && fi.left !== null ? this._t("f_shutdown", this._days(fi.left))
+      : change ? this._t("change_due") : fi.known ? this._t("f_age_text", String(Math.round(fi.age)), String(fi.iv), String(Math.max(0, Math.round(fi.iv - fi.age)))) : this._t("ok");
+    // for the value of a tile: the days left until the change, or what has to happen
+    const n = Math.max(0, Math.round(fi.iv - fi.age));
+    const value = change ? this._t("sch_f_change") : fi.known ? `${n} ${this._t(n === 1 ? "kt_day" : "kt_days")}` : this._t("ok");
+    return { col, change, soon, label, value, tip: `${this._t("filter_device")}: ${sub}` };
+  }
+
   _sec_schema(d) {
-    // The diagram is drawn 680 wide: below 420 px the four temperatures read better (schema_view: simple or full fixes the choice).
+    // The diagram needs 560 px inside the card: below 620 px the air paths alone are shown (schema_view: simple or full fixes the choice).
     const view = this._config && this._config.schema_view;
-    if (!this._isPanel && (view === "simple" || (view !== "full" && this.clientWidth && this.clientWidth < 420))) return this._sec_air(d);
+    if (!this._isPanel && (view === "simple" || (view !== "full" && this.clientWidth && this.clientWidth < 620))) return this._sec_air(d);
     const c = d.central;
     const flip = this._flip();
     const X = (x) => (flip ? 680 - x : x);
@@ -194,17 +257,10 @@ export class SectionsMethods {
          <path d="M${X(226) - 4} 66L${X(226) + 4} 71L${X(226) - 4} 76L${X(226) + 4} 81" fill="none" stroke="${phCol}" stroke-width="1.2" ${phOn ? "" : 'opacity=".7"'}/>
          ${phOn && phRise !== null ? `<text class="st" x="${X(228)}" y="54" text-anchor="middle" style="fill:${ink(CORAL)}">+${phRise.toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} K</text>` : ""}</g>` : "";
     // Device filter at the start of both intakes; colour and short text follow the maintenance tile of the diagnostics.
-    const fi = this._filterInfo(c);
+    const fs = this._filterState(c);
     let filter = () => "";
-    if (this._ok(c.filter_device) || fi.known) {
-      const pct = fi.known ? (fi.age / fi.iv) * 100 : 0;
-      const shut = fi.due && fi.left !== null && fi.left <= 7, over = !fi.due && pct >= 100;
-      const change = fi.due || over, soon = !change && pct >= 90;
-      const col = shut || over ? "#db4437" : fi.due || soon ? "#f2a516" : GREEN;
-      const label = shut ? this._t("sch_f_left", String(fi.left)) : change ? this._t("sch_f_change") : fi.known ? this._t("sch_f_days", String(Math.max(0, Math.round(fi.iv - fi.age)))) : "";
-      const sub = fi.due && fi.left !== null ? this._t("f_shutdown", this._days(fi.left))
-        : change ? this._t("change_due") : fi.known ? this._t("f_age_text", String(Math.round(fi.age)), String(fi.iv), String(Math.max(0, Math.round(fi.iv - fi.age)))) : this._t("ok");
-      const tip = `${this._t("filter_device")}: ${sub}`;
+    if (fs) {
+      const { col, change, soon, label, tip } = fs;
       const act = this._isPanel ? ["tab", "diag"] : ["more", this._ok(c.filter_device) ? c.filter_device : c.filter_age_days];
       filter = (cx) => `<g class="hot" data-act="${act[0]}" data-v="${esc(act[1])}" role="button" tabindex="0" aria-label="${tip}"><title>${tip}</title>
         <rect x="${X(cx) - 9}" y="56" width="18" height="38" rx="4" fill="var(--card-background-color)" stroke="${col}" stroke-width="${change ? 2.2 : 1.5}"/>
@@ -262,14 +318,14 @@ export class SectionsMethods {
         ${hp ? `<circle cx="${X(340)}" cy="245" r="48" fill="url(#gK)"/><circle class="ripple" cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="2"/>` : ""}
         <circle class="lift" cx="${X(340)}" cy="245" r="31" fill="var(--card-background-color)" stroke="var(--pbd)" stroke-width="5"/>
         ${hp && frac > 0 ? `<circle cx="${X(340)}" cy="245" r="31" fill="none" stroke="${ring}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${X(340)} 245)"/>` : ""}
-        <text class="sh" x="${X(340)}" y="243" text-anchor="middle">${!hp ? this._t("off_s") : rpm === null ? "–" : rpm.toLocaleString(this._hass.language)}</text>${hp ? `<text class="st nh" x="${X(340)}" y="258" text-anchor="middle">rpm</text>` : ""}</g>
+        <text class="sh" x="${X(340)}" y="243" text-anchor="middle">${!hp ? (rpm !== null || this._ok(c.heat_pump_heating) || !run ? this._t("off_s") : "–") : rpm === null ? "–" : rpm.toLocaleString(this._hass.language)}</text>${hp ? `<text class="st nh" x="${X(340)}" y="258" text-anchor="middle">rpm</text>` : ""}</g>
       ${this._lk(c.temp_compressor, `<text class="st" x="${X(340)}" y="291" text-anchor="middle">${this._t("compressor")}${T(c.temp_compressor) ? " " + T(c.temp_compressor) : ""}</text>`, "g")}
       ${pill(48, 75, this._t("fresh"), c.temp_fresh_air)}${pill(48, 145, this._t("exhaust"), c.temp_exhaust_air)}
       ${pill(632, 75, this._t("extract"), c.temp_extract_air)}${pill(632, 145, this._t("supply"), c.temp_supply_air)}
       ${outdoor ? this._lk(this._outdoorId(), `<text class="sh nh" x="${X(48)}" y="38" text-anchor="middle">${this._t("outside")} ${outdoor}</text>`, "g") : ""}</svg>`;
     const heating = this._on(c.heat_pump_heating) || cool;
     const chips = `${c.bypass_active && this._ok(c.bypass_active) ? `<span class="chip ${kind ? "a" : ""}" ${defrost ? `title="${this._t("tip_defrost_chip", DEFROST_MAX_FRESH)}"` : ""}>${this._icon(defrost ? "mdi:snowflake-melt" : "mdi:routes")}${this._t(this._bpKey())}</span>` : ""}
-      ${c.heat_pump_heating ? `<span class="chip ${cool ? "a" : heating ? "g" : ""}">${this._icon(cool ? "mdi:snowflake" : heating ? "mdi:fire" : "mdi:pause")}${this._t(cool ? "hp_cooling" : heating ? "hp_heating" : "hp_idle")}</span>` : ""}`;
+      ${this._ok(c.heat_pump_heating) || cool ? `<span class="chip ${cool ? "a" : heating ? "g" : ""}">${this._icon(cool ? "mdi:snowflake" : heating ? "mdi:fire" : "mdi:pause")}${this._t(cool ? "hp_cooling" : heating ? "hp_heating" : "hp_idle")}</span>` : ""}`;
     return `<ha-card>${this._header("mdi:sitemap-outline", this._t("schema"), chips)}<div class="svgs">${svg}</div><div class="note">${this._t("probes")}</div></ha-card>`;
   }
 
@@ -309,7 +365,7 @@ export class SectionsMethods {
       const f = this._fanState(c);
       const buttons = this._fanButtons(c, f, (icon, label) => label);
       current = f.current;
-      fanHtml = `<div class="lbl2">${this._t("fan_stage_l")}${!f.stageOk && c.fan_stage ? `<span class="tag">${this._t("fan_note")}</span>` : ""}${panel && speeds ? `<span class="lr">${speeds}</span>` : ""}</div>
+      fanHtml = `<div class="lbl2">${this._t("fan_stage_l")}${!f.stageOk && c.fan_stage && (this._ok(c.operating_mode) || this._ok(c.operating_mode_state)) ? `<span class="tag">${this._t("fan_note")}</span>` : ""}${panel && speeds ? `<span class="lr">${speeds}</span>` : ""}</div>
         <div class="seg cmp fs" style="grid-template-columns:repeat(6,1fr)">${buttons}</div>`;
     }
     const sw = c.fan_intensive ? `<ha-switch aria-label="${this._t('intensive')}" data-act="intensive" ${this._on(c.fan_intensive) ? "checked" : ""} ${this._ok(c.fan_intensive) ? "" : "disabled"}></ha-switch>` : "";
@@ -326,7 +382,7 @@ export class SectionsMethods {
     const ptcFan = c.ptc_fan_boost && !panel
       ? `<div class="row">${this._icon("mdi:fan-plus")}${this._t("ptc_fan")}<span class="sp"><ha-switch aria-label="${this._t('ptc_fan')}" data-act="ptcfansw" ${this._on(c.ptc_fan_boost) ? "checked" : ""} ${this._ok(c.ptc_fan_boost) ? "" : "disabled"}></ha-switch></span></div>` : "";
     const hp = this._on(c.heat_pump_cooling) ? this._t("hp_cooling") : this._on(c.heat_pump_heating) ? this._t("hp_heating") : this._t("hp_idle");
-    const right = [c.heat_pump_heating ? hp : "", current].filter(Boolean).join(" · ");
+    const right = [this._ok(c.heat_pump_heating) ? hp : "", current].filter(Boolean).join(" · ");
     const cool = !panel && c.cooling_enable
       ? `<div class="row">${this._icon("mdi:snowflake")}${this._t("cooling_enable")}<span class="sp"><ha-switch aria-label="${this._t('cooling_enable')}" data-act="coolsw" ${this._on(c.cooling_enable) ? "checked" : ""} ${this._ok(c.cooling_enable) ? "" : "disabled"}></ha-switch></span></div>` : "";
     // one-off settings: the panel only says how they stand and leads to the settings page
@@ -345,11 +401,12 @@ export class SectionsMethods {
     const off = this._ok(c.operating_mode_state) && this._state(c.operating_mode_state).state === "off";
     const cool = this._on(c.heat_pump_cooling), heat = this._on(c.heat_pump_heating);
     let state = null;
-    if (m && m.readonly) state = [this._t(m.detail), "#c98400"];
+    if (this._unreachable(d)) state = [this._t("unreachable_s"), "#db4437"];
+    else if (m && m.readonly) state = [this._t(m.detail), "#c98400"];
     else if (off) state = [this._t("off_s"), "var(--secondary-text-color)"];
     else if (cool) state = [this._t("hp_cooling"), BLUE];
     else if (heat) state = [this._t("hp_heating"), GREEN];
-    else if (c.heat_pump_heating || c.compressor_speed) state = [this._t("hp_idle"), "var(--secondary-text-color)"];
+    else if (this._ok(c.heat_pump_heating) || this._num(c.compressor_speed) !== null) state = [this._t("hp_idle"), "var(--secondary-text-color)"];
     const sub = [m && m.cur ? this._t(m.cur) : "", f.current].filter(Boolean).join(" · ");
     const mini = (label, value, id) => `<div class="mini ${id ? "lk" : ""}" ${id ? `role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${value}</b></div>`;
     const fresh = c.temp_fresh_air || this._outdoorId(), power = this._pnum(), ptcId = this._ptcP(), ptcW = ptcId ? this._watts(ptcId) : null;
@@ -409,7 +466,8 @@ export class SectionsMethods {
 
   _sec_status(d) {
     const c = d.central;
-    const prob = (id, label, okText, badText, icon) => this._ok(id)
+    const lost = this._unreachable(d); // the card keeps its rows then, without a verdict
+    const prob = (id, label, okText, badText, icon) => lost && id ? `<div class="row">${this._icon(icon)}${label}<b>–</b></div>` : this._ok(id)
       ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${esc(id)}">${this._icon(icon)}${label}<b style="color:${ink(this._on(id) ? "#c98400" : GREEN)}">${this._on(id) ? badText : okText}</b></div>` : "";
     const change = c.mode_change_possible && this._ok(c.mode_change_possible)
       ? `<div class="row lk" role="button" tabindex="0" data-act="more" data-v="${esc(c.mode_change_possible)}">${this._icon("mdi:shuffle-variant")}${this._t("mode_change")}<b>${this._on(c.mode_change_possible) ? this._t("possible") : this._t("not_possible")}</b></div>` : "";
@@ -429,7 +487,7 @@ export class SectionsMethods {
     const sel = info.find((i) => this._open(i.r));
     if (!sel) return "";
     this._room = info.indexOf(sel); // the plus/minus buttons act on the selected room
-    const st = sel.heats ? [this._t("st_heat"), "mdi:fire", CORAL] : Math.abs(sel.dev) <= 0.3 ? [this._t("st_ok"), "mdi:check", GREEN]
+    const st = sel.heats ? [this._t("st_heat"), "mdi:fire", CORAL] : sel.none ? [this._t("st_none"), "mdi:minus-circle-outline", "var(--secondary-text-color)"] : Math.abs(sel.dev) <= 0.3 ? [this._t("st_ok"), "mdi:check", GREEN]
       : sel.dev < 0 ? [this._t("st_cool"), "mdi:arrow-down", BLUE] : [this._t("st_warm"), "mdi:arrow-up", CORAL];
     return `<div class="rdlg" data-act="rclose"><div class="rsheet" role="dialog" aria-modal="true" aria-label="${sel.r.name}" data-act="noop">
       <div class="grab"></div>
@@ -471,34 +529,35 @@ export class SectionsMethods {
     const info = rooms.map((r) => {
       const s = this._state(r.climate) || { attributes: {}, state: "unavailable" };
       const cur = s.attributes.current_temperature, tgt = this._tgt(r.climate, s.attributes);
-      const dev = cur != null && tgt != null ? cur - tgt : 0;
+      const none = s.state === "unavailable" || cur == null || tgt == null; // nothing to compare: neither fine nor off
+      const dev = none ? 0 : cur - tgt;
       const heats = this._on(r.ents.ptc_active); // rooms are not heated or cooled individually, only by the PTC element
-      return { r, s, cur, tgt, dev, heats, co2: this._num(r.co2), rf: this._num(r.rf), ptcA: this._on(r.ents.ptc_active), ptcE: r.ents.ptc_enable };
+      return { r, s, cur, tgt, dev, none, heats, co2: this._num(r.co2), rf: this._num(r.rf), ptcA: this._on(r.ents.ptc_active), ptcE: r.ents.ptc_enable };
     });
     const heating = info.filter((i) => i.heats).length;
-    const co2c = (v) => (v > 1000 ? "r" : v > 800 ? "w" : "g");
+    const co2c = (v) => (v > 1000 ? "r" : v > 800 ? "w" : "");
     const tint = (i) => {
-      const a = Math.min(Math.abs(i.dev) / 1.5, 1) * 32;
-      if (i.heats) return `--hc:${CORAL};--ha:22%`; // the PTC element runs: coral, whatever the deviation
-      return Math.abs(i.dev) <= 0.3 ? "--hc:#3fa660;--ha:12%" : `--hc:${i.dev < 0 ? BLUE : CORAL};--ha:${Math.max(14, Math.round(a))}%`;
+      const a = Math.min(Math.abs(i.dev) / 1.5, 1) * 14;
+      if (i.heats) return `--hc:${CORAL};--ha:14%`; // the PTC element runs: coral, whatever the deviation
+      if (i.none) return "--hc:var(--secondary-text-color);--ha:4%";
+      return Math.abs(i.dev) <= 0.3 ? `--hc:${GREEN};--ha:6%` : `--hc:${i.dev < 0 ? BLUE : CORAL};--ha:${Math.max(7, Math.round(a))}%`;
     };
-    let list;
-    if (this._view === "tiles") {
-      list = `<div class="tiles">${info.map((i, n) => `<button class="tile ${this._open(i.r) ? "s" : ""}" style="${tint(i)}" data-act="rtoggle" data-v="${n}" aria-haspopup="dialog">
-        <div class="n">${this._icon(this._roomIcon(i.r.name))}${i.r.name}${Math.abs(i.dev) > 0.3 ? this._icon(i.dev < 0 ? "mdi:arrow-down" : "mdi:arrow-up", 'class="dv"') : ""}</div><div class="t">${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</div>
-        <div class="lb">${this._t("target")} ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</div>
-        <div class="chips"><span class="chip ${i.heats ? "w" : "g"}">${this._icon(i.heats ? "mdi:fire" : "mdi:check")}${i.heats ? this._t("heats") : this._t("fine")}</span>
-        ${i.co2 != null ? `<span class="chip ${co2c(i.co2)}">${this._icon("mdi:molecule-co2")}${Math.round(i.co2)}</span>` : ""}</div></button>`).join("")}</div>`;
-    } else {
-      list = info.map((i, n) => `<div class="rw ${this._open(i.r) ? "s" : ""}" style="${tint(i)}" role="button" tabindex="0" data-act="rtoggle" data-v="${n}" aria-haspopup="dialog">
-        <span>${this._icon(this._roomIcon(i.r.name))}${i.r.name}</span><span class="lb">${[i.co2 != null ? `${Math.round(i.co2)} ppm` : "", i.rf != null ? `${Math.round(i.rf)} %` : ""].filter(Boolean).join(" · ")}</span>
-        <span class="chip ${i.heats ? "w" : "g"}">${i.heats ? this._t("heats") : this._t("fine")}</span>
-        <b>${i.cur == null ? "–" : this._fmt(i.cur) + "°"} <span class="lb">→ ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</span></b></div>`).join("");
-    }
+    // [icon, text] of the state; same 0.3 K band as the colour
+    const state = (i) => i.heats ? ["mdi:fire", "st_heat"] : i.none ? ["mdi:minus-circle-outline", "st_none"] : Math.abs(i.dev) <= 0.3 ? ["mdi:check", "st_ok"]
+      : i.dev < 0 ? ["mdi:arrow-down", "st_cool"] : ["mdi:arrow-up", "st_warm"];
+    const badge = (i) => `<span class="rst">${this._icon(state(i)[0])}${this._t(state(i)[1])}</span>`;
+    const temps = (i) => `<span class="rt"><b>${i.cur == null ? "–" : this._fmt(i.cur) + "°"}</b><small>→ ${i.tgt == null ? "–" : this._fmt(i.tgt, 0) + "°"}</small></span>`;
+    // CO₂ turns amber above 800 ppm and red above 1000
+    const air = (i) => `<span class="ra">${[i.co2 != null ? `<span class="${co2c(i.co2)}">${this._icon("mdi:molecule-co2")}${Math.round(i.co2)} ppm</span>` : "",
+      i.rf != null ? `<span>${this._icon("mdi:water-percent")}${Math.round(i.rf)} %</span>` : ""].join("")}</span>`;
+    const name = (i) => `<span class="n">${this._icon(this._roomIcon(i.r.name))}<span>${i.r.name}</span></span>`;
+    const attrs = (i, n) => `style="${tint(i)}" data-act="rtoggle" data-v="${n}" aria-haspopup="dialog"`;
+    const list = this._view === "tiles"
+      ? `<div class="tiles">${info.map((i, n) => `<button class="tile ${this._open(i.r) ? "s" : ""}" ${attrs(i, n)}>${name(i)}${temps(i)}${badge(i)}${air(i)}</button>`).join("")}</div>`
+      : `<div class="rlist">${info.map((i, n) => `<div class="rw ${this._open(i.r) ? "s" : ""}" role="button" tabindex="0" ${attrs(i, n)}>${name(i)}${air(i)}${badge(i)}${temps(i)}</div>`).join("")}</div>`;
     return `<ha-card><div class="h">${this._icon("mdi:home-outline")}${this._t("rooms")}<span class="lb" style="margin-left:6px">${heating} ${this._t("of")} ${rooms.length} ${this._t("heating_n")}</span>
-      <span class="r vsw"><span class="lb">${this._t("heatmap")}</span>
-      <button class="vbtn ${this._view === "tiles" ? "a" : ""}" data-act="view" data-v="tiles">${this._icon("mdi:view-grid-outline")}${this._t("tiles")}</button>
-      <button class="vbtn ${this._view === "list" ? "a" : ""}" data-act="view" data-v="list">${this._icon("mdi:format-list-bulleted")}${this._t("list")}</button></span></div>${list}${this._ptcLine(d)}<div class="rlegend"><span>${this._icon("mdi:arrow-down")}${this._t("legend_cool")}</span><span>${this._icon("mdi:check")}${this._t("legend_ok")}</span><span>${this._icon("mdi:arrow-up")}${this._t("legend_warm")}</span><span>${this._icon("mdi:gesture-tap")}${this._t("r_tapnote")}</span></div>${this._drawerMode ? "" : this._roomPopup(info)}</ha-card>`;
+      <span class="r vsw"><button class="vbtn ${this._view === "tiles" ? "a" : ""}" data-act="view" data-v="tiles" aria-pressed="${this._view === "tiles"}">${this._icon("mdi:view-grid-outline")}${this._t("tiles")}</button>
+      <button class="vbtn ${this._view === "list" ? "a" : ""}" data-act="view" data-v="list" aria-pressed="${this._view === "list"}">${this._icon("mdi:format-list-bulleted")}${this._t("list")}</button></span></div>${list}${this._ptcLine(d)}<div class="rlegend"><span>${this._icon("mdi:gesture-tap")}${this._t("r_tapnote")}</span></div>${this._drawerMode ? "" : this._roomPopup(info)}</ha-card>`;
   }
 
   // Merge the "on" periods of one or more binary sensors into [start, end] intervals (seconds).

@@ -2,6 +2,24 @@
 
 *[🇩🇪 Deutsche Version](CHANGELOG.md)*
 
+## Unreleased
+
+**Changed**
+- **Dashboard card, system diagram:**
+  - The simple view now shows everything that matters: both air paths through the heat exchanger, below them heat pump, compressor, fans, preheater, evaporator, condenser and device filter.
+  - It now applies to cards below 620 px (before: 420 px), because the full diagram was cut off on the right below that.
+- **Dashboard card, rooms:**
+  - Tiles and list share one layout: name, actual → target, state as text, CO₂ and humidity.
+  - The colour legend and the duplicate arrows are gone.
+- **Air paths:** with the bypass open the extract air visibly goes around the heat exchanger (card and side panel).
+
+**Fixed**
+- **Without a connection to the unit:**
+  - Card and side panel say "Unit not reachable" instead of showing "Heat pump off" or a hint about the fan stage.
+  - Rooms without a reading show "No data", and the maintenance section stays visible.
+- **Rooms:** a deviation from the target is no longer shown as "ok".
+- **Docs:** the option `max_fan_rpm`, which had no effect, is removed.
+
 ## 2.8.0 – 2026-12-28
 
 **Changed**

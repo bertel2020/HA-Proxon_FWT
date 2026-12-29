@@ -1229,7 +1229,7 @@ test("dashboard card room tiles are tinted by state and show PTC once", async ()
   card.setConfig({ sections: ["rooms"] });
   card.hass = hass;
   const html = await render(card, () => {});
-  assert.ok(/class="tile[^"]*" style="--hc:#D85A30;--ha:22%"/.test(html), "the room whose PTC runs is coral");
+  assert.ok(/class="tile[^"]*" style="--hc:#D85A30;--ha:14%"/.test(html), "the room whose PTC runs is coral");
   assert.ok(!html.includes("mdi:lightning-bolt"), "no second PTC chip next to the heating chip");
 });
 
@@ -1259,7 +1259,7 @@ test("a room tile of the dashboard card opens its details as a popup and closes 
   assert.ok(!html.includes('class="rdlg"'), "closed again");
   // the list view opens the popup too
   html = await render(card, () => { card._view = "list"; });
-  assert.ok(/class="rw [^"]*" style="[^"]*" role="button" tabindex="0" data-act="rtoggle"/.test(html));
+  assert.ok(/class="rw [^"]*" role="button" tabindex="0" style="[^"]*" data-act="rtoggle"/.test(html));
 });
 
 test("the room popup curve has a fixed thin stroke that does not scale with the width", async () => {
@@ -2876,4 +2876,60 @@ test("legionella: after a redraw the focus stays with the button of the same hea
   assert.deepEqual(focused(both, 1, ["button.b_cancel"], 0), ["button.b_cancel"], "the other card is gone");
   assert.deepEqual(focused(both, 0, ["button.b_start"]), [], "its own card is gone");
   assert.deepEqual(focused(both, 0, ["button.b_start"], 0), ["blur"], "and its node now belongs to the other heat pump");
+});
+
+const cardHtml = async (cfg, h = hass, width = 1000) => {
+  const q = new X.ProxonFwtCard();
+  q.clientWidth = width;
+  q.setConfig(cfg);
+  q.hass = h;
+  return render(q, () => {});
+};
+const patched = (patch) => ({ ...hass, states: Object.fromEntries(Object.entries(states).map(([id, s]) => [id, patch(id, s) || s])) });
+const unreachable = (s) => ({ ...s, state: "unavailable", attributes: {} });
+
+test("card: narrow cards draw the air paths as HTML, the wide diagram only where it fits", async () => {
+  for (const width of [360, 428, 600]) {
+    const html = await cardHtml({ sections: ["schema"] }, hass, width);
+    assert.ok(html.includes('class="apg"') && !html.includes("<svg width="), `${width} px: no 560 px drawing`);
+    for (const label of ["Frischluft", "Fortluft", "Abluft", "Zuluft"]) assert.ok(html.includes(label), `${width} px: ${label}`);
+    assert.ok(!html.includes('data-act="schema"'), "the card has no dialog for the full diagram");
+  }
+  assert.ok((await cardHtml({ sections: ["schema"] }, hass, 620)).includes('class="sch '), "wide card: full diagram");
+  assert.ok((await cardHtml({ sections: ["schema"], schema_view: "simple" }, hass, 900)).includes('class="apg"'), "simple on a wide card");
+});
+
+test("card: an unreachable unit is said so, not shown as off or fine", async () => {
+  const off = patched((id, s) => unreachable(s));
+  const html = await cardHtml({ sections: ["overview", "operation", "rooms", "status"] }, off);
+  assert.ok(html.includes("Anlage nicht erreichbar"), "said so");
+  assert.ok(!html.includes("Wärmepumpe aus"), "not claimed off");
+  assert.ok(!html.includes("Lüfterstufe nur in Eco"), "no mode hint without a mode");
+  assert.ok(html.includes("Keine Daten") && !html.includes("Im Soll"), "rooms without a reading are not on target");
+  assert.ok(/Systemstörung|Gerätefilter/.test(html), "the status section stays");
+  const up = await cardHtml({ sections: ["overview", "operation", "rooms", "status"] });
+  assert.ok(!up.includes("Anlage nicht erreichbar"), "reachable: no notice");
+  // only the heat pump signals missing: nothing is claimed about it, the unit is still reachable
+  const noHp = patched((id, s) => (/heat_pump|compressor_speed/.test(id) ? unreachable(s) : null));
+  const part = await cardHtml({ sections: ["overview", "schema"] }, noHp);
+  assert.ok(!part.includes("Wärmepumpe aus") && !part.includes("Anlage nicht erreichbar"));
+});
+
+test("card: a room off its target says below or above, not on target", async () => {
+  const h = patched((id, s) => (id === "climate.room0" ? { ...s, attributes: { ...s.attributes, current_temperature: 20.5 } }
+    : id === "climate.room2" ? { ...s, attributes: { ...s.attributes, current_temperature: 22.5 } } : null));
+  for (const rooms_view of ["tiles", "list"]) {
+    const html = await cardHtml({ sections: ["rooms"], rooms_view }, h);
+    for (const text of ["Unter Soll", "Über Soll", "PTC heizt", "600 ppm", "40 %"]) assert.ok(html.includes(text), `${rooms_view}: ${text}`);
+    assert.ok(!html.includes("Im Soll"), `${rooms_view}: no room is at its target here`);
+  }
+});
+
+test("card: the simple view carries what the full diagram shows", async () => {
+  const html = await cardHtml({ sections: ["schema"] }, hass, 390);
+  for (const label of ["Wärmepumpe", "Kompressor", "Zuluftventilator", "Abluftventilator", "Vorwärme", "Verdampfer", "Kondensator", "Gerätefilter"]) assert.ok(html.includes(label), label);
+  for (const value of ["2.400 rpm", "70,0°", "1.500 rpm", "1.480 rpm", "10,0°", "+5,9 K", "45,0°", "40,0°", "135"]) assert.ok(html.includes(value), value);
+  assert.ok(!html.includes('class="apbp"'), "bypass closed: no way around the exchanger");
+  const summer = patched((id, s) => (id === "binary_sensor.bypass_active" ? { ...s, state: "on" } : id === "sensor.temp_fresh_air" ? { ...s, state: "21" } : null));
+  assert.ok((await cardHtml({ sections: ["schema"] }, summer, 390)).includes('class="apbp"'), "open bypass is drawn");
 });

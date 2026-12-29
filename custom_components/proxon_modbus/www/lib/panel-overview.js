@@ -61,40 +61,9 @@ export class PanelOverviewMethods {
     return out.length ? `<div class="ktiles">${out.join("")}</div>` : "";
   }
 
-  // Phones: the four air temperatures as two paths instead of the wide diagram, which opens in a dialog.
-  // (Plain HTML, not _sec_air: its 680 wide drawing would scroll sideways or shrink to unreadable text.)
+  // Phones: the air paths instead of the wide diagram, which opens in a dialog.
   _sec_airphone(d) {
-    const c = d.central, flip = this._flip();
-    let air = "";
-    if (["temp_fresh_air", "temp_exhaust_air", "temp_extract_air", "temp_supply_air"].some((k) => c[k])) {
-      const val = (key, label, side) => {
-        const id = c[key], v = this._temp(id);
-        return `<div class="apv ${side}${id ? " lk" : ""}"${id ? ` role="button" tabindex="0" data-act="more" data-v="${esc(id)}"` : ""}><small>${label}</small><b>${v === null ? "–" : v}</b></div>`;
-      };
-      // Both paths run downwards through the exchanger: extract → exhaust, fresh → supply. The outdoor side is where the unit has it.
-      const [l, r] = flip ? ["in", "out"] : ["out", "in"];
-      const color = { in: CORAL, out: BLUE };
-      const corner = { in: [["temp_extract_air", "extract"], ["temp_supply_air", "supply"]], out: [["temp_fresh_air", "fresh"], ["temp_exhaust_air", "exhaust"]] };
-      const cell = (side, row, cls) => val(corner[side][row][0], this._t(corner[side][row][1]), cls);
-      const kind = this._bypassKind(), eff = this._efficiency();
-      const mid = kind ? this._t(kind === "defrost" ? "defrost_short" : "bypass_short") : eff === null ? "–" : `${eff} %`;
-      const out = this._temp(this._outdoorId());
-      const head = { out: out === null ? this._t("outdoor_side") : this._lk(this._outdoorId(), `${this._t("outside")} ${out}`), in: this._t("room_side") };
-      const bypass = c.bypass_active && this._ok(c.bypass_active) ? `<span class="apc">${this._t(this._bpKey())}</span>` : "";
-      // why the supply air is warmer (or colder) than the exchanger alone could make it
-      const hp = this._on(c.heat_pump_cooling) ? "ap_cool" : this._on(c.heat_pump_heating) ? "ap_heat" : "";
-      air = `<div class="h">${this._t("air")}<span class="r">${bypass}</span></div>
-        <div class="apg"><span class="l">${head[l]}</span><span class="r">${head[r]}</span>
-        ${cell(l, 0, "l")}${cell(r, 0, "r")}
-        <div class="apx"><svg viewBox="0 0 160 130" aria-hidden="true">
-          <g style="color:${color[l]}"><path d="M4 32H24L46 50M46 80L24 98H8"/><path class="ah" d="M15 91L8 98l7 7"/></g>
-          <g style="color:${color[r]}"><path d="M156 32H136L114 50M114 80L136 98H152"/><path class="ah" d="M145 91l7 7-7 7"/></g>
-          <polygon points="80,25 116,45 116,85 80,105 44,85 44,45"/></svg>
-          <div class="apm${kind ? " txt" : ""}"${c.heat_recovery ? ` role="button" tabindex="0" data-act="more" data-v="${esc(c.heat_recovery)}"` : ""}><b style="color:${ink(GREEN)}">${mid}</b><small>${this._t("wrg_s")}</small></div></div>
-        ${cell(l, 1, "l")}${cell(r, 1, "r")}
-        ${hp && c.temp_supply_air ? `<span class="apn ${l === "in" ? "l" : "r"}">${this._t(hp)}</span>` : ""}</div>`;
-    }
-    return `<ha-card class="apcard">${air}<button class="apfull" data-act="schema" aria-haspopup="dialog">${lineIcon("expand")}${this._t("schema_full")}</button></ha-card>`;
+    return `<ha-card class="apcard">${this._airPaths(d, (bypass) => `<div class="h">${this._t("air")}<span class="r">${bypass}</span></div>`)}<button class="apfull" data-act="schema" aria-haspopup="dialog">${lineIcon("expand")}${this._t("schema_full")}</button></ha-card>`;
   }
 
   // The full diagram in a dialog (bottom sheet on phones); it scrolls sideways there.

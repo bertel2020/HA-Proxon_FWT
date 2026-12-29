@@ -15,7 +15,7 @@ export class ProxonFwtPanel extends ProxonFwtBase {
   constructor() {
     super();
     this._drawerMode = true;
-    this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000 };
+    this._config = { max_compressor_rpm: 6000 };
     this._setPage = null; // the chosen settings page
     this._pal = null; // the open search: { q, sel, id (of the chosen entry), back (where the focus was) }
     let cached;
