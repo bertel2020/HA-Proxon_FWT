@@ -51,7 +51,7 @@ export class ProxonFwtCard extends ProxonFwtBase {
     if (config.default_tab !== prev.default_tab) this._ctab = config.default_tab;
     if (config.history_range !== prev.history_range) this._histRange = config.history_range;
     if (config.history_metric !== prev.history_metric) this._metric = config.history_metric;
-    this._config = { max_fan_rpm: 3000, max_compressor_rpm: 6000, ...config, sections };
+    this._config = { max_compressor_rpm: 6000, ...config, sections };
     this._sig = "";
     if (this._hass) this._update();
   }

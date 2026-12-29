@@ -2,6 +2,24 @@
 
 *[🇬🇧 English version](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+**Geändert**
+- **Dashboard-Karte, Anlagenschema:**
+  - Die einfache Ansicht zeigt jetzt alles Wichtige: beide Luftwege durch den Wärmetauscher, darunter Wärmepumpe, Kompressor, Ventilatoren, Vorwärme, Verdampfer, Kondensator und Gerätefilter.
+  - Sie gilt jetzt in Karten unter 620 px (bisher 420 px), weil das volle Schema darunter rechts abgeschnitten war.
+- **Dashboard-Karte, Räume:**
+  - Kacheln und Liste sind gleich aufgebaut: Name, Ist → Soll, Zustand als Text, CO₂ und Feuchte.
+  - Die Farblegende und die doppelten Pfeile entfallen.
+- **Luftwege:** Bei offenem Bypass führt die Abluft sichtbar am Wärmetauscher vorbei (Karte und Seitenpanel).
+
+**Behoben**
+- **Ohne Verbindung zur Anlage:**
+  - Karte und Seitenpanel melden „Anlage nicht erreichbar“, statt „Wärmepumpe aus“ oder einen Hinweis zur Lüfterstufe zu zeigen.
+  - Räume ohne Messwert stehen auf „Keine Daten“, der Bereich Wartung bleibt sichtbar.
+- **Räume:** Eine Abweichung vom Soll wird nicht mehr als „ok“ angezeigt.
+- **Doku:** Die wirkungslose Option `max_fan_rpm` ist entfernt.
+
 ## 2.8.0 – 2026-12-28
 
 **Geändert**

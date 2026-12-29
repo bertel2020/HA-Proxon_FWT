@@ -128,7 +128,7 @@ export class HintsMethods {
       const chips = [[c.heat_pump_continuous, "mdi:autorenew", this._t("hp_continuous")], [c.cooling_available, "mdi:snowflake-check", this._t("cooling_available")]]
         .filter(([id]) => id && this._ok(id) && this._on(id)).map(([, ic, l]) => `<span class="chip">${this._icon(ic)}${l}</span>`).join("");
       tiles.push(tile(cool ? "mdi:snowflake" : "mdi:heat-pump", col, this._t("heatpump"),
-        this._t(cool ? "hp_cooling" : heat ? "hp_heating" : "hp_idle"), sub, `${bar}${chips ? `<div class="chips" style="margin-top:8px">${chips}</div>` : ""}${sw}`, cool ? c.heat_pump_cooling : c.heat_pump_heating));
+        cool || heat || rpm !== null || this._ok(c.heat_pump_heating) ? this._t(cool ? "hp_cooling" : heat ? "hp_heating" : "hp_idle") : "–", sub, `${bar}${chips ? `<div class="chips" style="margin-top:8px">${chips}</div>` : ""}${sw}`, cool ? c.heat_pump_cooling : c.heat_pump_heating));
     }
     // PTC auxiliary heating: power of all elements, one segment per room (lit = element runs)
     const ptcRooms = (d.allRooms || d.rooms).filter((r) => r.ents && r.ents.ptc_active), pId = this._ptcP(), pW = pId ? this._watts(pId) : null;

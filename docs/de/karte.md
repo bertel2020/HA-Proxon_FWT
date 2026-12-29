@@ -22,8 +22,8 @@ Die Karte findet alle Entities der Integration selbst (über Plattform und Entit
 
 - **Überblick** (`overview`): Zustand der Anlage (heizt, kühlt, Leerlauf, Aus oder gesperrt), Betriebsart und Lüfterstufe sowie die Werte, auf die es ankommt: Zuluft, Abluft, Frischluft, Leistung und (mit PTC-Sensor) PTC-Leistung. Jeder Wert öffnet den Dialog seiner Entität
 - **Bedienung** (`operation`): Betriebsart (Aus, Eco Sommer, Eco Winter, Komfort, Ofenbetrieb), Lüfterstufe (0–4, Auto), Intensivlüftung, Stoßlüften und die Kühlungsfreigabe. Nicht wählbare Stufen sind ausgegraut; Notbetrieb, Einfrierschutz und Einregulierung werden als gesperrter Zustand angezeigt. Mit dem Überblick teilt sich die Bedienung eine Karte
-- **Anlagenschema** (`schema`): Wärmetauscher, Lüfter und Kältekreis mit allen Fühlern; in schmalen Karten (unter 420 px) die einfache Ansicht mit den vier Lufttemperaturen
-- **Räume** (`rooms`) als Kacheln oder Liste mit Detailansicht: Soll/Ist, CO₂, Feuchte, PTC-Zustand und -Freigabe je Raum, dazu eine PTC-Zeile (aktiv, freigegeben, Leistung). Ein Raum zeigt „heizt“ nur bei aktivem PTC-Element, sonst „unter/über Soll“
+- **Anlagenschema** (`schema`): Wärmetauscher, Lüfter und Kältekreis mit allen Fühlern; in schmalen Karten (unter 620 px) die einfache Ansicht: beide Luftwege mit Wärmerückgewinnung und Bypass, darunter Wärmepumpe, Kompressor, Ventilatoren, Vorwärme, Verdampfer, Kondensator und Gerätefilter
+- **Räume** (`rooms`) als Kacheln oder Liste mit Detailansicht: Soll/Ist, CO₂, Feuchte, PTC-Zustand und -Freigabe je Raum, dazu eine PTC-Zeile (aktiv, freigegeben, Leistung). Ein Raum zeigt „PTC heizt“ nur bei aktivem PTC-Element, sonst „im/unter/über Soll“, ohne Messwert „Keine Daten“
 - **Warmwasser** (`hotwater`): nur mit angelegter Trinkwasser-Wärmepumpe. Wassertemperatur mit Zustand und Programm, Skala mit den drei Sollwerten, Soll-Stepper für Minimum, Normal und PV, die Programme der letzten 24 Stunden und der Schalter der Regelung (Automatik oder Probelauf). Im Layout `tabs` ein eigener Tab
 - **Wartung** (`status`): Fehler, Filter mit Alter in Tagen, Frist bis zur Zwangsabschaltung und Knopf „Filter getauscht“
 - **Kältekreis und Antriebe** (`refrigerant`): Kreislauf-Temperaturen sowie Kompressor- und Ventilator-Drehzahlen
@@ -57,11 +57,10 @@ Was die Anlage nicht liefert (z. B. Leistungsaufnahme oder Außentemperatur), wi
 | `rooms_view` | `tiles` | Ansicht der Räume beim Laden: `tiles` oder `list` |
 | `merge_operation` | `true` | `false` zeigt die Bedienung als eigene Karte an ihrer Stelle in der Liste statt unter dem Überblick (Layout `stacked`) |
 | `operation_items` | alle | Elemente der Bedienung: `mode` (Betriebsart), `fan` (Lüfterstufe), `rpm` (Drehzahl), `intensive`, `restore` (Stufe wiederherstellen samt Wunschstufe), `ptc_fan`, `boost` (Stoßlüften), `cooling` |
-| `schema_view` | `auto` | Anlagenschema: `auto` (unter 420 px vereinfacht), `simple` (vier Temperaturen) oder `full` |
+| `schema_view` | `auto` | Anlagenschema: `auto` (unter 620 px vereinfacht), `simple` (Luftwege und Werte als Kacheln) oder `full` |
 | `history_metric` | erste | Kurve beim Laden des Verlaufs: `all`, `temp`, `circuit`, `drives`, `power`, `ptc`, `eff`, `co2`, `rf` |
 | `history_metrics` | alle | welche dieser Kurven der Verlauf anbietet (auch für die Ansicht `all`) |
 | `hotwater` | alle | nur diese Warmwasser-Wärmepumpen, in dieser Reihenfolge (Gerätename oder `water_heater`-Entity) |
 | `hotwater_items` | alle | Teile des Bereichs Warmwasser: `scale` (Skala), `targets` (Sollwerte), `day` (Tagesband), `control` (Regelungsschalter) |
-| `max_fan_rpm` | `3000` | Drehzahl, bei der die Lüfter-Balken voll sind |
 | `max_compressor_rpm` | `6000` | Drehzahl, bei der der Kompressor-Ring voll ist |
 | `device_id` | – | nur bei mehreren Anlagen: Geräte-ID des zentralen Geräts |

@@ -22,8 +22,8 @@ The card discovers all entities of the integration by itself (via platform and e
 
 - **Overview** (`overview`): state of the unit (heating, cooling, idle, off or locked), operating mode and fan stage, and the figures that matter: supply, extract and fresh air, power and (with a PTC sensor) PTC power. Every value opens the dialog of its entity
 - **Controls** (`operation`): operating mode (Off, Eco summer, Eco winter, Comfort, Furnace), fan stage (0–4, Auto), intensive ventilation, boost ventilation and the cooling enable. Stages that can't be chosen are greyed out; emergency mode, frost protection and balancing show as a locked state. The controls share one card with the overview
-- **System diagram** (`schema`): heat exchanger, fans and refrigerant circuit with all probes; in narrow cards (below 420 px) the simple view with the four air temperatures
-- **Rooms** (`rooms`) as tiles or list with a detail view: target/actual, CO₂, humidity, PTC state and enable per room, plus a PTC line (running, enabled, power). A room shows "heating" only while its PTC element is active, otherwise below/above target
+- **System diagram** (`schema`): heat exchanger, fans and refrigerant circuit with all probes; in narrow cards (below 620 px) the simple view: both air paths with heat recovery and bypass, below them heat pump, compressor, fans, preheater, evaporator, condenser and device filter
+- **Rooms** (`rooms`) as tiles or list with a detail view: target/actual, CO₂, humidity, PTC state and enable per room, plus a PTC line (running, enabled, power). A room shows "PTC heating" only while its PTC element is active, otherwise on, below or above target, and "No data" without a reading
 - **Hot water** (`hotwater`): only with a hot water heat pump set up. Water temperature with state and program, a scale with the three targets, steppers for minimum, normal and PV, the programs of the last 24 hours and the control switch (automatic or dry run). A tab of its own in the `tabs` layout
 - **Maintenance** (`status`): errors, filter with age in days, deadline to the forced shutdown and a "Filter changed" button
 - **Refrigerant circuit and drives** (`refrigerant`): circuit temperatures and compressor and fan speeds
@@ -57,11 +57,10 @@ Anything the unit does not provide (e.g. power consumption or outdoor temperatur
 | `rooms_view` | `tiles` | rooms view on load: `tiles` or `list` |
 | `merge_operation` | `true` | `false` shows the controls as a card of their own at their place in the list instead of below the overview (`stacked` layout) |
 | `operation_items` | all | parts of the controls: `mode` (operating mode), `fan` (fan stage), `rpm` (speed), `intensive`, `restore` (restore stage with the wish stage), `ptc_fan`, `boost`, `cooling` |
-| `schema_view` | `auto` | system diagram: `auto` (simple below 420 px), `simple` (four temperatures) or `full` |
+| `schema_view` | `auto` | system diagram: `auto` (simple below 620 px), `simple` (air paths and values as tiles) or `full` |
 | `history_metric` | first | curve when the history loads: `all`, `temp`, `circuit`, `drives`, `power`, `ptc`, `eff`, `co2`, `rf` |
 | `history_metrics` | all | which of these curves the history offers (also for the `all` view) |
 | `hotwater` | all | only these hot water heat pumps, in this order (device name or `water_heater` entity) |
 | `hotwater_items` | all | parts of the hot water section: `scale`, `targets`, `day` (day strip), `control` (control switch) |
-| `max_fan_rpm` | `3000` | speed at which the fan bars are full |
 | `max_compressor_rpm` | `6000` | speed at which the compressor ring is full |
 | `device_id` | – | only with several units: device ID of the central device |
