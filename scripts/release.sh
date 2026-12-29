@@ -24,6 +24,7 @@ grep -q "\"version\": \"$version\"" custom_components/proxon_modbus/manifest.jso
 
 notes="$(printf '# English\n\n%s\n\n# Deutsch\n\n%s\n%s\n' "$en" "$de" "$(cat .github/release-footer.md)")"
 
+python3 .github/check_release.py "$version" --repo HA-Proxon_FWT --notes <(printf '%s\n' "$notes")
 printf '%s\n' "$notes"
 [ "$dry" = "--dry-run" ] && exit 0
 
